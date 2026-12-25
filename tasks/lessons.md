@@ -206,6 +206,16 @@ Atualize este arquivo após correções que um agente poderia repetir. Processo:
 
 ---
 
+## `fetch` falso no teste esconde defeito de conexão
+
+**Sintoma:** todo download por URL falhava com `ERR_INVALID_IP_ADDRESS`, e os testes do serviço passavam.
+
+**Causa:** do Node 20 em diante, o socket pede ao `lookup` a lista de endereços (`all: true`), e o nosso devolvia um só. Os testes injetavam um `fetch` falso, que não chega a abrir conexão.
+
+**Prevenção:** código que mexe em `lookup`, `Agent` ou socket é testado contra um servidor HTTP local, como em `tests/services/RemoteFetch.service.test.ts`. Injete a resolução de nomes, não o `fetch`.
+
+---
+
 ## Heredoc do shell apaga a contrabarra em `'\\'` ao anexar JS a um arquivo
 
 **Sintoma:** `public/sw.js` quebrou com `SyntaxError: missing ) after argument list`; o lint apontou `Parsing error` numa linha com `link.includes('\')`.

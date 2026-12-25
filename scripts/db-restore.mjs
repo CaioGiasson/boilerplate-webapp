@@ -29,7 +29,7 @@ async function main() {
 
 	if (values.confirm !== database) {
 		console.log(
-			'\nNada foi alterado. As coleções do arquivo substituem as do destino, e o que há nelas hoje é perdido.'
+			'\nNada foi alterado. Pare o app antes de restaurar. As coleções do arquivo substituem as do destino, e o que há nelas hoje é perdido.'
 		)
 		console.log(`Para restaurar, repita com --confirm=${database}`)
 		process.exitCode = values.confirm === undefined ? 0 : 1
@@ -39,7 +39,14 @@ async function main() {
 	await runMongoTool('mongorestore', {
 		databaseUrl,
 		// O backup pode ter vindo de um banco com outro nome.
-		args: ['--archive', '--gzip', '--drop', '--nsFrom=$db$.$collection$', `--nsTo=${database}.$collection$`],
+		args: [
+			'--archive',
+			'--gzip',
+			'--drop',
+			'--stopOnError',
+			'--nsFrom=$db$.$collection$',
+			`--nsTo=${database}.$collection$`,
+		],
 		input: createReadStream(file),
 	})
 	console.log('Backup restaurado. Antes de abrir o app, siga "Depois de restaurar" em docs/operators/backup.md.')

@@ -19,6 +19,8 @@ Não há agendamento. Em produção, use o backup do provedor do banco ou rode o
 
 ## Restaurar
 
+**Pare o app antes**, com o worker de jobs: o que ele gravar durante a restauração se mistura ao backup ou a interrompe.
+
 ```bash
 npm run db:restore -- backups/app-2026-01-31T12-00-00.archive.gz
 npm run db:restore -- backups/app-2026-01-31T12-00-00.archive.gz --confirm=app
@@ -28,15 +30,16 @@ Sem `--confirm`, o comando só mostra o arquivo, o servidor e o banco de destino
 
 - Cada coleção do arquivo é apagada e recriada, com os índices. Coleção que só existe no destino fica como está.
 - O destino é sempre a `DATABASE_URL`, mesmo que o backup tenha vindo de um banco com outro nome.
-- Se a restauração falhar no meio, o banco fica incompleto: rode de novo. Faça antes um backup do estado atual.
+- A restauração para no primeiro erro. Nesse caso o banco fica incompleto: rode de novo. Faça antes um backup do estado atual.
 
 ### Depois de restaurar
 
 Com o app parado, antes de abrir para as pessoas:
 
 1. **Troque o `JWT_SECRET`.** A lista de sessões encerradas voltou no tempo: um acesso revogado depois do backup valeria de novo. Todos precisam entrar outra vez.
-2. **Refaça as exclusões de conta** pedidas depois do backup: essas contas voltaram. As que já tinham pedido antes do backup saem com `npm run cron -- retention-purge --confirm`.
+2. **Refaça as exclusões de conta** pedidas depois do backup: essas contas voltaram. As que o app apagou de vez depois dele voltam em quarentena e saem com `npm run cron -- retention-purge --confirm`. Rode antes com `--dry-run`: o comando também apaga imagens do Spaces, que não estão no backup.
 3. Rode `npm run prisma:push` se o código é mais novo que o backup.
-4. Trocas de senha e de papel feitas depois do backup também se perderam. Confira os admins com cuidado.
+4. **Confira os admins e o 2FA.** Trocas de senha e de papel feitas depois do backup se perderam, o 2FA ativado depois dele sumiu e os códigos de recuperação usados voltaram a valer.
+5. **Confira a fila** com `npm run jobs:status`: um job que estava pendente no backup, como um envio de e-mail, roda de novo ao abrir o app.
 
-Teste a restauração de vez em quando num banco separado: `DATABASE_URL="mongodb://…/teste" npm run db:restore -- <arquivo> --confirm=teste`.
+Teste a restauração de vez em quando num banco separado: troque o nome do banco na `DATABASE_URL` do `.env`, por exemplo para `teste`, rode com `--confirm=teste` e desfaça a troca.

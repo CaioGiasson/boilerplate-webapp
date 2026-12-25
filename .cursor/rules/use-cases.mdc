@@ -7,6 +7,7 @@ alwaysApply: false
 # Use cases
 
 - Estendem `UseCaseMasterPort`; leituras puras: `transactional = false`; mais de uma escrita: transação ou fases do ADR-007 (os dois conferidos em `tests/conventions/useCaseTransactions.test.ts`). Chamada a serviço externo em volta de uma única escrita: também `transactional = false` (conferir na review).
+- Registrar em `src/container/dependencies.ts` com a chave `<nomeDaClasse>UseCase`: ela dá o nome no log de produção (conferido em `tests/container/useCaseNames.test.ts`).
 - Persistência: `new XxxRepository(injectables.prisma)` (ou root via ADR-007 helpers).
 - **Não** chamar `getPrismaClient()` direto — ESLint + `workUnitPhases`.
 - Sem `NextRequest`/`NextResponse`; I/O externo via services (`getEmailService`, `getStorageUrlService`, …).

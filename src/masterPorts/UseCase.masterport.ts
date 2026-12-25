@@ -9,6 +9,9 @@ export type Injectables = {
 }
 
 export default abstract class UseCaseMasterPort<Input, Output> {
+	/** Nome no log. O container troca pelo nome da dependência, que o build não encurta. */
+	logName = this.constructor.name
+
 	/**
 	 * When `false`, the use case runs against the root Prisma client without `$transaction`.
 	 * Override on read-only use cases (list/get) and on those that call an external service around a single write.
@@ -23,7 +26,7 @@ export default abstract class UseCaseMasterPort<Input, Output> {
 	protected abstract execute(input: Input, injectables: Injectables): Promise<Output>
 
 	async run(input: Input): Promise<Output> {
-		LogManager.info(`Running use case ${this.constructor.name}`)
+		LogManager.info(`Running use case ${this.logName}`)
 		let output: Output
 
 		try {
@@ -38,10 +41,10 @@ export default abstract class UseCaseMasterPort<Input, Output> {
 				})
 			}
 		} catch (error: unknown) {
-			LogManager.error(`Error running use case ${this.constructor.name}`, error)
+			LogManager.error(`Error running use case ${this.logName}`, error)
 			throw error
 		} finally {
-			LogManager.info(`Use case ${this.constructor.name} completed`)
+			LogManager.info(`Use case ${this.logName} completed`)
 		}
 
 		return output

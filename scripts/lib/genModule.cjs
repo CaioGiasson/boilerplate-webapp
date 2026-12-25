@@ -963,7 +963,7 @@ function patchDependencies(source, spec) {
 
 	const typeAnchor = '}\n\nlet cachedDependencies'
 	const newAnchor = '\n\tcachedDependencies = {'
-	const returnAnchor = '\t}\n\n\treturn cachedDependencies'
+	const returnAnchor = '\t}\n\tnameUseCases(cachedDependencies)'
 	if (![typeAnchor, newAnchor, returnAnchor].every((anchor) => source.includes(anchor))) return null
 
 	// Fim da última declaração `import ... from '...'` (aceita import de várias linhas).

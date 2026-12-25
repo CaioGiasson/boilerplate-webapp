@@ -6,6 +6,7 @@ O que muda para quem usa ou opera o app, por versão. Processo: [`docs/operators
 
 ### Adicionado
 
+- Deploy na VM sem interrupção, opcional: com `./app.sh blue-green on`, a versão nova sobe ao lado da atual e só recebe visitas depois de saudável. **Ao atualizar uma VM**, copie de novo os arquivos da imagem ([`docs/operators/vm.md`](docs/operators/vm.md#troca-sem-interrupção-bluegreen)).
 - Buscadores: endereço único, idiomas alternativos, Open Graph e dados estruturados nas páginas públicas, e `npm run indexnow` para avisar Bing e outros. **Ao atualizar**, toda página fora de `src/constants/publicPages.ts` passa a sair com `noindex`: se o seu projeto tem outras páginas públicas, ponha nessa lista e use `buildPublicPageMetadata` em cada uma ([`docs/operators/seo.md`](docs/operators/seo.md)).
 - Métricas de visita sem cookies com o Umami, desligadas por padrão: `ANALYTICS_SCRIPT_URL` e `ANALYTICS_WEBSITE_ID`. Sem elas nenhum script externo é carregado.
 - Assinaturas com a Stripe, na mesma loja e com as mesmas chaves: planos por mês ou por ano, com troca de plano, cancelamento e cartão no portal da Stripe. Excluir ou banir uma conta cancela a renovação. Os planos de exemplo dão espaço. **Ao atualizar**, rode `npm run prisma:push` antes de subir a versão. Os planos de exemplo aparecem na loja quando a Stripe está ligada: ajuste `src/constants/plans.ts` antes ([`docs/operators/billing.md`](docs/operators/billing.md#assinaturas)).
@@ -52,6 +53,7 @@ O que muda para quem usa ou opera o app, por versão. Processo: [`docs/operators
 ### Corrigido
 
 - Perfil: com a API fora do ar, abrir as sessões ou o uso de espaço repetia a busca e o aviso de erro sem parar. Agora tenta uma vez por abertura e mostra o erro na seção.
+- O log de produção mostra o nome do use case (`Running use case LoginUser`), e não mais uma letra que o build inventava.
 - Outra conta Google com o mesmo e-mail não abre mais uma conta já vinculada: o app guarda o identificador da conta Google e pede a senha quando ele muda. Os vínculos atuais continuam valendo.
 - A tela que vincula o Google com a senha pede também o segundo fator, se a conta tem 2FA; antes, bastava a senha.
 - Conta criada pelo Google, sem senha, cria uma em "Esqueci a senha" mesmo sem o e-mail confirmado: o link do e-mail o confirma.

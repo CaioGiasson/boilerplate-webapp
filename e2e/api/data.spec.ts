@@ -1,8 +1,9 @@
 import { randomBytes } from 'node:crypto'
 import { expect, request as playwrightRequest, test, type APIRequestContext } from '@playwright/test'
 import { disconnectDb, deleteE2eUsers, deleteJobs, prismaClient, setRole } from '../support/db'
-import { headersFor, json, newUser, register, type E2eUser } from '../support/api'
-import { E2E_BASE_URL } from '../support/env'
+import { headersFor, json, login, newUser, register, type E2eUser } from '../support/api'
+import { E2E_BASE_URL, e2eDatabaseUrl } from '../support/env'
+import { getPrismaClient, runInTransaction } from '../../src/managers/Db.manager'
 import { processNextJob, type JobHandlers } from '../../src/jobs/processNextJob'
 import JobRepository from '../../src/repositories/Job.repository'
 import { totpCode, totpStep } from '../../src/utils/totp'
@@ -21,6 +22,7 @@ async function newContext(): Promise<APIRequestContext> {
 }
 
 test.beforeAll(async () => {
+	process.env.DATABASE_URL = e2eDatabaseUrl()
 	await deleteJobs()
 })
 
@@ -28,6 +30,7 @@ test.afterAll(async () => {
 	await Promise.all(contexts.map((context) => context.dispose()))
 	await deleteJobs()
 	await deleteE2eUsers()
+	await getPrismaClient().$disconnect()
 	await disconnectDb()
 })
 
@@ -123,6 +126,54 @@ test.describe('audit log no Mongo real', () => {
 			headers: { 'x-forwarded-for': admin.ip },
 		})
 		expect(invalid.status()).toBe(400)
+	})
+})
+
+test.describe('escritas concorrentes no Mongo real', () => {
+	test('cinco transações no mesmo usuário terminam todas, e cada efeito sai uma vez só', async ({ request }) => {
+		const account = newUser()
+		expect((await register(request, account)).status()).toBe(201)
+		const user = await prismaClient().user.findFirstOrThrow({ where: { email: account.email } })
+		await prismaClient().user.update({ where: { id: user.id }, data: { name: '0' } })
+		const attempts = Array.from({ length: 5 }, () => 0)
+		const effects: number[] = []
+
+		await Promise.all(
+			attempts.map((_, index) =>
+				runInTransaction(async (tx, afterCommit) => {
+					attempts[index] += 1
+					afterCommit(async () => effects.push(index))
+					const { name } = await tx.user.findFirstOrThrow({ where: { id: user.id } })
+					await tx.user.update({ where: { id: user.id }, data: { name: String(Number(name ?? 0) + 1) } })
+				})
+			)
+		)
+
+		const stored = await prismaClient().user.findFirstOrThrow({ where: { id: user.id } })
+		expect(stored.name).toBe('5')
+		expect(effects.toSorted((a, b) => a - b)).toEqual([0, 1, 2, 3, 4])
+		// Sem conflito nenhum, este teste não provaria a nova tentativa.
+		expect(attempts.some((count) => count > 1)).toBe(true)
+	})
+
+	test('logins simultâneos na mesma conta entram todos', async ({ request }) => {
+		const account = newUser()
+		expect((await register(request, account)).status()).toBe(201)
+
+		const responses = await Promise.all(
+			Array.from({ length: 5 }, async () => login(await newContext(), { ...account, ip: newUser().ip }))
+		)
+
+		expect(responses.map((response) => response.status())).toEqual([200, 200, 200, 200, 200])
+	})
+
+	test('cadastros simultâneos com o mesmo e-mail: um entra, os outros recebem 409', async () => {
+		const account = newUser()
+		const responses = await Promise.all(
+			Array.from({ length: 4 }, async () => register(await newContext(), { ...account, ip: newUser().ip }))
+		)
+
+		expect(responses.map((response) => response.status()).sort()).toEqual([201, 409, 409, 409])
 	})
 })
 

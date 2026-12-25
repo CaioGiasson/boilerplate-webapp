@@ -102,21 +102,23 @@ export default class DeleteUserAccount extends UseCaseMasterPort<Input, Output> 
 		const deadlineAt = accountDeletionDeadline(deletedAt)
 		const locale = input.locale ?? 'en'
 
-		try {
-			const mail = buildAccountDeletionQuarantineMail({
-				locale,
-				requestedAt: deletedAt,
-				deadlineAt,
-				appBaseUrl: getAppBaseUrl(),
-			})
-			await this.emailService.send({
-				to: user.email,
-				subject: mail.subject,
-				text: mail.text,
-			})
-		} catch (error: unknown) {
-			LogManager.error('Failed to send account deletion quarantine email', error)
-		}
+		injectables.afterCommit(async () => {
+			try {
+				const mail = buildAccountDeletionQuarantineMail({
+					locale,
+					requestedAt: deletedAt,
+					deadlineAt,
+					appBaseUrl: getAppBaseUrl(),
+				})
+				await this.emailService.send({
+					to: user.email,
+					subject: mail.subject,
+					text: mail.text,
+				})
+			} catch (error: unknown) {
+				LogManager.error('Failed to send account deletion quarantine email', error)
+			}
+		})
 
 		return { ok: true, deletedAt, deadlineAt }
 	}

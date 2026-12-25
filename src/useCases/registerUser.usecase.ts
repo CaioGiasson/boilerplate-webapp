@@ -113,21 +113,23 @@ export default class RegisterUser extends UseCaseMasterPort<Input, Output> {
 				pendingEmail: null,
 			})
 
-			try {
-				const mail = buildEmailVerificationMail({
-					appBaseUrl: getAppBaseUrl(),
-					locale: input.locale?.trim() || 'en',
-					token: emailToken,
-					purpose: 'verify',
-				})
-				await this.emailService.send({
-					to: user.email,
-					subject: mail.subject,
-					text: mail.text,
-				})
-			} catch (error: unknown) {
-				LogManager.error('Failed to send verification email after register', error)
-			}
+			injectables.afterCommit(async () => {
+				try {
+					const mail = buildEmailVerificationMail({
+						appBaseUrl: getAppBaseUrl(),
+						locale: input.locale?.trim() || 'en',
+						token: emailToken,
+						purpose: 'verify',
+					})
+					await this.emailService.send({
+						to: user.email,
+						subject: mail.subject,
+						text: mail.text,
+					})
+				} catch (error: unknown) {
+					LogManager.error('Failed to send verification email after register', error)
+				}
+			})
 
 			const device = createSessionDeviceId()
 			const { token, jti, exp } = await signSessionToken({

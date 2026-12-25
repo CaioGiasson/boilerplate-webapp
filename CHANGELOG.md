@@ -13,6 +13,8 @@ O que muda para quem usa ou opera o app, por versão. Processo: [`docs/operators
 
 ### Corrigido
 
+- Requisições simultâneas sobre os mesmos dados não respondem mais 500: a gravação é repetida e, se o conflito persistir, a resposta é 409 `CONCURRENT_WRITE`.
+- E-mails saem só depois de os dados serem gravados. Antes, um envio lento podia desfazer o cadastro, o login ou a troca de e-mail.
 - Deploy e reinício não interrompem mais o job em andamento nem as respostas abertas: o app espera até 25 s (`SHUTDOWN_TIMEOUT_SECONDS`). **Confira o prazo de quem reinicia o app**: Docker sem o compose e PM2 matam o processo antes ([`docs/operators/graceful-shutdown.md`](docs/operators/graceful-shutdown.md)).
 - Job que dura mais que a trava não roda duas vezes, e job de processo morto volta à fila em 60 s, antes 5 min.
 - A foto da conta Google volta a ser importada no cadastro: o download falhava em toda conexão no Node 20 ou mais novo. Se a foto demorar ou falhar, o cadastro continua valendo.

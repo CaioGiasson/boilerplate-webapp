@@ -101,23 +101,21 @@ export default class LinkGoogleAccount extends UseCaseMasterPort<Input, Output> 
 		})
 
 		if (working.emailVerifiedAt) {
-			try {
-				const mail = buildNewLoginMail()
-				await this.emailService.send({
-					to: working.email,
-					subject: mail.subject,
-					text: mail.text,
-				})
-			} catch (error: unknown) {
-				LogManager.error('Failed to send new-login email after Google link', error)
-			}
+			injectables.afterCommit(async () => {
+				try {
+					const mail = buildNewLoginMail()
+					await this.emailService.send({
+						to: working.email,
+						subject: mail.subject,
+						text: mail.text,
+					})
+				} catch (error: unknown) {
+					LogManager.error('Failed to send new-login email after Google link', error)
+				}
+			})
 		}
 
-		try {
-			await userRepository.updateLastLoginDevice(working.id, device)
-		} catch (error: unknown) {
-			LogManager.error('Failed to persist lastLoginDevice after Google link', error)
-		}
+		await userRepository.updateLastLoginDevice(working.id, device)
 
 		return {
 			user: await toPublicUserWithSignedPhoto(working),

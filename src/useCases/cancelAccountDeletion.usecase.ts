@@ -56,20 +56,22 @@ export default class CancelAccountDeletion extends UseCaseMasterPort<Input, Outp
 		const cancelledAt = new Date()
 		const locale = input.locale ?? 'en'
 
-		try {
-			const mail = buildAccountDeletionCancelledMail({
-				locale,
-				cancelledAt,
-				appBaseUrl: getAppBaseUrl(),
-			})
-			await this.emailService.send({
-				to: restored.email,
-				subject: mail.subject,
-				text: mail.text,
-			})
-		} catch (error: unknown) {
-			LogManager.error('Failed to send account deletion cancelled email', error)
-		}
+		injectables.afterCommit(async () => {
+			try {
+				const mail = buildAccountDeletionCancelledMail({
+					locale,
+					cancelledAt,
+					appBaseUrl: getAppBaseUrl(),
+				})
+				await this.emailService.send({
+					to: restored.email,
+					subject: mail.subject,
+					text: mail.text,
+				})
+			} catch (error: unknown) {
+				LogManager.error('Failed to send account deletion cancelled email', error)
+			}
+		})
 
 		return {
 			user: toPublicUser(restored),

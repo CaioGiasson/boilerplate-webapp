@@ -57,11 +57,13 @@ export default class SendEmailVerification extends UseCaseMasterPort<Input, Outp
 			token,
 			purpose: 'verify',
 		})
-		await this.emailService.send({
-			to: user.email,
-			subject: mail.subject,
-			text: mail.text,
-		})
+		injectables.afterCommit(() =>
+			this.emailService.send({
+				to: user.email,
+				subject: mail.subject,
+				text: mail.text,
+			})
+		)
 
 		return { user: await toPublicUserWithSignedPhoto(updated), sent: true }
 	}

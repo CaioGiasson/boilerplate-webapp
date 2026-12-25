@@ -1,6 +1,7 @@
 import { AppError } from './AppError'
 import {
 	ClientError,
+	ConcurrentWriteError,
 	ConflictError,
 	ForbiddenError,
 	NotFoundError,
@@ -20,6 +21,7 @@ export {
 	UnauthorizedError,
 	ForbiddenError,
 	ConflictError,
+	ConcurrentWriteError,
 	TooManyRequestsError,
 	ServiceUnavailableError,
 	DomainError,

@@ -35,9 +35,17 @@ export class ForbiddenError extends ClientError {
 }
 
 export class ConflictError extends ClientError {
-	constructor(message: string) {
-		super(message, 'CONFLICT', 409)
+	constructor(message: string, code = 'CONFLICT') {
+		super(message, code, 409)
 		this.name = 'ConflictError'
+	}
+}
+
+/** Outra requisição alterou os mesmos dados ao mesmo tempo, e as novas tentativas se esgotaram. */
+export class ConcurrentWriteError extends ConflictError {
+	constructor(message = 'The data was changed by another request. Try again.') {
+		super(message, 'CONCURRENT_WRITE')
+		this.name = 'ConcurrentWriteError'
 	}
 }
 

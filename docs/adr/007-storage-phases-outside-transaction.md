@@ -22,7 +22,7 @@ Modelar mutações que tocam Spaces em **fases nomeadas**:
 Helpers em `src/utils/workUnitPhases.ts`:
 
 - `runStorageUploadThenTransaction` — create image / upload avatar
-- `runStorageSideEffectThenTransaction` — delete account (Spaces antes, anonimização na TX)
+- `runExternalCallThenTransaction` — chamada externa que só pode acontecer uma vez, antes da TX (troca do código OAuth do Google)
 - `runTransactionThenStorage` — trabalho de storage que depende da TX: foto do Google no cadastro (usuário criado na TX, download e upload depois), delete image (soft-delete na TX, Spaces depois)
 
 **Regra:** use cases **não** chamam `getPrismaClient()` diretamente — só via helpers acima ou leitura pré-TX documentada (ex. validar senha em delete account).

@@ -1,4 +1,4 @@
-import type { Prisma, PrismaClient } from '@prisma/client'
+import type { PrismaClient } from '@prisma/client'
 import { getPrismaClient, runInTransaction } from '@/managers/Db.manager'
 import type { Injectables } from '@/masterPorts/UseCase.masterport'
 
@@ -26,8 +26,8 @@ export async function runStorageUploadThenTransaction<TStorage, TResult>(params:
 	const root = getRootPrismaClient()
 	const storage = await params.storageUpload(root)
 	try {
-		const result = await runInTransaction((prisma: Prisma.TransactionClient) =>
-			params.transactionPhase({ prisma }, storage)
+		const result = await runInTransaction((prisma, afterCommit) =>
+			params.transactionPhase({ prisma, afterCommit }, storage)
 		)
 		if (params.afterTransaction) {
 			await params.afterTransaction(root, storage, result)
@@ -40,16 +40,15 @@ export async function runStorageUploadThenTransaction<TStorage, TResult>(params:
 }
 
 /**
- * Phase A — irreversible storage side effect on root (e.g. DeleteObject).
- * Phase B — Mongo transaction for domain rows.
+ * Phase A — external call that must happen only once (e.g. exchanging a single-use OAuth code).
+ * Phase B — Mongo transaction, which may be repeated on a write conflict.
  */
-export async function runStorageSideEffectThenTransaction<TResult>(params: {
-	storageSideEffect: (root: RootPrismaClient) => Promise<void>
-	transactionPhase: (injectables: Injectables) => Promise<TResult>
+export async function runExternalCallThenTransaction<TExternal, TResult>(params: {
+	externalCall: () => Promise<TExternal>
+	transactionPhase: (injectables: Injectables, external: TExternal) => Promise<TResult>
 }): Promise<TResult> {
-	const root = getRootPrismaClient()
-	await params.storageSideEffect(root)
-	return runInTransaction((prisma: Prisma.TransactionClient) => params.transactionPhase({ prisma }))
+	const external = await params.externalCall()
+	return runInTransaction((prisma, afterCommit) => params.transactionPhase({ prisma, afterCommit }, external))
 }
 
 /**
@@ -61,6 +60,6 @@ export async function runTransactionThenStorage<TResult, TFinal>(params: {
 	transactionPhase: (injectables: Injectables) => Promise<TResult>
 	storagePhase: (root: RootPrismaClient, result: TResult) => Promise<TFinal>
 }): Promise<TFinal> {
-	const result = await runInTransaction((prisma: Prisma.TransactionClient) => params.transactionPhase({ prisma }))
+	const result = await runInTransaction((prisma, afterCommit) => params.transactionPhase({ prisma, afterCommit }))
 	return params.storagePhase(getRootPrismaClient(), result)
 }

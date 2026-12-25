@@ -96,11 +96,13 @@ export default class RequestEmailChange extends UseCaseMasterPort<Input, Output>
 			token,
 			purpose: 'change_old',
 		})
-		await this.emailService.send({
-			to: user.email,
-			subject: mail.subject,
-			text: mail.text,
-		})
+		injectables.afterCommit(() =>
+			this.emailService.send({
+				to: user.email,
+				subject: mail.subject,
+				text: mail.text,
+			})
+		)
 
 		return {
 			user: await toPublicUserWithSignedPhoto(updated),

@@ -96,7 +96,7 @@ Detalhes operacionais: [`docs/issue-workflow.md`](docs/issue-workflow.md#review-
 
 ## Lições aprendidas
 
-Bug não óbvio corrigido? Registre em [`tasks/lessons.md`](tasks/lessons.md).
+Bug não óbvio corrigido? Registre em [`tasks/lessons.md`](tasks/lessons.md) e, se der para conferir por código, acrescente um teste na mesma PR (regra do repositório em `tests/conventions/`, comportamento junto do módulo).
 
 ## Governança
 

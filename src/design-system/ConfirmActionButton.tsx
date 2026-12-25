@@ -96,13 +96,13 @@ export function ConfirmActionButton({
 					: cn('bg-transparent text-slate-900 hover:bg-white/80', idleClassName),
 				className
 			)}
-			onClick={handleClick}
 			aria-label={
 				typeof (showConfirm ? confirmLabel : idleLabel) === 'string'
 					? String(showConfirm ? confirmLabel : idleLabel)
 					: undefined
 			}
 			{...rest}
+			onClick={handleClick}
 		>
 			{showConfirm ? confirmLabel : idleLabel}
 		</Button>

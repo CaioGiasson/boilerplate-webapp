@@ -1,6 +1,6 @@
 # Lições aprendidas — App
 
-Entradas curtas pós-incidente ou bug não óbvio. Formato: **sintoma → causa → fix/prevenção**.
+Entradas curtas pós-incidente ou bug não óbvio. Formato: **sintoma → causa → prevenção**.
 
 Atualize este arquivo após correções que um agente poderia repetir. Processo: [`AGENTS.md`](../AGENTS.md#memória-de-lições-taskslessonsmd).
 
@@ -193,3 +193,33 @@ Atualize este arquivo após correções que um agente poderia repetir. Processo:
 **Causa:** o literal `'\\'` (uma contrabarra) escrito via `cat >> arquivo <<'EOF'` chegou ao arquivo como `'\'`, que escapa a aspa e abre string.
 
 **Prevenção:** edite arquivos JS/TS com a ferramenta de edição, não com heredoc de shell; depois de qualquer geração de código, rode `node --check` (para `.js` puro) e o lint.
+
+---
+
+## `{...props}` depois do handler desliga o clique do componente
+
+**Sintoma:** o botão de confirmação em dois passos deixa de confirmar, ou age no primeiro clique, quando recebe `onClick` de quem o usa (por exemplo, dentro de um gatilho com `asChild`).
+
+**Causa:** em JSX a última prop vence. Com `{...rest}` depois de `onClick`, o handler recebido substitui o do componente em silêncio.
+
+**Prevenção:** nos componentes compartilhados, o spread vem antes dos handlers; se o de quem usa também precisa rodar, desestruture a prop e chame os dois (como `onChange` em `TextInput`). `tests/conventions/spreadAfterHandler.test.ts` acusa o caso.
+
+---
+
+## Script de shell com CRLF não roda no Linux
+
+**Sintoma:** `/usr/bin/env: 'bash\r': No such file or directory` no servidor ou no contêiner, com o arquivo editado no Windows. Chamado com `bash script.sh`, o erro aparece na primeira opção, como em `set: pipefail\r: invalid option name`.
+
+**Causa:** o Git do Windows converteu o fim de linha para CRLF e o `\r` entrou no shebang.
+
+**Prevenção:** `.gitattributes` fixa LF no checkout (CRLF só em `.bat` e `.cmd`). `tests/conventions/lineEndings.test.ts` confere os arquivos versionados, a regra e os `.sh` no disco. Arquivo já em CRLF no disco: apague-o e recupere com `git checkout -- <arquivo>`.
+
+---
+
+## Regra que nenhum teste confere é esquecida
+
+**Sintoma:** convenções combinadas, como a ordem alfabética dos scripts do `package.json`, voltam a ser quebradas em PRs seguintes.
+
+**Causa:** nada acusa a quebra: depende de alguém lembrar na review.
+
+**Prevenção:** lição ou convenção que dá para conferir por código vira teste na mesma PR: regra do repositório em `tests/conventions/`, comportamento junto do módulo. Na documentação fica o motivo.

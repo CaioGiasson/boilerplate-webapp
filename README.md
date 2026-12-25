@@ -116,6 +116,7 @@ A app Next roda com build estático/server (`next start`). O MongoDB **não** de
 | `ENVIRONMENT`       | `prod`                                                                                                                            |
 | `NODE_ENV`          | `production` (definido pelo `next start`)                                                                                         |
 | `DATABASE_URL`      | URL com **user:password@** e `authSource=admin`                                                                                   |
+| `APP_BASE_URL`      | Origem pública com `https`, sem barra no fim (ex.: `https://app.exemplo.com`). Sem ela o app não inicia                           |
 | `JWT_SECRET`        | ≥32 bytes aleatórios; **não** o placeholder do example                                                                            |
 | `MONGO_ROOT_*`      | Só se o host usar o Compose deste repo; senão omita                                                                               |
 | `SPACES_*`          | Credenciais e bucket do object storage                                                                                            |

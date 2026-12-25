@@ -7,6 +7,7 @@ import {
 	clearGoogleOAuthStateCookie,
 	readGoogleOAuthStateCookie,
 } from '@/utils/googleOAuthCookies'
+import { getPublicOrigin } from '@/utils/publicOrigin'
 import { applyDeviceCookie, applySessionCookie, readDeviceCookieValue } from '@/utils/session'
 
 type Dependencies = {
@@ -29,7 +30,7 @@ export default async function googleCallbackRoute(
 			deviceCookie: readDeviceCookieValue(request.cookies),
 		})
 
-		const redirectUrl = new URL(result.redirectPath, request.nextUrl.origin)
+		const redirectUrl = new URL(result.redirectPath, getPublicOrigin(request))
 		const response = NextResponse.redirect(redirectUrl, { status: 302 })
 		clearGoogleOAuthStateCookie(response.cookies, request)
 

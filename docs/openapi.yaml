@@ -6,7 +6,7 @@ info:
         Contrato HTTP do App (Next.js App Router).
 
         **Auth:** cookie de sessão JWT (`app-session` / `__Host-app-session`).
-        Rotas mutáveis de auth exigem same-origin (`Origin` alinhado ao host).
+        Rotas mutáveis de auth exigem same-origin (`Origin` igual à origem de `APP_BASE_URL`).
 
         **Envelope v1 (sucesso):** `{ "success": true, "message": "...", "data": { ... } }`
         **Envelope v1 (erro):** `{ "success": false, "message": "...", "code": "..." }`
@@ -1830,7 +1830,7 @@ components:
             in: header
             required: false
             schema: { type: string }
-            description: Obrigatório em rotas CSRF (same-origin).
+            description: Obrigatório em rotas CSRF. Precisa ser a origem de `APP_BASE_URL`.
         UserId:
             name: id
             in: path

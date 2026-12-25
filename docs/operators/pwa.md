@@ -29,7 +29,7 @@ Deploy **sem** bump de versão não recarrega ninguém.
 ## Depurar o service worker
 
 - DevTools → Application → Service Workers: "Update on reload", "Unregister".
-- Em desenvolvimento ele não é registrado (e um SW herdado é desregistrado). Para testar: `npm run build && npm run start` e abra em `http://localhost:3000` (o SW não intercepta chunks em `localhost`; para exercitar o cache use um host real/HTTPS).
+- Em desenvolvimento ele não é registrado (e um SW herdado é desregistrado). Para testar: `npm run build && npm run start` (com `APP_BASE_URL=http://localhost:3000` no `.env`) e abra em `http://localhost:3000` (o SW não intercepta chunks em `localhost`; para exercitar o cache use um host real/HTTPS).
 - Limpar tudo no navegador de um usuário: DevTools → Application → Storage → Clear site data.
 
 ## Rollback de um SW com problema

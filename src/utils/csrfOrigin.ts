@@ -1,5 +1,6 @@
 import { NextRequest } from 'next/server'
 import { ForbiddenError } from '@/errors'
+import { getPublicOrigin } from '@/utils/publicOrigin'
 
 function headerOrigin(request: NextRequest): string | null {
 	const origin = request.headers.get('origin')?.trim()
@@ -24,7 +25,7 @@ function headerOrigin(request: NextRequest): string | null {
  * Production requires Origin or Referer. Local HTTP may omit Origin.
  */
 export function assertSameOrigin(request: NextRequest): void {
-	const expected = request.nextUrl.origin
+	const expected = getPublicOrigin(request)
 	const actual = headerOrigin(request)
 
 	if (!actual) {

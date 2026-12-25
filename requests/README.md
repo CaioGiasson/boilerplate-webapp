@@ -103,4 +103,4 @@ After login/register, the session cookie (`app-session`) is stored automatically
 | DELETE | `/api/v1/users/me/sessions`                    | Yes                    | `v1/users/me/sessions/route.ts`                    |
 | DELETE | `/api/v1/users/me/sessions/[sessionId]`        | Yes                    | `v1/users/me/sessions/[sessionId]/route.ts`        |
 
-Mutating auth routes require same-origin (`Origin` header matching `baseUrl`).
+Mutating auth routes require same-origin (`Origin` header matching the server's `APP_BASE_URL`; use the same value in `baseUrl`).

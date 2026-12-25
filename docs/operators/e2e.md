@@ -37,7 +37,7 @@ Os textos vêm dos catálogos (`messagesByLocale.pt`), não de strings soltas: m
 
 `playwright.config.ts` sobe `npm run start` com variáveis próprias:
 
-- **Origem:** a base URL é `http://localhost:3100`, não `127.0.0.1`: o `next start` monta a origem com `localhost` e a checagem de CSRF a compara com o `Origin` (com `127.0.0.1` toda mutação dá 403).
+- **Origem:** a base URL é `http://localhost:3100`, passada também como `APP_BASE_URL`. A checagem de CSRF compara essa variável com o `Origin`; abrir por outro endereço (`127.0.0.1`) faz toda mutação dar 403.
 - `NODE_ENV=production` (é o `next start`), que recusa `EMAIL_PROVIDER=none`; por isso o e-mail aponta para o Brevo com chave falsa e `BREVO_API_BASE_URL=http://127.0.0.1:9` (porta morta): o envio falha rápido, o app o trata como "melhor esforço" e **nada sai para a internet**.
 - **Verificação de e-mail:** o e-mail não chega, então o teste marca a conta como verificada direto no banco (`markEmailVerified`), o equivalente de abrir o link.
 - **2FA:** uma `TWO_FACTOR_ENCRYPTION_KEY` aleatória por execução; o TOTP é calculado no teste com o mesmo `src/utils/totp.ts`, a partir do segredo que o próprio endpoint de setup devolve.

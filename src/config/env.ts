@@ -142,6 +142,7 @@ export function validateEnv(): void {
 	assertJwtSecret(process.env.JWT_SECRET ?? '')
 	assertDatabaseUrl(process.env.DATABASE_URL ?? '', process.env.ENVIRONMENT ?? '')
 	assertEmailConfig(getEmailConfig())
+	assertAppBaseUrl()
 	assertAiConfig(getAiConfig())
 	assertVapidConfig(process.env)
 	assertTwoFactorConfig(process.env)
@@ -369,6 +370,35 @@ export function assertVapidConfig(env: NodeJS.ProcessEnv = process.env): void {
 export function getAppBaseUrl(env: NodeJS.ProcessEnv = process.env): string {
 	const raw = env.APP_BASE_URL?.trim() || DEFAULT_APP_BASE_URL
 	return raw.replace(/\/$/, '')
+}
+
+const LOOPBACK_HOSTNAMES = new Set(['localhost', '127.0.0.1', '[::1]'])
+
+/**
+ * Em produção o app só sabe a própria origem por `APP_BASE_URL`: atrás de um proxy, a URL que chega ao Node é a
+ * interna (`0.0.0.0:3000`). Sem ela o login responde 403, por isso o boot recusa subir.
+ * `http` só passa em loopback com `ENVIRONMENT` que não seja de produção (E2E, `npm run start` local).
+ */
+export function assertAppBaseUrl(env: NodeJS.ProcessEnv = process.env): void {
+	const production = isProductionEnvironment(env.ENVIRONMENT ?? '')
+	const raw = env.APP_BASE_URL?.trim()
+
+	if (!raw) {
+		if (production || env.NODE_ENV === 'production') {
+			throw new Error('APP_BASE_URL is required in production-like environments (public https origin of the app)')
+		}
+		return
+	}
+
+	const url = URL.canParse(raw) ? new URL(raw) : null
+	if (!url || !['http:', 'https:'].includes(url.protocol)) {
+		throw new Error('APP_BASE_URL must be an absolute http(s) URL')
+	}
+
+	const localHttpAllowed = !production && LOOPBACK_HOSTNAMES.has(url.hostname)
+	if ((production || env.NODE_ENV === 'production') && url.protocol !== 'https:' && !localHttpAllowed) {
+		throw new Error('APP_BASE_URL must use https in production-like environments')
+	}
 }
 
 const DEFAULT_GOOGLE_OAUTH_TIMEOUT_MS = 10_000

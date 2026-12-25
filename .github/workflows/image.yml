@@ -38,6 +38,7 @@ jobs:
                   {
                     echo 'SPACES_ACCESS_KEY_ID=ci-access-key'
                     echo 'SPACES_SECRET_ACCESS_KEY=ci-secret-key'
+                    echo 'APP_BASE_URL=https://app.example.com'
                     echo 'EMAIL_PROVIDER=brevo'
                     echo 'EMAIL_FROM=ci@example.com'
                     echo 'BREVO_API_KEY=ci-brevo-key'

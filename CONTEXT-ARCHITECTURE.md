@@ -69,7 +69,7 @@ Envelope: `ApiPresenter` (`success` + `message` + `data` / `success: false` + `c
 
 ## Borda HTTP de conta e segurança
 
-- **CSRF:** `assertSameOrigin` nas mutações de autenticação e nas rotas novas com cookie.
+- **CSRF:** `assertSameOrigin` nas mutações de autenticação e nas rotas novas com cookie. A origem esperada é a de `APP_BASE_URL` (`getPublicOrigin`), nunca a de `request.nextUrl` nem `x-forwarded-host`: atrás de proxy a URL da request é a interna. O boot exige a variável, com https, em builds de produção.
 - **Rate limit:** em memória por processo (`rateLimit.middleware.ts`, `assertAuthRateLimit`); N réplicas não são previstas; as limitações estão em [`docs/known-issues/scalability.md`](docs/known-issues/scalability.md) (ESC-01…ESC-10).
 - **Cookies:** `app-session` / `__Host-app-session`, `app-device`, `app-theme`, `app-locale`. Em produção o prefixo `__Host-` exige HTTPS.
 - **Headers:** `src/config/securityHeaders.ts` (HSTS, `X-Frame-Options: DENY`, `frame-ancestors 'none'`, CSP em report-only). `/error.html` é a exceção (`SAMEORIGIN`, `frame-ancestors 'self'`) porque o `error-guard.js` a embute em iframe.

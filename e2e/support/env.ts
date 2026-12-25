@@ -5,7 +5,7 @@ import { resolve } from 'node:path'
 loadEnv({ path: resolve(__dirname, '../../.env') })
 
 export const E2E_PORT = Number(process.env.E2E_PORT ?? 3100)
-/** `localhost`, não `127.0.0.1`: o `next start` monta `request.nextUrl.origin` com `localhost`, e a checagem de CSRF compara com o `Origin`. */
+/** Vai também como `APP_BASE_URL` do servidor: a checagem de CSRF compara as duas com o `Origin`. */
 export const E2E_BASE_URL = `http://localhost:${E2E_PORT}`
 
 /**

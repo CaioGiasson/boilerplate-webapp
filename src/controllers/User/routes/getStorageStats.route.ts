@@ -23,6 +23,7 @@ export default async function getStorageStatsRoute(
 			ApiPresenter.success('Storage stats retrieved', {
 				fileCount: result.fileCount,
 				usedBytes: result.usedBytes,
+				quotaBytes: result.quotaBytes,
 			}),
 			{ status: 200 }
 		)

@@ -56,6 +56,8 @@ return {
 - Mudou o intervalo: vale em até 1 minuto. Intervalo inválido desliga só aquela tarefa, com erro no log. Tarefa removida do código vira `failed` ("No handler registered") e sai pela retenção.
 - Renomear cria outra tarefa.
 
+Já existe: `billing.sweep`, só com a [Stripe](billing.md) ligada.
+
 Para horário fixo ("todo dia às 3h") ou rotina de operador, use o [cron](cron.md).
 
 ## Ciclo de vida

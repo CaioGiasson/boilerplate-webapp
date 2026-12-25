@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import { setRequestLocale } from 'next-intl/server'
 import { AdminPageClient } from '@/components/admin/AdminPageClient'
+import { getStripeConfig } from '@/config/env'
 import { buildDocumentMetadata } from '@/lib/build-document-metadata'
 import { FEATURE_FLAGS, isFeatureActive } from '@/managers/FeatureFlag.manager'
 
@@ -21,6 +22,10 @@ export default async function AdminPage({ params, searchParams }: AdminPageProps
 	const moderationEnabled = await isFeatureActive(FEATURE_FLAGS.MODERATION_ENABLED)
 
 	return (
-		<AdminPageClient moderationEnabled={moderationEnabled} initialTab={typeof tab === 'string' ? tab : undefined} />
+		<AdminPageClient
+			moderationEnabled={moderationEnabled}
+			billingEnabled={getStripeConfig() !== null}
+			initialTab={typeof tab === 'string' ? tab : undefined}
+		/>
 	)
 }

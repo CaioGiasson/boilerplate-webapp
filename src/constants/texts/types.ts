@@ -1,3 +1,5 @@
+import type { ProductKey, PurchaseStatus } from '@/constants/products'
+
 export const locales = ['pt', 'en', 'es'] as const
 
 export type AppLocale = (typeof locales)[number]
@@ -342,6 +344,7 @@ export type AppMessages = {
 		admin: string
 		notifications: string
 		appeal: string
+		store: string
 	}
 	admin: {
 		title: string
@@ -394,6 +397,7 @@ export type AppMessages = {
 			admin_moderation_dismissed: string
 			admin_moderation_restored: string
 			admin_moderation_appeal_denied: string
+			admin_purchase_refunded: string
 			auth_impersonation_started: string
 			user_password_changed: string
 			user_password_reset: string
@@ -419,6 +423,56 @@ export type AppMessages = {
 			operator_password_changed: string
 			operator_feature_flag_toggled: string
 		}
+	}
+	billing: {
+		title: string
+		hint: string
+		products: Record<ProductKey, { name: string; description: string }>
+		buy: string
+		buyProduct: string
+		myPurchases: string
+		empty: string
+		loadMore: string
+		loadError: string
+		statuses: Record<PurchaseStatus, string>
+		disputed: string
+		refunded: string
+		partlyRefunded: string
+		returnChecking: string
+		returnPaid: string
+		returnAwaiting: string
+		returnFailed: string
+		returnError: string
+		purchasePending: string
+		checkoutError: string
+		impersonation: string
+		getMoreStorage: string
+		tab: string
+		adminTitle: string
+		adminHint: string
+		adminEmpty: string
+		paginationLabel: string
+		columnBuyer: string
+		columnProduct: string
+		columnAmount: string
+		columnStatus: string
+		columnCreated: string
+		columnActions: string
+		deletedAccount: string
+		/** Situações de contestação da Stripe. */
+		dispute: Record<string, string>
+		refund: string
+		refundFor: string
+		refundTitle: string
+		refundDescription: string
+		refundAmount: string
+		refundInvalid: string
+		refundDone: string
+		refundError: string
+		refundRejected: string
+		refundChanged: string
+		cancel: string
+		close: string
 	}
 	moderation: {
 		contentTypes: {

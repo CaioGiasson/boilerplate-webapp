@@ -48,6 +48,8 @@ model User {
   loginAllowedAt    DateTime?
   /// Conta banida pela moderação: não entra. O motivo e o histórico ficam no `ModerationCase`.
   bannedAt           DateTime?
+  /// Espaço comprado, somado à cota padrão. Vazio = nenhum.
+  extraStorageMb     Int?
   /// 2FA (TOTP): preenchido quando o usuário confirmou o app autenticador. Só vale com `TWO_FACTOR_ENCRYPTION_KEY`.
   twoFactorEnabledAt DateTime?
   /// Segredo TOTP cifrado (AES-256-GCM, `v1.iv.tag.dados`). Nunca sai pela API.

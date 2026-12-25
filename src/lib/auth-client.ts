@@ -359,6 +359,7 @@ export type ActiveSessionDto = {
 export type UserStorageStatsDto = {
 	fileCount: number
 	usedBytes: number
+	quotaBytes: number
 }
 
 export async function getUserStorageStatsRequest(): Promise<UserStorageStatsDto> {

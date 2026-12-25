@@ -371,6 +371,21 @@ async function checkTurnstile() {
 }
 
 /**
+ * @returns {Promise<CheckResult>}
+ */
+async function checkStripe() {
+	const missing = ['STRIPE_SECRET_KEY', 'STRIPE_WEBHOOK_SECRET'].filter((key) => !process.env[key]?.trim())
+
+	if (missing.length === 2) {
+		return { name: 'stripe', ok: true, detail: 'skipped (STRIPE_* not set — no store)' }
+	}
+	if (missing.length === 1) {
+		return { name: 'stripe', ok: false, detail: `incomplete config: missing ${missing[0]}` }
+	}
+	return { name: 'stripe', ok: true, detail: 'configured (no remote call)' }
+}
+
+/**
  * @param {CheckResult} result
  */
 function printResult(result) {
@@ -393,6 +408,7 @@ async function main() {
 		checkAi,
 		checkWebPush,
 		checkTurnstile,
+		checkStripe,
 	]) {
 		const result = await check()
 		results.push(result)

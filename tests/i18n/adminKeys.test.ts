@@ -3,7 +3,7 @@ import { resolve } from 'node:path'
 import { AUDIT_ACTIONS } from '@/constants/audit'
 import { messagesByLocale } from '@/constants/texts'
 
-const DIRS = ['admin', 'moderation'].map((name) => resolve(__dirname, '../../src/components', name))
+const DIRS = ['admin', 'moderation', 'store'].map((name) => resolve(__dirname, '../../src/components', name))
 
 function lookup(root: unknown, path: string): unknown {
 	return path.split('.').reduce<unknown>((node, part) => (node as Record<string, unknown> | undefined)?.[part], root)
@@ -18,7 +18,7 @@ function literalKeys(code: string): string[] {
 
 /**
  * `useTranslations` não é tipado por chave: um `t('x')` sem catálogo só quebra em runtime. Este teste lê as
- * chaves literais usadas nas telas de admin e de moderação e exige que existam em pt, en e es.
+ * chaves literais usadas nas telas de admin, de moderação e da loja e exige que existam em pt, en e es.
  */
 describe('chaves de i18n do painel admin e da moderação', () => {
 	const keys = new Set(

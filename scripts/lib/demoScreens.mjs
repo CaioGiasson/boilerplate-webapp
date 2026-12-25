@@ -13,8 +13,10 @@ export const DEMO_SCREENS = [
 	{ name: 'profile', path: '/profile', as: 'user' },
 	{ name: 'notifications', path: '/notifications', as: 'user' },
 	{ name: 'config', path: '/config', as: 'user' },
+	{ name: 'store', path: '/store', as: 'user' },
 	{ name: 'admin', path: '/admin', as: 'admin' },
 	{ name: 'admin-moderation', path: '/admin?tab=moderation', as: 'admin' },
+	{ name: 'admin-purchases', path: '/admin?tab=purchases', as: 'admin' },
 	{ name: 'ds-components', path: '/ds-components' },
 ]
 

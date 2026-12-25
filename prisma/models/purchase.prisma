@@ -1,0 +1,31 @@
+/// Compra única pela Stripe. O estado é sempre o que a Stripe responde: só `syncPurchase` o atualiza.
+model Purchase {
+  id                String    @id @default(auto()) @map("_id") @db.ObjectId
+  userId            String    @db.ObjectId
+  /// Chave de `PRODUCTS` (src/constants/products.ts). Quantidade e preço são os do momento da compra.
+  productKey        String
+  units             Int
+  amountCents       Int
+  currency          String
+  /// pending | awaiting_payment | paid | failed | expired
+  status            String
+  refundedCents     Int       @default(0)
+  /// Situação da contestação na Stripe. Vazio quando não há.
+  disputeStatus     String?
+  /// Quanto já foi entregue. Diminui com reembolso e contestação.
+  unitsDelivered    Int       @default(0)
+  checkoutSessionId String    @unique
+  paymentIntentId   String?
+  /// Sobe a cada gravação: quem leu uma versão antiga não grava por cima.
+  version           Int       @default(0)
+  /// Última conferência na Stripe.
+  checkedAt         DateTime  @default(now())
+  paidAt            DateTime?
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+
+  @@index([userId, createdAt])
+  @@index([status, checkedAt])
+  @@index([paymentIntentId])
+  @@index([createdAt])
+}

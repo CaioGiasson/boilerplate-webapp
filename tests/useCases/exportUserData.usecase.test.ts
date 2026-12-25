@@ -117,6 +117,23 @@ describe('ExportUserData', () => {
 					{ contentType: 'account', status: 'open', decisions: [], createdAt: user.createdAt },
 				]),
 			},
+			purchase: {
+				findMany: jest.fn(async () => [
+					{
+						id: 'p1',
+						userId: 'user-1',
+						productKey: 'storage_10gb',
+						amountCents: 1990,
+						currency: 'brl',
+						status: 'paid',
+						refundedCents: 0,
+						checkoutSessionId: 'cs_secret',
+						paymentIntentId: 'pi_secret',
+						createdAt: user.createdAt,
+						paidAt: user.createdAt,
+					},
+				]),
+			},
 			contentReport: {
 				findMany: jest.fn(async () => [
 					{ id: 'r1', caseId: 'c9', reason: 'spam', details: null, createdAt: user.createdAt },
@@ -126,6 +143,10 @@ describe('ExportUserData', () => {
 
 		const result = await new ExportUserData().run({ userId: 'user-1' })
 
+		expect(result.purchases).toEqual([
+			expect.objectContaining({ productKey: 'storage_10gb', amountCents: 1990, status: 'paid' }),
+		])
+		expect(JSON.stringify(result.purchases)).not.toContain('_secret')
 		expect(result.user).toEqual({
 			id: 'user-1',
 			name: 'Ada',

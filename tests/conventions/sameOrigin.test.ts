@@ -16,11 +16,14 @@ jest.mock('@/middleware/auth.middleware', () => ({
 const useCaseRun = jest.fn()
 const MUTATIONS = ['POST', 'PUT', 'PATCH', 'DELETE'] as const
 
+/** Chamadas de servidor para servidor: a credencial é a assinatura do corpo, não o cookie. */
+const SIGNED_WEBHOOKS = ['src/app/api/v1/webhooks/stripe/route.ts']
+
 const routes = execFileSync('git', ['ls-files', '-co', '--exclude-standard', 'src/app/*route.[jt]s*'], {
 	encoding: 'utf8',
 })
 	.split('\n')
-	.filter(Boolean)
+	.filter((file) => file && !SIGNED_WEBHOOKS.includes(file))
 	.flatMap((file) => {
 		const handlers = jest.requireActual<Record<string, unknown>>(path.resolve(file))
 		return MUTATIONS.filter((method) => handlers[method]).map(

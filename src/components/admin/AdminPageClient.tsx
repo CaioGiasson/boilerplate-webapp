@@ -7,6 +7,7 @@ import { Title } from '@/design-system/Title'
 import { useAuth } from '@/components/auth/AuthProvider'
 import { AdminAuditSection } from '@/components/admin/AdminAuditSection'
 import { AdminModerationSection } from '@/components/admin/AdminModerationSection'
+import { AdminPurchasesSection } from '@/components/admin/AdminPurchasesSection'
 import { AdminUsersSection } from '@/components/admin/AdminUsersSection'
 
 /**
@@ -15,17 +16,21 @@ import { AdminUsersSection } from '@/components/admin/AdminUsersSection'
  */
 export function AdminPageClient({
 	moderationEnabled,
+	billingEnabled,
 	initialTab,
 }: {
 	moderationEnabled: boolean
+	billingEnabled: boolean
 	initialTab?: string
 }) {
 	const t = useTranslations('admin')
 	const tModeration = useTranslations('moderation')
+	const tBilling = useTranslations('billing')
 	const { user, loading } = useAuth()
 	const tabs = [
 		{ id: 'users', label: t('tabUsers') },
 		...(moderationEnabled ? [{ id: 'moderation', label: tModeration('tab') }] : []),
+		...(billingEnabled ? [{ id: 'purchases', label: tBilling('tab') }] : []),
 		{ id: 'audit', label: t('tabAudit') },
 	]
 	const [tab, setTab] = React.useState(tabs.some(({ id }) => id === initialTab) ? initialTab! : 'users')
@@ -39,6 +44,7 @@ export function AdminPageClient({
 				<Tabs label={t('tabsLabel')} value={tab} onValueChange={setTab} items={tabs}>
 					{tab === 'users' ? <AdminUsersSection moderationEnabled={moderationEnabled} /> : null}
 					{tab === 'moderation' ? <AdminModerationSection /> : null}
+					{tab === 'purchases' ? <AdminPurchasesSection /> : null}
 					{tab === 'audit' ? <AdminAuditSection /> : null}
 				</Tabs>
 			) : (

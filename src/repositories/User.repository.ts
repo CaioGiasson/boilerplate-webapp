@@ -4,7 +4,8 @@ import type { SettingEntry } from '@/managers/Settings.manager'
 import { escapeRegex } from '@/utils/escapeRegex'
 import { canonicalizeNickname } from '@/utils/nickname'
 import { mapUser, type UserEntity } from '@/repositories/User.dto'
-import { activeWhere, isUniqueConstraintError } from '@/repositories/User.helpers'
+import { storageQuotaBytes } from '@/constants/storageQuota'
+import { activeWhere, anonymizedNickname, isAnonymized, isUniqueConstraintError } from '@/repositories/User.helpers'
 import { keysetOrderBy, keysetWhere, type KeysetCursor, type PageOrder } from '@/utils/pagination'
 
 export type { UserEntity, PublicUser } from '@/repositories/User.dto'
@@ -140,6 +141,7 @@ export default class UserRepository {
 	}
 
 	/** Apelidos por id para telas de admin (inclui contas em quarentena/anonimizadas). Ids sem conta ficam de fora. */
+	/** Conta apagada de vez fica de fora: não há mais quem mostrar. */
 	async findNicknamesByIds(ids: string[]): Promise<Map<string, string>> {
 		if (ids.length === 0) return new Map()
 		try {
@@ -147,7 +149,7 @@ export default class UserRepository {
 				where: { id: { in: ids } },
 				select: { id: true, nickname: true },
 			})
-			return new Map(rows.map((row) => [row.id, row.nickname]))
+			return new Map(rows.filter((row) => !isAnonymized(row)).map((row) => [row.id, row.nickname]))
 		} catch (error: unknown) {
 			throw new RepositoryError('Failed to find nicknames', error)
 		}
@@ -438,6 +440,36 @@ export default class UserRepository {
 		}
 	}
 
+	/** Cota padrão mais o espaço comprado. */
+	async findStorageQuotaBytes(id: string): Promise<number> {
+		try {
+			const user = await this.prisma.user.findUnique({ where: { id }, select: { extraStorageMb: true } })
+			return storageQuotaBytes(user?.extraStorageMb ?? 0)
+		} catch (error: unknown) {
+			throw new RepositoryError('Failed to read storage quota', error)
+		}
+	}
+
+	/** Chame dentro de transação: a soma parte do valor lido, e o Mongo recusa a segunda gravação simultânea. */
+	async addExtraStorage(id: string, deltaMb: number): Promise<void> {
+		try {
+			const user = await this.prisma.user.findUnique({ where: { id }, select: { extraStorageMb: true } })
+			const extraStorageMb = Math.max(0, (user?.extraStorageMb ?? 0) + deltaMb)
+			await this.prisma.user.updateMany({ where: { id }, data: { extraStorageMb } })
+		} catch (error: unknown) {
+			throw new RepositoryError('Failed to update extra storage', error)
+		}
+	}
+
+	async listAdmins(): Promise<UserEntity[]> {
+		try {
+			const rows = await this.prisma.user.findMany({ where: activeWhere({ role: 'ADMIN' }) })
+			return rows.map((row) => mapUser(row)).filter(({ bannedAt }) => bannedAt === null)
+		} catch (error: unknown) {
+			throw new RepositoryError('Failed to list admins', error)
+		}
+	}
+
 	/** Bane ou desfaz o banimento. Vale também para conta no prazo de exclusão. Banir derruba todas as sessões. */
 	async setBannedAt(id: string, bannedAt: Date | null): Promise<void> {
 		try {
@@ -565,7 +597,7 @@ export default class UserRepository {
 				where: { id },
 				data: {
 					email: `deleted_${id}@invalid.local`,
-					nickname: `deleted_${id}`,
+					nickname: anonymizedNickname(id),
 					name: null,
 					photoUrl: null,
 					photoThumbnailUrl: null,

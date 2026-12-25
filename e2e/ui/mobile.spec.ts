@@ -1,5 +1,5 @@
 import { expect, test, type Locator, type Page } from '@playwright/test'
-import { deleteE2eUsers, disconnectDb, prismaClient, setRole } from '../support/db'
+import { deleteE2eUsers, disconnectDb, createPaidPurchase, prismaClient, setRole } from '../support/db'
 import { newUser, register } from '../support/api'
 
 test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true })
@@ -91,6 +91,7 @@ test('telas da conta e do admin: campo sem zoom, toque de 44 px e nada fora da t
 	await prismaClient().notification.create({
 		data: { userId, type: 'TEST', title: 'Olá', text: 'Texto', link: '/profile' },
 	})
+	await createPaidPurchase(userId)
 
 	await expectTouchFriendly(page, '', 'home-page')
 	await expectTouchFriendly(page, '/profile', 'profile-page')
@@ -98,6 +99,8 @@ test('telas da conta e do admin: campo sem zoom, toque de 44 px e nada fora da t
 	await expectTouchFriendly(page, '/config', 'settings-page')
 	await expectTouchFriendly(page, '/admin', 'admin-users')
 	await expectTouchFriendly(page, '/admin?tab=moderation', 'admin-moderation')
+	await expectTouchFriendly(page, '/admin?tab=purchases', 'admin-purchases')
+	await expectTouchFriendly(page, '/store', 'store-page')
 
 	expect(await touchProblems(page.getByTestId('mobile-tab-bar')), 'barra de abas').toEqual([])
 	await page.getByTestId('mobile-menu-trigger').tap()

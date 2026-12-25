@@ -236,7 +236,7 @@ export function useProfileForm(): ProfileFormModel | { ready: false } {
 			const result = await getUserStorageStatsRequest()
 			setStatisticsFileCount(result.fileCount)
 			setStatisticsUsedMegabytes(formatMegabytes(result.usedBytes, locale))
-			setStatisticsUsedPercent(storagePercentUsed(result.usedBytes))
+			setStatisticsUsedPercent(storagePercentUsed(result.usedBytes, result.quotaBytes))
 			setStatisticsLoaded(true)
 		} catch {
 			toast({ variant: 'error', title: t('errorGeneric') })

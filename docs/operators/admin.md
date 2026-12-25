@@ -4,10 +4,10 @@ Decisão: [ADR-013](../adr/013-admin-role-and-impersonation.md).
 
 ## Papéis
 
-| Papel   | Acesso                                                                                                   |
-| ------- | -------------------------------------------------------------------------------------------------------- |
-| `USER`  | Padrão. Conta sem o campo `role` também conta como `USER`                                                |
-| `ADMIN` | `/admin`: usuários, auditoria e [moderação](moderation.md) (se ligada); links de acesso (impersonamento) |
+| Papel   | Acesso                                                                                                                           |
+| ------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| `USER`  | Padrão. Conta sem o campo `role` também conta como `USER`                                                                        |
+| `ADMIN` | `/admin`: usuários, auditoria, [moderação](moderation.md) e [compras](billing.md) (se ligadas); links de acesso (impersonamento) |
 
 ## Criar ou remover um admin
 

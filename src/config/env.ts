@@ -152,6 +152,7 @@ export function validateEnv(): void {
 	assertAiConfig(getAiConfig())
 	assertVapidConfig(process.env)
 	assertTurnstileConfig(process.env)
+	assertStripeConfig(process.env)
 	assertTwoFactorConfig(process.env)
 }
 
@@ -457,6 +458,33 @@ export function assertTurnstileConfig(env: NodeJS.ProcessEnv = process.env): voi
 		throw new Error('TURNSTILE_SITE_KEY and TURNSTILE_SECRET_KEY must be set together')
 	}
 	assertFakeUrl('TURNSTILE_FAKE_URL', env)
+}
+
+export type StripeConfig = {
+	secretKey: string
+	webhookSecret: string
+	/** Stripe simulada (`npm run demo` e E2E). */
+	fakeUrl?: string
+}
+
+/** Pagamentos. Só ligam com as duas chaves; sem elas devolve `null` e a loja não existe. */
+export function getStripeConfig(env: NodeJS.ProcessEnv = process.env): StripeConfig | null {
+	const secretKey = env.STRIPE_SECRET_KEY?.trim()
+	const webhookSecret = env.STRIPE_WEBHOOK_SECRET?.trim()
+	if (!secretKey || !webhookSecret) return null
+	return { secretKey, webhookSecret, fakeUrl: env.STRIPE_FAKE_URL?.trim() || undefined }
+}
+
+/** Com chave de teste em produção, qualquer cartão de teste compraria de graça. */
+export function assertStripeConfig(env: NodeJS.ProcessEnv = process.env): void {
+	const secretKey = env.STRIPE_SECRET_KEY?.trim()
+	if (Boolean(secretKey) !== Boolean(env.STRIPE_WEBHOOK_SECRET?.trim())) {
+		throw new Error('STRIPE_SECRET_KEY and STRIPE_WEBHOOK_SECRET must be set together')
+	}
+	if (secretKey && /^(sk|rk)_test_/.test(secretKey) && isProductionEnvironment(env.ENVIRONMENT ?? '')) {
+		throw new Error('STRIPE_SECRET_KEY must be a live key when ENVIRONMENT=prod')
+	}
+	assertFakeUrl('STRIPE_FAKE_URL', env)
 }
 
 export function getAppBaseUrl(env: NodeJS.ProcessEnv = process.env): string {

@@ -53,6 +53,7 @@ describe('ambiente da demo', () => {
 			'GOOGLE_OAUTH_FAKE_URL',
 			'ANTHROPIC_BASE_URL',
 			'OPENAI_BASE_URL',
+			'STRIPE_FAKE_URL',
 		]) {
 			expect(env[key].startsWith(FAKES_ORIGIN)).toBe(true)
 		}

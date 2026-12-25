@@ -7,6 +7,8 @@ import PushSubscriptionRepository from '@/repositories/PushSubscription.reposito
 import AuditEventRepository from '@/repositories/AuditEvent.repository'
 import ContentReportRepository from '@/repositories/ContentReport.repository'
 import ModerationCaseRepository from '@/repositories/ModerationCase.repository'
+import PurchaseRepository from '@/repositories/Purchase.repository'
+import { toPurchaseView, type PurchaseView } from '@/useCases/shared/purchaseView'
 import { NotFoundError, ValidationError } from '@/errors'
 
 type Input = {
@@ -55,6 +57,7 @@ type Output = {
 		createdAt: string
 	}>
 	reportsMade: Array<{ id: string; reason: string; details: string | null; createdAt: string }>
+	purchases: PurchaseView[]
 	aiLogs: Array<{
 		id: string
 		query: string
@@ -94,6 +97,7 @@ export default class ExportUserData extends UseCaseMasterPort<Input, Output> {
 
 		const moderation = await new ModerationCaseRepository(injectables.prisma).listByOwner(user.id)
 		const reportsMade = await new ContentReportRepository(injectables.prisma).listByReporter(user.id)
+		const purchases = await new PurchaseRepository(injectables.prisma).listByUser(user.id)
 
 		return {
 			exportedAt: new Date().toISOString(),
@@ -154,6 +158,7 @@ export default class ExportUserData extends UseCaseMasterPort<Input, Output> {
 				details: item.details,
 				createdAt: item.createdAt.toISOString(),
 			})),
+			purchases: purchases.map(toPurchaseView),
 			aiLogs: aiLogs.map((log) => ({
 				id: log.id,
 				query: log.query,

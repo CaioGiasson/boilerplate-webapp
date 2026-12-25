@@ -9,6 +9,7 @@ import {
 } from '@/constants/directUpload'
 import { USER_STORAGE_QUOTA_BYTES } from '@/constants/storageQuota'
 import FileRepository from '@/repositories/File.repository'
+import UserRepository from '@/repositories/User.repository'
 import { SharpImageProcessor, type ImageProcessorPort, type ImageVariant } from '@/services/Storage/imageProcessor'
 import { getStorageService } from '@/services/Storage/Storage.service'
 import type { StoragePort } from '@/services/Storage/storage.port'
@@ -61,7 +62,8 @@ export default class FileManager {
 	constructor(
 		private storageService: StoragePort,
 		private fileRepository: FileRepository,
-		private imageProcessor: ImageProcessorPort = new SharpImageProcessor()
+		private imageProcessor: ImageProcessorPort = new SharpImageProcessor(),
+		private quotaOf: (ownerId: string) => Promise<number> = async () => USER_STORAGE_QUOTA_BYTES
 	) {}
 
 	static create(
@@ -69,7 +71,9 @@ export default class FileManager {
 		storage: StoragePort = getStorageService(),
 		imageProcessor?: ImageProcessorPort
 	): FileManager {
-		return new FileManager(storage, new FileRepository(prisma), imageProcessor)
+		return new FileManager(storage, new FileRepository(prisma), imageProcessor, (ownerId) =>
+			new UserRepository(prisma).findStorageQuotaBytes(ownerId)
+		)
 	}
 
 	/**
@@ -110,7 +114,7 @@ export default class FileManager {
 		const processed = await this.imageProcessor.process(input.buffer, input.variant)
 		const sizeBytes = processed.main.byteLength + processed.thumbnail.byteLength
 
-		if ((await this.reservedBytes(input.ownerId)) + sizeBytes > USER_STORAGE_QUOTA_BYTES) {
+		if ((await this.reservedBytes(input.ownerId)) + sizeBytes > (await this.quotaOf(input.ownerId))) {
 			throw quotaExceeded()
 		}
 
@@ -187,7 +191,7 @@ export default class FileManager {
 		})
 
 		// Soma depois de criar: de dois pedidos ao mesmo tempo, pelo menos um enxerga o outro.
-		if ((await this.reservedBytes(input.ownerId)) > USER_STORAGE_QUOTA_BYTES) {
+		if ((await this.reservedBytes(input.ownerId)) > (await this.quotaOf(input.ownerId))) {
 			await this.fileRepository.finishPending(file.id, 'failed')
 			throw quotaExceeded()
 		}

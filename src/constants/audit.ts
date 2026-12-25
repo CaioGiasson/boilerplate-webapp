@@ -8,6 +8,7 @@ export const AUDIT_ACTIONS = [
 	'admin.moderation_dismissed',
 	'admin.moderation_restored',
 	'admin.moderation_appeal_denied',
+	'admin.purchase_refunded',
 	'auth.impersonation_started',
 	'user.password_changed',
 	'user.password_reset',

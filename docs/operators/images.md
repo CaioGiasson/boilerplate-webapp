@@ -14,7 +14,7 @@ Contexto: [ADR-002](../adr/002-spaces-private-acl.md) (bucket privado + URL assi
     - aplica a orientação EXIF, normaliza para WebP e gera o thumbnail de 200 px;
     - avatar: quadrado de 512 px recortado ao centro. Galeria: cabe em 1600 px, sem ampliar.
 3. Sobem dois objetos: `{ownerId}/{categoria}/{hash}.webp` e `{hash}.thumb.webp`. Se o thumbnail falhar, o principal é apagado e o `File` vira `failed`.
-4. `File.sizeBytes` = principal + thumbnail (**conta na cota de 1 GiB**).
+4. `File.sizeBytes` = principal + thumbnail (**conta na cota: 1 GiB mais o espaço comprado**).
 
 GIF animado vira WebP estático (primeiro quadro).
 

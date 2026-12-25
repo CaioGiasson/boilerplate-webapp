@@ -1,13 +1,17 @@
 /**
  * Serviços externos simulados, em memória, só na própria máquina: e-mail (Brevo) com caixa de entrada, armazenamento de
- * imagens (S3), login do Google, IA (Anthropic e OpenAI) e captcha (Turnstile). Usado por `npm run demo` e pelos testes E2E. Guia: docs/operators/demo.md.
+ * imagens (S3), login do Google, IA (Anthropic e OpenAI), captcha (Turnstile) e pagamentos (Stripe). Usado
+ * por `npm run demo` e pelos testes E2E. Guia: docs/operators/demo.md.
  */
 const { createHash } = require('node:crypto')
 const http = require('node:http')
+const { createFakeStripe } = require('./fakeStripe.cjs')
 
 const HOST = '127.0.0.1'
 const LOOPBACK_HOSTNAMES = new Set(['localhost', '127.0.0.1', '[::1]'])
 const MAX_BODY_BYTES = 30 * 1024 * 1024
+
+const isLocalUrl = (value) => URL.canParse(value) && LOOPBACK_HOSTNAMES.has(new URL(value).hostname)
 
 const escapeHtml = (value) => String(value).replace(/[&<>"']/g, (char) => `&#${char.charCodeAt(0)};`)
 
@@ -61,7 +65,7 @@ function siteverify(params, usedTokens) {
 function googleRedirect(params) {
 	const target = params.get('redirect_uri') ?? ''
 	const email = params.get('email')?.trim()
-	if (!email || !URL.canParse(target) || !LOOPBACK_HOSTNAMES.has(new URL(target).hostname)) return null
+	if (!email || !isLocalUrl(target)) return null
 	const url = new URL(target)
 	url.searchParams.set('code', Buffer.from(email).toString('base64url'))
 	url.searchParams.set('state', params.get('state') ?? '')
@@ -228,9 +232,10 @@ async function startFakeServices({ port = 0, googleAccounts = [] } = {}) {
 	const messages = []
 	const objects = new Map()
 	const usedCaptchaTokens = new Set()
+	const handleStripe = createFakeStripe({ escapeHtml, page, isLocalUrl })
 
 	async function handle(request, response) {
-		const url = new URL(request.url, `http://${HOST}`)
+		const url = new URL(request.url, `http://${request.headers.host ?? HOST}`)
 		const body = await readBody(request)
 
 		switch (`${request.method} ${url.pathname}`) {
@@ -271,8 +276,11 @@ async function startFakeServices({ port = 0, googleAccounts = [] } = {}) {
 				const payload = JSON.parse(body.toString())
 				return payload.stream ? streamOpenAi(response, payload) : send(response, 200, chatCompletion(payload))
 			}
-			default:
+			default: {
+				const answer = await handleStripe(request, url, body)
+				if (answer) return send(response, answer.status, answer.body, answer.headers)
 				return handleStorage(request, response, url, body, objects)
+			}
 		}
 	}
 

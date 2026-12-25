@@ -1,4 +1,4 @@
-import { EMAIL_TEXTS } from '@/constants/emailTexts'
+import { EMAIL_TEXTS, type PurchaseDetails } from '@/constants/emailTexts'
 import type { ModeratedContentType } from '@/constants/moderation'
 import type { AppLocale } from '@/constants/texts'
 import { renderEmail, type RenderedEmail } from '@/utils/emailTemplate'
@@ -109,6 +109,30 @@ export function buildModerationMail(
 						},
 					] as const)
 				: []),
+		],
+	})
+}
+
+export type PurchaseNotice =
+	| 'purchasePaid'
+	| 'purchaseFailed'
+	| 'purchaseRefunded'
+	| 'refundFailed'
+	| 'disputeOpened'
+	| 'disputeClosed'
+
+/** Aviso sobre uma compra, para quem comprou ou para a administração. */
+export function buildPurchaseMail(
+	input: MailInput & { notice: PurchaseNotice; path: string; details: PurchaseDetails }
+): RenderedEmail {
+	const texts = EMAIL_TEXTS[input.locale][input.notice]
+	return renderEmail({
+		...input,
+		subject: texts.subject,
+		title: texts.title,
+		blocks: [
+			{ type: 'text', value: texts.body(input.details) },
+			{ type: 'action', label: texts.action, url: pageUrl(input, input.path.slice(1)) },
 		],
 	})
 }

@@ -22,7 +22,7 @@ Um **starter** Next.js 16 (App Router) com autenticação completa, perfil, conf
 
 - **Visitante** — sem sessão: landing, cadastro, login, recuperação de senha, termos/privacidade.
 - **Usuário (`User.role = USER`)** — conta ativa. Conta anterior ao campo `role` (ausente) conta como `USER`.
-- **Admin (`User.role = ADMIN`)** — acessa `/admin` (abas **Usuários**, com e-mail mascarado e busca por apelido, **Auditoria**, somente leitura, e **Moderação**, se ligada) e gera link de acesso (impersonamento) para um usuário comum. Ações sensíveis de conta, admin e operador ficam na trilha `AuditEvent` ([`docs/operators/audit-log.md`](docs/operators/audit-log.md)). **Admin só nasce por comando:** `npm run promote-admin -- <email>`, que cria a conta se faltar, ou `npm run change-user-role` (`--confirm` em produção). Não pode impersonar a si mesmo nem outro admin. Detalhes: [ADR-013](docs/adr/013-admin-role-and-impersonation.md), [`docs/operators/admin.md`](docs/operators/admin.md).
+- **Admin (`User.role = ADMIN`)** — acessa `/admin` (abas **Usuários**, com e-mail mascarado e busca por apelido, **Auditoria**, somente leitura, **Moderação** e **Compras**, se ligadas) e gera link de acesso (impersonamento) para um usuário comum. Ações sensíveis de conta, admin e operador ficam na trilha `AuditEvent` ([`docs/operators/audit-log.md`](docs/operators/audit-log.md)). **Admin só nasce por comando:** `npm run promote-admin -- <email>`, que cria a conta se faltar, ou `npm run change-user-role` (`--confirm` em produção). Não pode impersonar a si mesmo nem outro admin. Detalhes: [ADR-013](docs/adr/013-admin-role-and-impersonation.md), [`docs/operators/admin.md`](docs/operators/admin.md).
 
 ## Conta
 
@@ -50,7 +50,7 @@ Bucket DigitalOcean Spaces **privado**; leitura por URL assinada (ADR-002).
 
 - **Imagens:** WebP, avatar quadrado de 512 px, galeria até 1600 px, thumbnail de 200 px. Recusa SVG e imagens com mais de 40 milhões de pixels. Foto de perfil: recorte no navegador e envio de até 3 MB. [`docs/operators/images.md`](docs/operators/images.md).
 - **PDF (50 MB) e MP4 (200 MB):** vão direto do navegador ao bucket, um a um (`uploadFile`) ou em fila (`FileUploader`). Prontos para uso; nenhuma tela do boilerplate os usa. [`docs/operators/direct-upload.md`](docs/operators/direct-upload.md).
-- **Cota por usuário:** 1 GiB, somando arquivos publicados, thumbnails e as reservas de envio direto da última hora.
+- **Cota por usuário:** 1 GiB mais o espaço comprado, somando arquivos publicados, thumbnails e as reservas de envio direto da última hora.
 
 ## Integrações opcionais (todas desligadas por padrão)
 
@@ -62,7 +62,10 @@ Bucket DigitalOcean Spaces **privado**; leitura por URL assinada (ADR-002).
 | Web Push         | `VAPID_PUBLIC_KEY` + `VAPID_PRIVATE_KEY` + `VAPID_SUBJECT` (as três)                                  | Só o sino in-app; toggle explica o motivo                          |
 | 2FA (TOTP)       | `TWO_FACTOR_ENCRYPTION_KEY` (32 bytes em base64; `npm run two-factor:key`)                            | Seção do perfil some; ninguém ativa                                |
 | Captcha          | `TURNSTILE_SITE_KEY` + `TURNSTILE_SECRET_KEY` (as duas)                                               | Cadastro, login e recuperação de senha só com limite de tentativas |
+| Compras (Stripe) | `STRIPE_SECRET_KEY` + `STRIPE_WEBHOOK_SECRET` (as duas)                                               | `/store` responde 404 e as abas somem                              |
 | Swagger UI       | `SWAGGER_ENABLED=true` + `SWAGGER_USER`/`SWAGGER_PASSWORD`                                            | `/api/docs` responde 404                                           |
+
+**Compras únicas** (`/store`, Stripe Checkout, cartão e Pix): o produto pronto é espaço extra; o projeto derivado põe os seus em `src/constants/products.ts`. O preço é sempre o do servidor. Webhook, volta da pessoa e tarefa `billing.sweep` fazem a mesma coisa: perguntar o estado à Stripe e acertar a entrega. Reembolso só pelo admin, total ou parcial, e recolhe em proporção; contestação aberta suspende o que foi entregue. Nunca há bloqueio de conta por contestação. [`docs/operators/billing.md`](docs/operators/billing.md).
 
 **Moderação** (flag `moderation_enabled`, desligada): denúncia, remoção, recurso e banimento, por tipo de conteúdo. O único tipo pronto é `account` (remover é banir); o projeto derivado registra os seus. Só admin remove, sempre com motivo; o dono é avisado e recorre uma vez por remoção. Nunca revele ao dono quem denunciou nem que há denúncia em análise. [`docs/operators/moderation.md`](docs/operators/moderation.md).
 
@@ -78,7 +81,7 @@ Tudo que fala com a API. Não há modo offline de dados. Sem rede o app mostra `
 
 ## O que está em aberto
 
-O boilerplate **não** tem, e não deve ganhar por inferência: planos e cobrança, canal de suporte, uso offline com dados, tempo real (WebSocket), páginas de produto (landing, sobre). A avaliação antiga de alguns deles está em [`docs/issues/porte-tribal-backlog.md`](docs/issues/porte-tribal-backlog.md); o `ROADMAP.md` é do projeto de origem. O app roda bem em **uma** instância; o que muda com várias: [`docs/known-issues/scalability.md`](docs/known-issues/scalability.md).
+O boilerplate **não** tem, e não deve ganhar por inferência: assinaturas, canal de suporte, uso offline com dados, tempo real (WebSocket), páginas de produto (landing, sobre). A avaliação antiga de alguns deles está em [`docs/issues/porte-tribal-backlog.md`](docs/issues/porte-tribal-backlog.md); o `ROADMAP.md` é do projeto de origem. O app roda bem em **uma** instância; o que muda com várias: [`docs/known-issues/scalability.md`](docs/known-issues/scalability.md).
 
 ## Como manter estes arquivos
 

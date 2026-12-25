@@ -1,0 +1,43 @@
+@baseUrl = http://localhost:3000
+@purchaseId =
+
+### Needs STRIPE_SECRET_KEY and STRIPE_WEBHOOK_SECRET (docs/operators/billing.md)
+
+### Open a payment page
+POST {{baseUrl}}/api/v1/purchases/checkout
+Content-Type: application/json
+Origin: {{baseUrl}}
+
+{
+  "productKey": "storage_10gb",
+  "locale": "pt"
+}
+
+### My purchases. Also cursor, limit, order
+GET {{baseUrl}}/api/v1/purchases?limit=20
+
+### Ask Stripe for the current state of one purchase and deliver it if paid
+POST {{baseUrl}}/api/v1/purchases/{{purchaseId}}/refresh
+Origin: {{baseUrl}}
+
+### All purchases (ADMIN). Also cursor, limit, order
+GET {{baseUrl}}/api/v1/admin/purchases?limit=20
+
+### Refund (ADMIN). `seenRefundedCents`: what the screen showed as already refunded (409 if it changed).
+### Repeat the same `requestId` when retrying.
+POST {{baseUrl}}/api/v1/admin/purchases/{{purchaseId}}/refund
+Content-Type: application/json
+Origin: {{baseUrl}}
+
+{
+  "amountCents": 990,
+  "seenRefundedCents": 0,
+  "requestId": "{{$guid}}"
+}
+
+### Webhook: signed by Stripe. Use `stripe listen --forward-to localhost:3000/api/v1/webhooks/stripe`; without a valid signature, 400
+POST {{baseUrl}}/api/v1/webhooks/stripe
+Content-Type: application/json
+Stripe-Signature: t=0,v1=0
+
+{}

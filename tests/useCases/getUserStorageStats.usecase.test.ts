@@ -11,13 +11,13 @@ jest.mock('@/repositories/File.repository', () => {
 import FileRepository from '@/repositories/File.repository'
 
 describe('GetUserStorageStats', () => {
-	mockPrismaRuntime({})
+	mockPrismaRuntime({ user: { findUnique: jest.fn(async () => ({ extraStorageMb: 1024 })) } })
 
 	beforeEach(() => {
 		jest.clearAllMocks()
 	})
 
-	it('returns file count and used bytes for the owner', async () => {
+	it('returns file count, used bytes and the quota with purchased space', async () => {
 		const countPublishedByOwner = jest.fn().mockResolvedValue(12)
 		const sumPublishedBytesByOwner = jest.fn().mockResolvedValue(5_242_880)
 
@@ -34,6 +34,6 @@ describe('GetUserStorageStats', () => {
 
 		expect(countPublishedByOwner).toHaveBeenCalledWith('user-1')
 		expect(sumPublishedBytesByOwner).toHaveBeenCalledWith('user-1')
-		expect(result).toEqual({ fileCount: 12, usedBytes: 5_242_880 })
+		expect(result).toEqual({ fileCount: 12, usedBytes: 5_242_880, quotaBytes: 2 * 1024 ** 3 })
 	})
 })

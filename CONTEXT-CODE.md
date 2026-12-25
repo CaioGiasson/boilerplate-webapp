@@ -38,9 +38,9 @@ requests/              .http por área + README (inventário de rotas)
 
 ## Repositories
 
-Todos recebem `Prisma.TransactionClient` e lançam `RepositoryError` em falha de banco.
+Todos recebem `Prisma.TransactionClient` e lançam `RepositoryError` em falha de banco. Ao lado do de `User`: `User.dto.ts` (`mapUser`, `toPublicUser`) e `User.helpers.ts` (`activeWhere`).
 
-- **`User`**: `create`, `findByEmail`, `findByPendingEmail`, `findByNickname`, `findNicknamesByIds`, `findById`, `listActiveKeyset`, `findByIdIncludingDeleted`, `findByEmailIncludingDeleted`, `findByNicknameIncludingDeleted`, `updateProfile`, `updatePassword`, `updatePasswordClearingEmailChallenge`, `updateLastLoginDevice`, `setEmailChallenge`, `restoreEmailChallenge`, `clearEmailChallenge`, `clearEmailChangeChallenge`, `markEmailVerified`, `clearEmailVerified`, `applyPendingEmail`, `findByEmailTokenHash`, `setBannedAt`, `rememberGoogleSub`, `linkGoogle`, `unlinkGoogle`, `softDeleteQuarantine`, `clearDeletedAt`, `anonymizeAndSoftDelete`, `listIdsWithDeletedAt`, `listIdsDeletedBefore` (+ `User.dto.ts`: `mapUser`, `toPublicUser`; `User.helpers.ts`: `activeWhere`)
+- **`User`**: `create`, `findByEmail`, `findByPendingEmail`, `findByNickname`, `findNicknamesByIds`, `findById`, `listActiveKeyset`, `findByIdIncludingDeleted`, `findByEmailIncludingDeleted`, `findByNicknameIncludingDeleted`, `updateProfile`, `updatePassword`, `updatePasswordClearingEmailChallenge`, `updateLastLoginDevice`, `setEmailChallenge`, `restoreEmailChallenge`, `clearEmailChallenge`, `clearEmailChangeChallenge`, `markEmailVerified`, `clearEmailVerified`, `applyPendingEmail`, `findByEmailTokenHash`, `setBannedAt`, `rememberGoogleSub`, `linkGoogle`, `unlinkGoogle`, `softDeleteQuarantine`, `clearDeletedAt`, `anonymizeAndSoftDelete`, `listIdsWithDeletedAt`, `listIdsDeletedBefore`, `findStorageQuotaBytes`, `addExtraStorage`, `listAdmins`
 - **`File`**: `findByKey`, `createPending` (aceita `thumbnailKey/Url`), `markPublished`, `finishPending`, `markFailed`, `markOrphanByUrl`, `findById`, `listPublishedByOwner`, `listOwnedForErasure`, `markOrphanById`, `countPublishedByOwner`, `sumPublishedBytesByOwner`, `sumReservedBytesByOwner`
 - **`ActiveSession`**: `create`, `upsertFromClaims`, `listByUserId`, `findByIdForUser`, `deleteById`, `deleteAllForUserExceptJti`, `deleteAllForUser`, `deleteByJti`, `existsForJti`
 - **`SessionEvent`**: `create`, `createFromJtiHash`, `existsForJti`
@@ -50,6 +50,7 @@ Todos recebem `Prisma.TransactionClient` e lançam `RepositoryError` em falha de
 - **`AuditEvent`**: `record` (nunca lança), `listPage`, `listByUser`
 - **`ModerationCase`**: `findById`, `findByContent`, `listPage`, `listByOwner`, `create`, `countReport`, `addDecision`, `addAppeal`
 - **`ContentReport`**: `existsForReporter`, `create`, `listByCase`, `listByReporter`
+- **`Purchase`**: `create`, `findById`, `findIdByPaymentIntent`, `findLatestOpen`, `listPage`, `listByUser`, `listIdsToCheck`, `saveState` (só com a versão lida), `markChecked`
 - **`AiLog`**: `create`, `countByUserSince`, `sumTokensByUserSince`, `listByUser`
 - **`Notification`**: `create`, `listByUser`, `countUnread`, `markRead`, `markAllRead`, `listAllByUser`
 - **`PushSubscription`**: `upsertByEndpoint`, `listByUser`, `countByUser`, `deleteByEndpoint`, `deleteExpiredByEndpoint`
@@ -66,8 +67,9 @@ Todos recebem `Prisma.TransactionClient` e lançam `RepositoryError` em falha de
 - **`GoogleOAuth/GoogleOAuth.service`**: Authorization Code (`googleOAuth.port.ts`)
 - **`AI/AI.service`**: `AIService` (`AiPort`): `generateText`, `summarize`, `generateTitle`, `classify`, os dois primeiros também em partes (`AiStream`); `getAIService()`; `AiLog.recorder`; `AiQuota`; `generateWithFallback`; `vendors/Anthropic.service`, `vendors/OpenAI.service`
 - **`Captcha/Turnstile.service`**: `isEnabled`, `verify` (`captcha.port.ts`); na tela, o hook `useCaptcha` (`src/components/auth`)
+- **`Billing/Stripe.service`**: `isEnabled`, `createCheckout`, `readPayment`, `refund`, `parseWebhook`, `findPurchaseId` (`billing.port.ts`); `Billing/disputes` (o que cada situação de contestação significa)
 - **`WebPush/WebPush.service`**: `sendToUser`, `isEnabled`, `getPublicKey`, `buildPushBody` (`webPush.port.ts`)
-- **`resilience/externalBreakers`**: Circuit breakers: brevo, spaces, anthropic, openai
+- **`resilience/externalBreakers`**: Circuit breakers: brevo, spaces, anthropic, openai, turnstile, stripe
 - **`Example/Example.service`**: Exemplo de serviço
 
 ## Managers
@@ -85,6 +87,7 @@ Todos recebem `Prisma.TransactionClient` e lançam `RepositoryError` em falha de
 - **Exclusão**: `deleteUserAccount`, `getAccountDeletionStatus`, `cancelAccountDeletion`, `keepAccountDeletion`
 - **2FA**: `getTwoFactorStatus`, `beginTwoFactorSetup`, `enableTwoFactor`, `disableTwoFactor`, `regenerateRecoveryCodes`, `verifyTwoFactorLogin` (+ `shared/completeLogin`, `shared/secondFactor`, `shared/loginRestriction`)
 - **Moderação**: `reportContent`, `listModerationCases`, `getModerationCase`, `decideModeration`, `getModerationAppeal`, `appealModeration` (+ `shared/moderatedContent`: registro dos tipos de conteúdo; `shared/notifyModerationDecision`)
+- **Compras**: `startCheckout`, `syncPurchase` (única que grava o estado e entrega), `refreshPurchase`, `processBillingWebhook`, `sweepPurchases`, `refundPurchase`, `listPurchases`, `listAdminPurchases` (+ `shared/productDelivery`: entrega por tipo de produto; `shared/notifyPurchaseChange`; `shared/purchaseView`)
 - **Admin**: `listAdminUsers`, `listAuditEvents`, `createImpersonationToken`, `consumeImpersonationToken`
 - **Notificações**: `createNotification` (ponto de entrada interno), `listNotifications`, `markNotificationRead`, `markAllNotificationsRead`
 - **Push**: `registerPushSubscription`, `unregisterPushSubscription`, `sendTestPushNotification`
@@ -93,7 +96,7 @@ Todos recebem `Prisma.TransactionClient` e lançam `RepositoryError` em falha de
 
 ## Utils relevantes
 
-`session.ts` (JWT, cookies, impersonamento), `password.ts` / `passwordPolicy.ts`, `nickname.ts`, `emailCode.ts` / `emailToken.ts`, `emailMessages.ts` (um construtor por e-mail) / `emailTemplate.ts` (modelo HTML e texto, que escapa os valores), `csrfOrigin.ts`, `publicOrigin.ts`, `clientIp.ts`, `safeImageUrl.ts` (`parsePublicHttpUrl`, `isBlockedIp`, `isBlockedHostname`), `safeReturnUrl.ts`, `safeInAppLink.ts`, `adminAccess.ts` (`assertAdmin`), `objectId.ts` (`isObjectId`), `appealToken.ts`, `jsonValueToBoolean.ts`, `parseProbabilityScore.ts`, `maskEmail.ts`, `retryWithJitter.ts`, `circuitBreaker.ts`, `idempotency.ts`, `workUnitPhases.ts`, `routeHandler.ts` (`handleRoute`), `Api.presenter.ts`, `healthAccess.ts`, `swaggerAccess.ts`.
+`session.ts` (JWT, cookies, impersonamento), `password.ts` / `passwordPolicy.ts`, `nickname.ts`, `emailCode.ts` / `emailToken.ts`, `emailMessages.ts` (um construtor por e-mail) / `emailTemplate.ts` (modelo HTML e texto, que escapa os valores), `csrfOrigin.ts`, `publicOrigin.ts`, `clientIp.ts`, `safeImageUrl.ts` (`parsePublicHttpUrl`, `isBlockedIp`, `isBlockedHostname`), `safeReturnUrl.ts`, `safeInAppLink.ts`, `adminAccess.ts` (`assertAdmin`), `objectId.ts` (`isObjectId`), `appealToken.ts`, `jsonValueToBoolean.ts`, `parseProbabilityScore.ts`, `maskEmail.ts`, `money.ts` (`formatMoney`, `minorUnitDigits`), `retryWithJitter.ts`, `circuitBreaker.ts`, `idempotency.ts`, `workUnitPhases.ts`, `routeHandler.ts` (`handleRoute`), `Api.presenter.ts`, `healthAccess.ts`, `swaggerAccess.ts`.
 
 ## Scripts (`npm run …`)
 

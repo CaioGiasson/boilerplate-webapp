@@ -13,6 +13,7 @@ describe('ações de auditoria usadas no código', () => {
 		'scripts/change-user-password.mjs',
 		'scripts/toggle-feature-flag.mjs',
 		'scripts/reset-user-two-factor.mjs',
+		'scripts/lib/loginAccess.mjs',
 	]
 
 	it.each(scripts)('%s usa uma ação conhecida de operador', (file) => {
@@ -71,6 +72,7 @@ describe('ações de auditoria usadas no código', () => {
 				'verifyTwoFactorLogin',
 			].map((name) => read(`src/useCases/${name}.usecase.ts`)),
 			read('src/useCases/shared/linkGoogle.ts'),
+			read('scripts/lib/loginAccess.mjs'),
 		].join('\n')
 
 		const orphans = AUDIT_ACTIONS.filter((action) => !sources.includes(`'${action}'`))

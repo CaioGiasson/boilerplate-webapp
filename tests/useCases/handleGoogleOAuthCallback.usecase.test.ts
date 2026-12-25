@@ -97,7 +97,8 @@ function mockGoogle(overrides: Partial<Awaited<ReturnType<GoogleOAuthPort['fetch
 
 describe('HandleGoogleOAuthCallback', () => {
 	const auditCreate = jest.fn().mockResolvedValue({})
-	mockPrismaRuntime({ auditEvent: { create: auditCreate } })
+	const findFlag = jest.fn().mockResolvedValue(null)
+	mockPrismaRuntime({ auditEvent: { create: auditCreate }, featureFlag: { findFirst: findFlag } })
 
 	beforeEach(() => {
 		jest.clearAllMocks()
@@ -235,7 +236,29 @@ describe('HandleGoogleOAuthCallback', () => {
 			stateCookie: 'cookie',
 		})
 
-		expect(result).toEqual({ kind: 'password_login', redirectPath: '/login?googlePasswordRequired=1' })
+		expect(result).toEqual({ kind: 'back_to_login', redirectPath: '/login?googlePasswordRequired=1' })
+		expect(ActiveSessionRepository).not.toHaveBeenCalled()
+	})
+
+	it('login restrito: quem não está liberado volta ao login, com ou sem conta, sem mudar nada', async () => {
+		const linkGoogle = jest.fn()
+		for (const user of [null, buildUser({ emailVerifiedAt: new Date() })]) {
+			findFlag.mockResolvedValueOnce({ value: true })
+			;(UserRepository as unknown as jest.Mock).mockImplementation(() => ({
+				findByEmailIncludingDeleted: jest.fn().mockResolvedValue(user),
+				findByPendingEmail: jest.fn().mockResolvedValue(null),
+				linkGoogle,
+			}))
+
+			const result = await new HandleGoogleOAuthCallback(mockGoogle()).run({
+				code: 'code',
+				state: 'state-ok',
+				stateCookie: 'cookie',
+			})
+
+			expect(result).toEqual({ kind: 'back_to_login', redirectPath: '/login?loginRestricted=1' })
+		}
+		expect(linkGoogle).not.toHaveBeenCalled()
 		expect(ActiveSessionRepository).not.toHaveBeenCalled()
 	})
 

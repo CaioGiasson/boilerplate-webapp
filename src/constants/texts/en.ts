@@ -104,6 +104,7 @@ const en: AppMessages = {
 			'A App account already exists with this email and a password. Enter your current password to link Google.',
 		googleLinkSubmit: 'Link and sign in',
 		googleLinkSuccess: 'Google linked successfully',
+		loginRestricted: 'Access is limited to approved people. Contact whoever runs the app.',
 		googlePasswordRequiredMessage: 'To sign in to this account, use its password.',
 		emailChangeCancelledMessage: 'Continuing with Google cancels any pending email change on this account.',
 		googleEmailUnverifiedMessage:
@@ -405,6 +406,10 @@ const en: AppMessages = {
 			user_two_factor_disabled: '2FA disabled',
 			user_two_factor_recovery_regenerated: 'Recovery codes regenerated',
 			user_two_factor_recovery_used: 'Recovery code used to sign in',
+			operator_account_created: 'Account created by command',
+			operator_login_allowed: 'Sign-in allowed',
+			operator_login_revoked: 'Sign-in approval removed',
+			operator_login_restriction_changed: 'Login restriction changed',
 			operator_role_changed: 'Role changed by operator',
 			operator_two_factor_reset: '2FA removed by operator',
 			operator_password_changed: 'Password changed by operator',

@@ -104,6 +104,7 @@ const pt: AppMessages = {
 			'Já existe uma conta App com este e-mail e senha. Informe sua senha atual para vincular o Google.',
 		googleLinkSubmit: 'Vincular e entrar',
 		googleLinkSuccess: 'Google vinculado com sucesso',
+		loginRestricted: 'O acesso está restrito a pessoas liberadas. Fale com quem administra o app.',
 		googlePasswordRequiredMessage: 'Para entrar nesta conta, use a senha dela.',
 		emailChangeCancelledMessage:
 			'Continuar com o Google cancela qualquer alteração de e-mail pendente nesta conta.',
@@ -407,6 +408,10 @@ const pt: AppMessages = {
 			user_two_factor_disabled: '2FA desativado',
 			user_two_factor_recovery_regenerated: 'Códigos de recuperação gerados',
 			user_two_factor_recovery_used: 'Código de recuperação usado no login',
+			operator_account_created: 'Conta criada por comando',
+			operator_login_allowed: 'Entrada liberada',
+			operator_login_revoked: 'Liberação retirada',
+			operator_login_restriction_changed: 'Login restrito alterado',
 			operator_role_changed: 'Papel alterado pelo operador',
 			operator_two_factor_reset: '2FA removido pelo operador',
 			operator_password_changed: 'Senha alterada pelo operador',

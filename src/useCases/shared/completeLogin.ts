@@ -9,6 +9,7 @@ import { accountDeletionDeadline } from '@/constants/accountDeletion'
 import type { EmailPort } from '@/services/Email/email.port'
 import { buildNewLoginMail } from '@/utils/emailMessages'
 import { resolveSessionDeviceId, signSessionToken } from '@/utils/session'
+import { assertCanSignIn } from '@/useCases/shared/loginRestriction'
 import { toPublicUserWithSignedPhoto } from '@/utils/publicUserAccess'
 import SettingsManager, { type SettingEntry } from '@/managers/Settings.manager'
 
@@ -51,6 +52,7 @@ export async function completeLogin(input: {
 	emailService: EmailPort
 }): Promise<CompletedLogin> {
 	const { user, injectables } = input
+	await assertCanSignIn(user, injectables.prisma)
 	const device = resolveSessionDeviceId(input.deviceCookie)
 	const { token, jti, exp } = await signSessionToken({ userId: user.id, device })
 

@@ -6,6 +6,7 @@ O que muda para quem usa ou opera o app, por versão. Processo: [`docs/operators
 
 ### Adicionado
 
+- Login restrito, desligado por padrão: `npm run restrict-login -- on` deixa entrar só admins e quem `npm run user-allow` liberou, e fecha o cadastro. `npm run promote-admin` cria o primeiro admin. Vale na hora, sem reiniciar nem mexer no `.env` ([`docs/operators/login-access.md`](docs/operators/login-access.md)).
 - Sessões do perfil com o navegador e o sistema de cada aparelho, como `Chrome · Windows`, no lugar de um código. As que já estavam abertas mostram o código até a pessoa entrar de novo.
 - Fila de envio de vários arquivos, com progresso, cancelar e tentar de novo: componente `FileUploader`, pronto para PDF e MP4, e `useUploadQueue` com `UploadList` para outros envios. Dois arquivos por vez, e a falha de um não para os outros ([`docs/operators/direct-upload.md`](docs/operators/direct-upload.md#vários-arquivos)).
 - Envio de PDF e MP4 direto do navegador para o Spaces, sem passar pelo servidor: conferência do tipo e do tamanho depois do envio, cota reservada antes, e `uploadFile` com progresso para usar nas telas. Para ligar, rode `npm run spaces:cors -- --confirm` e agende o `retention-purge` ([`docs/operators/direct-upload.md`](docs/operators/direct-upload.md)).

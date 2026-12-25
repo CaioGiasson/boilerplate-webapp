@@ -13,6 +13,7 @@ import { getEmailService } from '@/services/Email/Email.service'
 import type { EmailPort } from '@/services/Email/email.port'
 import { getGoogleOAuthService } from '@/services/GoogleOAuth/GoogleOAuth.service'
 import type { GoogleOAuthPort, GoogleUserInfo } from '@/services/GoogleOAuth/googleOAuth.port'
+import { canSignIn } from '@/useCases/shared/loginRestriction'
 import { linkGoogle } from '@/useCases/shared/linkGoogle'
 import { buildGoogleLinkedMail, buildNewLoginMail } from '@/utils/emailMessages'
 import {
@@ -71,8 +72,9 @@ export type GoogleOAuthCallbackDeletionDecisionResult = {
 	flags: GoogleCallbackFlags
 }
 
-export type GoogleOAuthCallbackPasswordLoginResult = {
-	kind: 'password_login'
+/** Volta à tela de login, com o motivo na URL e sem sessão. */
+export type GoogleOAuthCallbackBackToLoginResult = {
+	kind: 'back_to_login'
 	redirectPath: string
 }
 
@@ -80,7 +82,7 @@ type Output =
 	| GoogleOAuthCallbackSessionResult
 	| GoogleOAuthCallbackPendingResult
 	| GoogleOAuthCallbackDeletionDecisionResult
-	| GoogleOAuthCallbackPasswordLoginResult
+	| GoogleOAuthCallbackBackToLoginResult
 
 export default class HandleGoogleOAuthCallback extends UseCaseMasterPort<Input, Output> {
 	constructor(
@@ -132,6 +134,9 @@ export default class HandleGoogleOAuthCallback extends UseCaseMasterPort<Input, 
 		const userRepository = new UserRepository(injectables.prisma)
 		const resolved = await resolveUserByGoogleEmail(userRepository, google.email)
 		const user = resolved?.user ?? null
+		if (!(await canSignIn(user, injectables.prisma))) {
+			return { kind: 'back_to_login', redirectPath: '/login?loginRestricted=1' }
+		}
 		const { decision, flags } = decideGoogleOAuthCallback({
 			user,
 			google,
@@ -143,7 +148,7 @@ export default class HandleGoogleOAuthCallback extends UseCaseMasterPort<Input, 
 				throw new UnauthorizedError('Invalid credentials')
 			}
 			if (decision.action === 'password_login') {
-				return { kind: 'password_login', redirectPath: '/login?googlePasswordRequired=1' }
+				return { kind: 'back_to_login', redirectPath: '/login?googlePasswordRequired=1' }
 			}
 			return this.deletionDecisionResult(user, input, flags, injectables)
 		}

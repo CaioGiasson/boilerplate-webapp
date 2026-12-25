@@ -106,6 +106,7 @@ const es: AppMessages = {
 			'Ya existe una cuenta App con este correo y contraseña. Introduce tu contraseña actual para vincular Google.',
 		googleLinkSubmit: 'Vincular e iniciar sesión',
 		googleLinkSuccess: 'Google vinculado correctamente',
+		loginRestricted: 'El acceso está limitado a personas autorizadas. Habla con quien administra la app.',
 		googlePasswordRequiredMessage: 'Para entrar en esta cuenta, usa su contraseña.',
 		emailChangeCancelledMessage:
 			'Continuar con Google cancela cualquier cambio de correo pendiente en esta cuenta.',
@@ -410,6 +411,10 @@ const es: AppMessages = {
 			user_two_factor_disabled: '2FA desactivado',
 			user_two_factor_recovery_regenerated: 'Códigos de recuperación generados',
 			user_two_factor_recovery_used: 'Código de recuperación usado al iniciar sesión',
+			operator_account_created: 'Cuenta creada por comando',
+			operator_login_allowed: 'Acceso autorizado',
+			operator_login_revoked: 'Autorización retirada',
+			operator_login_restriction_changed: 'Restricción de acceso cambiada',
 			operator_role_changed: 'Rol cambiado por el operador',
 			operator_two_factor_reset: '2FA eliminado por el operador',
 			operator_password_changed: 'Contraseña cambiada por el operador',

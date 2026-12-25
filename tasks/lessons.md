@@ -168,11 +168,11 @@ Atualize este arquivo após correções que um agente poderia repetir. Processo:
 
 ## `next build` do Next 16 verifica os tipos dos testes
 
-**Sintoma:** `Failed to type check` com erros só em `tests/`, embora `npm run typecheck` passe.
+**Sintoma:** `Failed to type check` com erros só em `tests/`, embora `npm run typecheck` passasse (na época ele não lia os testes).
 
 **Causa:** o Next 15 descartava erros de tipo em `*.test.*` e `*.spec.*`; o Next 16.5 roda o `tsc` com o `tsconfig.json` inteiro, sem esse filtro. O Jest só transpila (`isolatedModules`), então os erros antigos nunca apareceram.
 
-**Prevenção:** o `tsconfig.json` da raiz exclui `tests/`, que tem o próprio `tests/tsconfig.json`. Para conferir os testes: `npx tsc --noEmit -p tests/tsconfig.json`.
+**Prevenção:** o `tsconfig.json` da raiz, lido pelo `next build`, exclui `tests/`. O `npm run typecheck` usa o `tsconfig.typecheck.json`, que inclui os testes, e roda no CI.
 
 ---
 

@@ -99,18 +99,21 @@ describe('ConsumeImpersonationToken', () => {
 		)
 	})
 
-	it('aceita o link criado no mesmo segundo, depois da troca de senha do alvo', async () => {
+	it.each([
+		['aceita', 'depois', 1],
+		['recusa', 'antes', -1],
+	])('%s o link criado no mesmo segundo, %s da troca de senha do alvo', async (outcome, _when, offsetMs) => {
 		const revokedAt = new Date(Math.floor(Date.now() / 1000) * 1000 + 500)
-		const clock = jest.spyOn(Date, 'now').mockReturnValue(revokedAt.getTime() + 1)
+		const clock = jest.spyOn(Date, 'now').mockReturnValue(revokedAt.getTime() + offsetMs)
 		const signed = await signImpersonationToken({ userId: 'target-1', adminId: 'admin-1' })
 		clock.mockRestore()
 		mockDb({
 			users: { ...USERS, 'target-1': userRow({ id: 'target-1', sessionsRevokedAt: revokedAt }) },
 		})
 
-		await expect(new ConsumeImpersonationToken().run({ token: signed.token })).resolves.toMatchObject({
-			token: signed.token,
-		})
+		const consumed = new ConsumeImpersonationToken().run({ token: signed.token })
+		if (outcome === 'aceita') await expect(consumed).resolves.toMatchObject({ token: signed.token })
+		else await expect(consumed).rejects.toBeInstanceOf(UnauthorizedError)
 	})
 
 	it('recusa quando o alvo trocou a senha depois da emissão (sessionsRevokedAt)', async () => {

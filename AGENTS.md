@@ -172,9 +172,9 @@ Antes de refinar uma issue, leia o arquivo de contexto da **área** (o índice �
 
 ## Memória de lições (`tasks/lessons.md`)
 
-Após corrigir bug **não óbvio** ou incidente operacional, adicione entrada curta em [`tasks/lessons.md`](tasks/lessons.md) (sintoma → causa → fix/prevenção). Não duplicar README.
+Após corrigir bug **não óbvio** ou incidente operacional, adicione entrada curta em [`tasks/lessons.md`](tasks/lessons.md) (sintoma → causa → prevenção). Não duplicar README.
 
-**Lição que dá para conferir por código vira teste** em `tests/conventions/`, na mesma PR; confirme que ele falha com a regra quebrada. Regra Cursor: [`.cursor/rules/lessons.mdc`](.cursor/rules/lessons.mdc).
+**Lição que dá para conferir por código vira teste** na mesma PR: regra do repositório em `tests/conventions/`, regressão de comportamento junto do módulo. Confirme que ele falha com a regra quebrada. Regra Cursor: [`.cursor/rules/lessons.mdc`](.cursor/rules/lessons.mdc).
 
 ## Assessments e reports
 

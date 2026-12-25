@@ -1,6 +1,6 @@
 # Lições aprendidas — App
 
-Entradas curtas pós-incidente ou bug não óbvio. Formato: **sintoma → causa → fix/prevenção**.
+Entradas curtas pós-incidente ou bug não óbvio. Formato: **sintoma → causa → prevenção**.
 
 Atualize este arquivo após correções que um agente poderia repetir. Processo: [`AGENTS.md`](../AGENTS.md#memória-de-lições-taskslessonsmd).
 
@@ -208,18 +208,18 @@ Atualize este arquivo após correções que um agente poderia repetir. Processo:
 
 ## Script de shell com CRLF não roda no Linux
 
-**Sintoma:** `/usr/bin/env: 'bash\r': No such file or directory` no servidor ou no contêiner, com o arquivo editado no Windows.
+**Sintoma:** `/usr/bin/env: 'bash\r': No such file or directory` no servidor ou no contêiner, com o arquivo editado no Windows. Chamado com `bash script.sh`, o erro aparece na primeira opção, como em `set: pipefail\r: invalid option name`.
 
 **Causa:** o Git do Windows converteu o fim de linha para CRLF e o `\r` entrou no shebang.
 
-**Prevenção:** `.gitattributes` fixa LF no checkout (CRLF só em `.bat` e `.cmd`). `tests/conventions/lineEndings.test.ts` confere os arquivos versionados e a regra.
+**Prevenção:** `.gitattributes` fixa LF no checkout (CRLF só em `.bat` e `.cmd`). `tests/conventions/lineEndings.test.ts` confere os arquivos versionados, a regra e os `.sh` no disco. Arquivo já em CRLF no disco: apague-o e recupere com `git checkout -- <arquivo>`.
 
 ---
 
-## Regra escrita só na documentação é esquecida
+## Regra que nenhum teste confere é esquecida
 
 **Sintoma:** convenções combinadas, como a ordem alfabética dos scripts do `package.json`, voltam a ser quebradas em PRs seguintes.
 
 **Causa:** nada acusa a quebra: depende de alguém lembrar na review.
 
-**Prevenção:** lição ou convenção que dá para conferir por código vira teste em `tests/conventions/`, na mesma PR. Na documentação fica o motivo.
+**Prevenção:** lição ou convenção que dá para conferir por código vira teste na mesma PR: regra do repositório em `tests/conventions/`, comportamento junto do módulo. Na documentação fica o motivo.

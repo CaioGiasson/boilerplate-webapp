@@ -13,6 +13,6 @@ describe('tasks/lessons.md', () => {
 	})
 
 	it.each(entries)('"%s" segue sintoma, causa e prevenção, nessa ordem', (_title, entry) => {
-		expect(entry).toMatch(/\*\*Sintoma[^*]*:\*\*[\s\S]+\*\*Causa:\*\*[\s\S]+\*\*Prevenção:\*\*/)
+		expect(entry).toMatch(/\*\*Sintoma[^*]*:\*\* \S[\s\S]*\*\*Causa:\*\* \S[\s\S]*\*\*Prevenção:\*\* \S/)
 	})
 })

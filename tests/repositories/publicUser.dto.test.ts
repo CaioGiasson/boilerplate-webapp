@@ -4,6 +4,8 @@ import { buildUser } from '../factories'
 const SENSITIVE_USER_KEYS = [
 	'passwordHash',
 	'googleLinkedAt',
+	'googleSub',
+	'googleUnlinkedAt',
 	'emailTokenHash',
 	'emailTokenPurpose',
 	'emailTokenExpiresAt',

@@ -272,6 +272,8 @@ export async function runRetentionPurge(flags = parseCronArgs()) {
 						photoThumbnailUrl: null,
 						passwordHash: sentinel,
 						googleLinkedAt: null,
+						googleSub: null,
+						googleUnlinkedAt: null,
 						settings: [],
 						dateOfBirth: null,
 						ageVerifiedAt: null,

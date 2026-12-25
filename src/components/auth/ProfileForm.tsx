@@ -7,6 +7,7 @@ import { ProfileVerificationSection } from '@/components/auth/ProfileVerificatio
 import { ProfileEmailSection } from '@/components/auth/ProfileEmailSection'
 import { ProfilePasswordSection } from '@/components/auth/ProfilePasswordSection'
 import { ProfileStatisticsSection } from '@/components/auth/ProfileStatisticsSection'
+import { ProfileGoogleSection } from '@/components/auth/ProfileGoogleSection'
 import { ProfileTwoFactorSection } from '@/components/auth/ProfileTwoFactorSection'
 import { ProfileSessionsSection } from '@/components/auth/ProfileSessionsSection'
 import { ProfileDeleteAccountSection } from '@/components/auth/ProfileDeleteAccountSection'
@@ -98,6 +99,8 @@ function ProfileFormContent() {
 					resolvePasswordError={profile.resolvePasswordError}
 					savePassword={profile.savePassword}
 				/>
+
+				<ProfileGoogleSection />
 
 				<ProfileTwoFactorSection />
 

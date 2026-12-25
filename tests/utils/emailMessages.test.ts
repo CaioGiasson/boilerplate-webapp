@@ -18,6 +18,7 @@ const MAILS: Record<string, (locale: AppLocale) => RenderedEmail> = {
 	accountVerified: (locale) => messages.buildAccountVerifiedMail({ appBaseUrl, locale }),
 	newLogin: (locale) => messages.buildNewLoginMail({ appBaseUrl, locale }),
 	googleLinked: (locale) => messages.buildGoogleLinkedMail({ appBaseUrl, locale }),
+	googleUnlinked: (locale) => messages.buildGoogleUnlinkedMail({ appBaseUrl, locale }),
 	deletionRequested: (locale) =>
 		messages.buildAccountDeletionQuarantineMail({ appBaseUrl, locale, requestedAt: date, deadlineAt: date }),
 	deletionCancelled: (locale) =>

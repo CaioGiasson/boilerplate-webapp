@@ -1,18 +1,12 @@
 import type { AppLocale } from '@/constants/texts'
 import UseCaseMasterPort, { Injectables } from '@/masterPorts/UseCase.masterport'
 import { UnauthorizedError, ValidationError } from '@/errors'
-import AuditEventRepository from '@/repositories/AuditEvent.repository'
-import TwoFactorRepository from '@/repositories/TwoFactor.repository'
 import UserRepository from '@/repositories/User.repository'
 import { isWithinAccountDeletionQuarantine } from '@/constants/accountDeletion'
 import { getEmailService } from '@/services/Email/Email.service'
 import type { EmailPort } from '@/services/Email/email.port'
 import { completeLogin, type CompletedLogin } from '@/useCases/shared/completeLogin'
-import {
-	requireTwoFactorKey,
-	verifyAndConsumeSecondFactor,
-	type SecondFactorInput,
-} from '@/useCases/shared/secondFactor'
+import { requireTwoFactorKey, consumeLoginSecondFactor, type SecondFactorInput } from '@/useCases/shared/secondFactor'
 import { revocationStamp, verifyTwoFactorChallenge } from '@/utils/twoFactorChallenge'
 
 type Input = SecondFactorInput & {
@@ -53,23 +47,7 @@ export default class VerifyTwoFactorLogin extends UseCaseMasterPort<Input, Compl
 			throw new UnauthorizedError(INVALID_CHALLENGE_MESSAGE)
 		}
 
-		const repository = new TwoFactorRepository(injectables.prisma)
-		const method = await verifyAndConsumeSecondFactor(
-			repository,
-			user.id,
-			await repository.findState(user.id),
-			input
-		)
-
-		if (method === 'recovery') {
-			await new AuditEventRepository(injectables.prisma).record({
-				action: 'user.two_factor_recovery_used',
-				actorType: 'user',
-				actorId: user.id,
-				targetUserId: user.id,
-				metadata: { remaining: await repository.countRecoveryCodesRemaining(user.id) },
-			})
-		}
+		await consumeLoginSecondFactor(user.id, input, injectables.prisma)
 
 		return completeLogin({
 			user,

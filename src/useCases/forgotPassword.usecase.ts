@@ -21,7 +21,8 @@ type Output = {
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
 /**
- * Starts password reset when the account is active and email-verified.
+ * Starts password reset when the account is active and email-verified, or has no password yet (Google-only):
+ * without this, that account would have no way in when Google stops opening it.
  * Always returns the same generic outcome (SEC-I03 / SEC-I15-R).
  */
 export default class ForgotPassword extends UseCaseMasterPort<Input, Output> {
@@ -41,7 +42,7 @@ export default class ForgotPassword extends UseCaseMasterPort<Input, Output> {
 		const email = input.email.trim().toLowerCase()
 		const user = await userRepository.findByEmail(email)
 
-		if (user?.emailVerifiedAt) {
+		if (user && (user.emailVerifiedAt || !user.passwordHash)) {
 			const { token, hash } = createEmailToken()
 			await userRepository.setEmailChallenge(user.id, {
 				tokenHash: hash,

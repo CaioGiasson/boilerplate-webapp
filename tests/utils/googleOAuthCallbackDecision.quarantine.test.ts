@@ -13,7 +13,7 @@ describe('decideGoogleOAuthCallback — quarentena', () => {
 	])('conta em exclusão, %s → %s', (_case, overrides, action) => {
 		const { decision } = decideGoogleOAuthCallback({
 			user: buildUser(overrides),
-			google: { emailVerified: true },
+			google: { sub: 'g-1', emailVerified: true },
 			matchedBy: 'email',
 		})
 		expect(decision.action).toBe(action)

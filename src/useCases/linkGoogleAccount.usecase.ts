@@ -11,6 +11,7 @@ import { getEmailService } from '@/services/Email/Email.service'
 import type { EmailPort } from '@/services/Email/email.port'
 import { assertCanSignIn } from '@/useCases/shared/loginRestriction'
 import { linkGoogle } from '@/useCases/shared/linkGoogle'
+import { consumeLoginSecondFactor, type SecondFactorInput } from '@/useCases/shared/secondFactor'
 import { buildGoogleLinkedMail, buildNewLoginMail } from '@/utils/emailMessages'
 import { verifyGoogleOAuthPendingToken } from '@/utils/googleOAuthCookies'
 import { verifyPassword } from '@/utils/password'
@@ -19,7 +20,7 @@ import { toPublicUserWithSignedPhoto } from '@/utils/publicUserAccess'
 import { resolveSessionDeviceId, signSessionToken } from '@/utils/session'
 import { safeReturnUrl } from '@/utils/safeReturnUrl'
 
-type Input = {
+type Input = SecondFactorInput & {
 	password: string
 	pendingCookie?: string | null
 	deviceCookie?: string | null
@@ -81,20 +82,29 @@ export default class LinkGoogleAccount extends UseCaseMasterPort<Input, Output> 
 
 		await assertCanSignIn(user, injectables.prisma)
 
+		if (user.twoFactorEnabledAt) {
+			if (!input.code?.trim() && !input.recoveryCode?.trim()) {
+				throw new UnauthorizedError('Two-factor code is required', 'TWO_FACTOR_REQUIRED')
+			}
+			await consumeLoginSecondFactor(user.id, input, injectables.prisma)
+		}
+
 		let working = user
 
 		if (pending.emailChangeCancelled) {
 			working = await userRepository.clearEmailChangeChallenge(working.id)
 		}
 
-		const newlyLinked = !working.googleLinkedAt
+		// Achada pelo e-mail pendente: a conta segue com o e-mail atual, e o login do Google não a encontraria por ele.
+		const sameEmail = pending.email === working.email
+		const newlyLinked = sameEmail && (!working.googleLinkedAt || working.googleSub !== pending.googleSub)
 		if (newlyLinked) {
-			working = await linkGoogle(working, 'password', injectables)
+			working = await linkGoogle(working, pending.googleSub, 'password', injectables)
 		}
 
-		if (pending.emailVerified && !working.emailVerifiedAt) {
+		if (sameEmail && pending.emailVerified && !working.emailVerifiedAt) {
 			working = await userRepository.markEmailVerified(working.id)
-		} else if ((pending.googleEmailUnverified || !pending.emailVerified) && working.emailVerifiedAt) {
+		} else if (sameEmail && (pending.googleEmailUnverified || !pending.emailVerified) && working.emailVerifiedAt) {
 			working = await userRepository.clearEmailVerified(working.id)
 		}
 

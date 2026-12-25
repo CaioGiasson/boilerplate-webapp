@@ -64,7 +64,7 @@ Inventário completo por arquivo em [`requests/README.md`](requests/README.md); 
 | IA           | `ai/summaries` (SSE)                                                                                                                                                                                          |
 | Notificações | `notifications`, `notifications/read-all`, `notifications/[id]/read`                                                                                                                                          |
 | Push         | `push/vapid-public-key`, `push/subscriptions` (POST/DELETE), `push/test`                                                                                                                                      |
-| Auth (2FA)   | `auth/2fa/verify`, `users/me/2fa`, `users/me/2fa/{setup,enable,disable,recovery-codes}`                                                                                                                       |
+| Auth (2FA)   | `auth/2fa/verify`, `users/me/2fa`, `users/me/2fa/{setup,enable,disable,recovery-codes}`, `users/me/google/unlink`                                                                                             |
 | Sistema      | `ping` (sonda pública do navegador, fora de `/v1`), `version`, `examples` (404 em produção), `health`, `health/database`, `docs`, `docs/openapi`                                                              |
 
 Envelope: `ApiPresenter` (`success` + `message` + `data` / `success: false` + `code` + `requestId`, e `data` quando o erro traz). Erros por `AppError` (`src/errors`), tratados em `handleRoute`.

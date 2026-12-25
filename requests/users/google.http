@@ -1,0 +1,8 @@
+@baseUrl = http://localhost:3000
+
+### Unlink Google (needs a session and the account password; 400 PASSWORD_REQUIRED if the account has none)
+POST {{baseUrl}}/api/v1/users/me/google/unlink
+Content-Type: application/json
+Origin: {{baseUrl}}
+
+{ "password": "Senha#12345" }

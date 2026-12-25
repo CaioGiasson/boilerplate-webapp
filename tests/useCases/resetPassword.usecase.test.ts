@@ -101,7 +101,31 @@ describe('ResetPassword', () => {
 
 		expect(result).toEqual({ ok: true })
 		expect(hashPassword).toHaveBeenCalledWith(strongPassword)
-		expect(updatePasswordClearingEmailChallenge).toHaveBeenCalledWith('user-1', 'new-hash')
+		expect(updatePasswordClearingEmailChallenge).toHaveBeenCalledWith('user-1', 'new-hash', false)
+	})
+
+	it('conta sem senha: o link do e-mail também confirma o endereço', async () => {
+		const { token, hash } = createEmailToken()
+		const updatePasswordClearingEmailChallenge = jest.fn()
+		;(UserRepository as unknown as jest.Mock).mockImplementation(() => ({
+			findByEmailTokenHash: jest.fn().mockResolvedValue({
+				...baseUser,
+				passwordHash: null,
+				emailVerifiedAt: null,
+				emailTokenHash: hash,
+				emailTokenPurpose: 'password_reset',
+				emailTokenExpiresAt: new Date(Date.now() + 3600_000),
+			}),
+			updatePasswordClearingEmailChallenge,
+		}))
+
+		await new ResetPassword().run({
+			token,
+			newPassword: strongPassword,
+			newPasswordConfirmation: strongPassword,
+		})
+
+		expect(updatePasswordClearingEmailChallenge).toHaveBeenCalledWith('user-1', 'new-hash', true)
 	})
 
 	it('rejeita challenge com purpose diferente de password_reset', async () => {

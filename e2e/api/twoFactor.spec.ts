@@ -1,29 +1,11 @@
-import { expect, test, type APIRequestContext } from '@playwright/test'
+import { expect, test } from '@playwright/test'
 import { disconnectDb, deleteE2eUsers, findTwoFactorState } from '../support/db'
 import { headersFor, json, login, logout, me, newUser, register, type E2eUser } from '../support/api'
+import { currentCode, enableTwoFactor, post } from '../support/twoFactor'
 import { totpCode, totpStep } from '../../src/utils/totp'
 
-const currentCode = (secret: string) => totpCode(secret, totpStep()) as string
 /** O `enable` já consumiu o passo atual (anti-replay): o próximo login usa o código do passo seguinte, aceito pela janela de ±1. */
 const nextCode = (secret: string) => totpCode(secret, totpStep() + 1) as string
-
-async function post(request: APIRequestContext, user: E2eUser, path: string, data: unknown = {}) {
-	return request.post(path, { headers: headersFor(user), data })
-}
-
-/** Cadastra, ativa o 2FA pelo fluxo real e devolve o segredo e os códigos de recuperação. */
-async function enableTwoFactor(request: APIRequestContext, user: E2eUser) {
-	expect((await register(request, user)).status()).toBe(201)
-
-	const setup = await post(request, user, '/api/v1/users/me/2fa/setup')
-	expect(setup.status()).toBe(200)
-	const { secret } = (await json<{ data: { secret: string; otpauthUri: string } }>(setup)).data
-
-	const enabled = await post(request, user, '/api/v1/users/me/2fa/enable', { code: currentCode(secret) })
-	expect(enabled.status()).toBe(200)
-	const { recoveryCodes } = (await json<{ data: { recoveryCodes: string[] } }>(enabled)).data
-	return { secret, recoveryCodes }
-}
 
 test.afterAll(async () => {
 	await deleteE2eUsers()

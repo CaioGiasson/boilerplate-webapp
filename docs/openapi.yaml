@@ -807,6 +807,42 @@ paths:
                 '429':
                     $ref: '#/components/responses/RateLimited'
 
+    /api/v1/users/me/google/unlink:
+        post:
+            tags: [users]
+            summary: Desvincula o Google
+            description: >-
+                Exige a senha da conta. As sessões abertas continuam, a pessoa recebe um e-mail e um novo vínculo volta a
+                pedir a senha. `400 PASSWORD_REQUIRED` na conta sem senha e `400 GOOGLE_NOT_LINKED` na conta sem Google.
+            security:
+                - SessionCookie: []
+            parameters:
+                - $ref: '#/components/parameters/OriginHeader'
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema:
+                            type: object
+                            required: [password]
+                            properties:
+                                password: { type: string, maxLength: 128 }
+            responses:
+                '200':
+                    description: OK
+                '400':
+                    $ref: '#/components/responses/ValidationError'
+                '401':
+                    $ref: '#/components/responses/Unauthorized'
+                '403':
+                    description: Sessão de impersonamento
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/ApiError'
+                '429':
+                    $ref: '#/components/responses/RateLimited'
+
     /api/v1/users/me/2fa/recovery-codes:
         post:
             tags: [users]
@@ -893,6 +929,7 @@ paths:
                           - user.account_deletion_cancelled
                           - user.account_deletion_kept
                           - user.google_linked
+                          - user.google_unlinked
                           - user.two_factor_enabled
                           - user.two_factor_disabled
                           - user.two_factor_recovery_regenerated
@@ -1256,8 +1293,9 @@ paths:
                 '302':
                     description: >-
                         Sessão (cookie) ou pending register/link + redirect UI. Conta com o e-mail confirmado dos dois
-                        lados vincula o Google na hora; as demais com senha vão para a tela de vínculo, ou para o login se
-                        estão em exclusão. Com o login restrito, quem não está liberado volta para
+                        lados vincula o Google na hora; as demais com senha, e a já vinculada a outra conta Google, vão
+                        para a tela de vínculo. Conta em exclusão que não poderia vincular na hora, ou sem senha e com
+                        outra conta Google, volta para `/login?googlePasswordRequired=1`. Com o login restrito, quem não está liberado volta para
                         `/login?loginRestricted=1`
                 '400':
                     $ref: '#/components/responses/ValidationError'
@@ -1323,6 +1361,8 @@ paths:
                             required: [password]
                             properties:
                                 password: { type: string, maxLength: 128 }
+                                code: { type: string, description: Código do app autenticador, se a conta tem 2FA }
+                                recoveryCode: { type: string, description: Código de recuperação, no lugar de `code` }
             responses:
                 '200':
                     description: Vinculado + sessão
@@ -1339,7 +1379,10 @@ paths:
                                                   user: { $ref: '#/components/schemas/PublicUser' }
                                                   returnUrl: { type: string }
                 '401':
-                    $ref: '#/components/responses/Unauthorized'
+                    description: Senha ou segundo fator inválido, ou falta o segundo fator (`TWO_FACTOR_REQUIRED`)
+                    content:
+                        application/json:
+                            schema: { $ref: '#/components/schemas/ApiError' }
                 '403':
                     $ref: '#/components/responses/SignInForbidden'
                 '429':

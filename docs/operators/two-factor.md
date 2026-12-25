@@ -41,7 +41,7 @@ Apaga o segredo e os códigos, **derruba as sessões** e grava `operator.two_fac
 
 ## O que o 2FA não cobre
 
-- **Login com Google** não passa pelo 2FA do app, e por isso a conta com 2FA só vincula o Google com a senha: quem entra por OAuth depende da segurança da conta Google (que costuma ter a própria verificação em duas etapas).
+- **Login com Google** não passa pelo 2FA do app, e por isso a conta com 2FA só vincula o Google com a senha e o segundo fator. Depois de vinculado, quem entra por OAuth depende da segurança da conta Google (que costuma ter a própria verificação em duas etapas).
 - **Recuperação de senha por e-mail** continua existindo; ela troca a senha, mas o login seguinte ainda pede o segundo fator.
 - Conta **sem senha** (só Google) não pode ativar 2FA.
 - **Sem QR code:** a tela mostra a chave para digitar e um link `otpauth://` que abre o app no celular. QR exigiria uma biblioteca de QR (dependência nova); fica como melhoria.

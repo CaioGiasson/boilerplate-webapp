@@ -6,6 +6,7 @@ O que muda para quem usa ou opera o app, por versão. Processo: [`docs/operators
 
 ### Adicionado
 
+- Desvincular o Google pelo perfil, com a senha e aviso por e-mail. Depois disso, vincular de novo pede a senha.
 - Login restrito, desligado por padrão: `npm run restrict-login -- on` deixa entrar só admins e quem `npm run user-allow` liberou, e fecha o cadastro. `npm run promote-admin` cria o primeiro admin. Vale na hora, sem reiniciar nem mexer no `.env` ([`docs/operators/login-access.md`](docs/operators/login-access.md)).
 - Sessões do perfil com o navegador e o sistema de cada aparelho, como `Chrome · Windows`, no lugar de um código. As que já estavam abertas mostram o código até a pessoa entrar de novo.
 - Fila de envio de vários arquivos, com progresso, cancelar e tentar de novo: componente `FileUploader`, pronto para PDF e MP4, e `useUploadQueue` com `UploadList` para outros envios. Dois arquivos por vez, e a falha de um não para os outros ([`docs/operators/direct-upload.md`](docs/operators/direct-upload.md#vários-arquivos)).
@@ -43,6 +44,9 @@ O que muda para quem usa ou opera o app, por versão. Processo: [`docs/operators
 
 ### Corrigido
 
+- Outra conta Google com o mesmo e-mail não abre mais uma conta já vinculada: o app guarda o identificador da conta Google e pede a senha quando ele muda. Os vínculos atuais continuam valendo.
+- A tela que vincula o Google com a senha pede também o segundo fator, se a conta tem 2FA; antes, bastava a senha.
+- Conta criada pelo Google, sem senha, cria uma em "Esqueci a senha" mesmo sem o e-mail confirmado: o link do e-mail o confirma.
 - Fechar um modal pelo teclado devolve o foco ao botão que o abriu; antes, o foco voltava para o começo da página. O recorte de foto passa a receber e a prender o foco.
 - Se só a foto do perfil falhar, a mensagem diz isso, em vez de "Nickname inválido". Armazenamento que não responde é abandonado em 15 s por tentativa, em vez de prender o envio para sempre.
 - No celular: o fim da tela não some mais atrás da barra do navegador, tocar num campo não dá zoom no iPhone, e botões e campos têm área de toque de 44 px. Notificações e admin não passam mais da borda da tela.

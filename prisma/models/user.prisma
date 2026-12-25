@@ -15,6 +15,10 @@ model User {
   photoThumbnailUrl String?
   /// Set when the account is linked to Google OAuth (matched by email). Cleared on email change.
   googleLinkedAt DateTime?
+  /// Identificador da conta Google (`sub`). Vazio em vínculo antigo, até o próximo login com Google.
+  googleSub      String?
+  /// Desvinculado pela pessoa: vincular de novo pede a senha.
+  googleUnlinkedAt DateTime?
   settings     KeyValueObject[]
   acceptedTermsAt   DateTime?
   acceptedPrivacyAt DateTime?

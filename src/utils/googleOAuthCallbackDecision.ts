@@ -12,7 +12,7 @@ export type GoogleCallbackDecision =
 	| { action: 'pending_link' }
 	| { action: 'pending_register' }
 	| { action: 'deletion_decision' }
-	/** Conta em exclusão que o Google sozinho não abre: a decisão fica para o login com senha (e 2FA). */
+	/** O Google sozinho não abre: conta em exclusão, ou conta sem senha para confirmar o vínculo. Volta ao login. */
 	| { action: 'password_login' }
 
 export function hasPendingEmailChange(user: UserEntity): boolean {
@@ -26,13 +26,29 @@ export function hasPendingEmailChange(user: UserEntity): boolean {
 /**
  * Vínculo sem pedir a senha (ADR-010). Exige que os dois lados tenham confirmado o mesmo e-mail: numa conta não
  * confirmada, a senha pode ser de quem cadastrou o e-mail alheio. Troca de e-mail em andamento e 2FA também pedem
- * a senha; o login com Google não passa pelo 2FA, e ligá-lo sozinho seria um desvio. Conta sem senha não tem o que
- * confirmar, então basta o Google.
+ * a senha; o login com Google não passa pelo 2FA, e ligá-lo sozinho seria um desvio. Quem desvinculou só vincula de
+ * novo com a senha. Conta sem senha não tem o que confirmar, então basta o Google.
  */
 function canLinkWithoutPassword(user: UserEntity, googleEmailVerified: boolean): boolean {
 	if (!googleEmailVerified) return false
 	if (!user.passwordHash) return true
-	return Boolean(user.emailVerifiedAt) && !hasPendingEmailChange(user) && !user.twoFactorEnabledAt
+	return (
+		Boolean(user.emailVerifiedAt) &&
+		!hasPendingEmailChange(user) &&
+		!user.twoFactorEnabledAt &&
+		!user.googleUnlinkedAt
+	)
+}
+
+type GoogleIdentity = Pick<GoogleUserInfo, 'sub' | 'emailVerified'>
+
+/**
+ * O Google que chegou é o do vínculo. O mesmo e-mail pode estar em outra conta Google, por isso vale o `sub`. Vínculo
+ * anterior a esse campo aceita só e-mail confirmado pelo Google, e o login guarda o `sub`.
+ */
+function isLinkedGoogle(user: UserEntity, google: GoogleIdentity): boolean {
+	if (!user.googleLinkedAt) return false
+	return user.googleSub ? user.googleSub === google.sub : google.emailVerified
 }
 
 /**
@@ -45,7 +61,7 @@ function canLinkWithoutPassword(user: UserEntity, googleEmailVerified: boolean):
  */
 export function decideGoogleOAuthCallback(input: {
 	user: UserEntity | null
-	google: Pick<GoogleUserInfo, 'emailVerified'>
+	google: GoogleIdentity
 	matchedBy?: 'email' | 'pendingEmail'
 }): { decision: GoogleCallbackDecision; flags: GoogleCallbackFlags } {
 	const flags: GoogleCallbackFlags = {
@@ -58,11 +74,12 @@ export function decideGoogleOAuthCallback(input: {
 		return { decision: { action: 'pending_register' }, flags }
 	}
 
+	const matchesEmail = input.matchedBy !== 'pendingEmail'
+	const linked = matchesEmail && isLinkedGoogle(user, input.google)
+	const linksNow = matchesEmail && !user.googleLinkedAt && canLinkWithoutPassword(user, input.google.emailVerified)
+
 	if (user.deletedAt) {
-		const opensWithGoogle =
-			input.matchedBy !== 'pendingEmail' &&
-			(Boolean(user.googleLinkedAt) || canLinkWithoutPassword(user, input.google.emailVerified))
-		return { decision: { action: opensWithGoogle ? 'deletion_decision' : 'password_login' }, flags }
+		return { decision: { action: linked || linksNow ? 'deletion_decision' : 'password_login' }, flags }
 	}
 
 	if (hasPendingEmailChange(user)) {
@@ -73,13 +90,7 @@ export function decideGoogleOAuthCallback(input: {
 		flags.googleEmailUnverified = true
 	}
 
-	// Pending-email-only match: attacker could own the pending address while the victim
-	// still has Google linked under their current email — never auto-session.
-	if (input.matchedBy === 'pendingEmail') {
-		return { decision: { action: 'pending_link' }, flags }
-	}
-
-	if (user.googleLinkedAt) {
+	if (linked) {
 		return {
 			decision: {
 				action: 'session',
@@ -91,8 +102,8 @@ export function decideGoogleOAuthCallback(input: {
 		}
 	}
 
-	if (!canLinkWithoutPassword(user, input.google.emailVerified)) {
-		return { decision: { action: 'pending_link' }, flags }
+	if (!linksNow) {
+		return { decision: { action: user.passwordHash ? 'pending_link' : 'password_login' }, flags }
 	}
 
 	return {

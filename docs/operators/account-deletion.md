@@ -18,7 +18,7 @@
 
 ## Restauração
 
-1. Login (senha ou Google) com conta em quarentena (&lt; 30d) cria sessão de decisão e abre `/account-delete?decision=1`. O Google só vale se já estava vinculado ou se vincularia sem senha ([ADR-010](../adr/010-google-oauth.md)); senão a pessoa vai para o login com senha.
+1. Login (senha ou Google) com conta em quarentena (&lt; 30d) cria sessão de decisão e abre `/account-delete?decision=1`. O Google só vale se a mesma conta Google já estava vinculada ou se vincularia sem senha ([ADR-010](../adr/010-google-oauth.md)); senão a pessoa vai para o login com senha. Limitação: conta **sem senha**, em exclusão, com outra conta Google não tem como cancelar sozinha, porque "Esqueci a senha" não atende contas em exclusão.
 2. **CANCELAR** → `POST /api/v1/users/me/deletion/cancel` limpa `deletedAt` e envia e-mail de confirmação do cancelamento (best-effort).
 3. **MANTER** → `POST /api/v1/users/me/deletion/keep` mantém quarentena e encerra a sessão.
 

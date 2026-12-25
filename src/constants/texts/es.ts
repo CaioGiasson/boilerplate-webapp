@@ -107,7 +107,8 @@ const es: AppMessages = {
 		googleLinkSubmit: 'Vincular e iniciar sesión',
 		googleLinkSuccess: 'Google vinculado correctamente',
 		loginRestricted: 'El acceso está limitado a personas autorizadas. Habla con quien administra la app.',
-		googlePasswordRequiredMessage: 'Para entrar en esta cuenta, usa su contraseña.',
+		googlePasswordRequiredMessage:
+			'Para entrar en esta cuenta, usa su contraseña. Si aún no tienes una, créala en "Olvidé mi contraseña".',
 		emailChangeCancelledMessage:
 			'Continuar con Google cancela cualquier cambio de correo pendiente en esta cuenta.',
 		googleEmailUnverifiedMessage:
@@ -217,6 +218,16 @@ const es: AppMessages = {
 		newEmail: 'Nuevo correo',
 		emailChangeInboxHint: 'Revisa tu bandeja de entrada para confirmar el cambio de correo.',
 		emailChangeRequiresVerified: 'Confirma tu cuenta antes de cambiar el correo.',
+		googleAccount: 'Google',
+		googleAccountLinked: 'Puedes entrar en esta cuenta con Google.',
+		googleUnlink: 'Desvincular Google',
+		googleUnlinkHint:
+			'Después, entrarás solo con la contraseña. Para volver a vincularlo, te pediremos la contraseña.',
+		googleUnlinkNeedsPassword:
+			'Crea una contraseña en Cambiar contraseña antes de desvincular. Sin ella, ya no podrías entrar.',
+		googleUnlinkedToast: 'Google desvinculado.',
+		googleUnlinkWrongPassword: 'La contraseña actual es incorrecta.',
+		googleUnlinkError: 'No se pudo desvincular Google.',
 		emailChangeUnlinksGoogleWarning:
 			'Cambiar el correo desvincula Google de esta cuenta. Tendrás que vincularlo de nuevo después si quieres.',
 		emailChangeWillUnlinkGoogle: 'El vínculo con Google se eliminará al completar el cambio de correo.',
@@ -407,6 +418,7 @@ const es: AppMessages = {
 			user_account_deletion_cancelled: 'Eliminación de cuenta cancelada',
 			user_account_deletion_kept: 'Eliminación de cuenta mantenida',
 			user_google_linked: 'Google vinculado',
+			user_google_unlinked: 'Google desvinculado',
 			user_two_factor_enabled: '2FA activado',
 			user_two_factor_disabled: '2FA desactivado',
 			user_two_factor_recovery_regenerated: 'Códigos de recuperación generados',

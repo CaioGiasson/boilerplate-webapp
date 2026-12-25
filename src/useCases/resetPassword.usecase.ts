@@ -51,13 +51,14 @@ export default class ResetPassword extends UseCaseMasterPort<Input, Output> {
 			throw new ValidationError('Invalid or expired token')
 		}
 
-		if (!user.emailVerifiedAt) {
+		const confirmsEmail = !user.emailVerifiedAt && !user.passwordHash
+		if (!user.emailVerifiedAt && !confirmsEmail) {
 			await userRepository.clearEmailChallenge(user.id)
 			throw new ValidationError('Invalid or expired token')
 		}
 
 		const passwordHash = await hashPassword(input.newPassword)
-		await userRepository.updatePasswordClearingEmailChallenge(user.id, passwordHash)
+		await userRepository.updatePasswordClearingEmailChallenge(user.id, passwordHash, confirmsEmail)
 		await new AuditEventRepository(injectables.prisma).record({
 			action: 'user.password_reset',
 			actorType: 'user',

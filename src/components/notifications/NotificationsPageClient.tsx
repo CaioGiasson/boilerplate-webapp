@@ -36,24 +36,34 @@ export function NotificationsPageClient() {
 		}
 	}, [authLoading, user, router])
 
-	const load = React.useCallback(async (cursor?: string) => {
-		setLoading(true)
-		setFailed(false)
-		try {
-			const page = await listNotificationsRequest({ cursor })
-			setItems((current) => (cursor ? [...current, ...page.items] : page.items))
-			setUnreadCount(page.unreadCount)
-			setNextCursor(page.nextCursor)
-		} catch {
-			setFailed(true)
-		} finally {
-			setLoading(false)
-		}
-	}, [])
+	const fetchPage = React.useCallback(
+		(cursor?: string) =>
+			listNotificationsRequest({ cursor })
+				.then(
+					(page) => {
+						setItems((current) => (cursor ? [...current, ...page.items] : page.items))
+						setUnreadCount(page.unreadCount)
+						setNextCursor(page.nextCursor)
+						setFailed(false)
+					},
+					() => setFailed(true)
+				)
+				.finally(() => setLoading(false)),
+		[]
+	)
+
+	const load = React.useCallback(
+		(cursor?: string) => {
+			setLoading(true)
+			setFailed(false)
+			return fetchPage(cursor)
+		},
+		[fetchPage]
+	)
 
 	React.useEffect(() => {
-		if (user) void load()
-	}, [user, load])
+		if (user) void fetchPage()
+	}, [user, fetchPage])
 
 	const markRead = React.useCallback(
 		async (item: NotificationItem) => {

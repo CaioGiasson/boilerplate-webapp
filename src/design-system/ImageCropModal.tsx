@@ -21,8 +21,13 @@ export type ImageCropModalProps = {
 	'data-testid'?: string
 }
 
-export function ImageCropModal({
-	open,
+/** Cada abertura e cada imagem começam sem recorte nem zoom: o conteúdo desmonta ao fechar e na troca da `key`. */
+export function ImageCropModal({ open, imageSrc, ...props }: ImageCropModalProps) {
+	if (!open || !imageSrc) return null
+	return <CropDialog key={imageSrc} imageSrc={imageSrc} {...props} />
+}
+
+function CropDialog({
 	imageSrc,
 	aspect,
 	title,
@@ -33,19 +38,10 @@ export function ImageCropModal({
 	onConfirm,
 	confirmDisabled,
 	'data-testid': testId = 'image-crop-modal',
-}: ImageCropModalProps) {
+}: Omit<ImageCropModalProps, 'open' | 'imageSrc'> & { imageSrc: string }) {
 	const [crop, setCrop] = React.useState({ x: 0, y: 0 })
 	const [zoom, setZoom] = React.useState(1)
 	const [croppedPixels, setCroppedPixels] = React.useState<Area | null>(null)
-
-	React.useEffect(() => {
-		if (!open) return
-		setCrop({ x: 0, y: 0 })
-		setZoom(1)
-		setCroppedPixels(null)
-	}, [open, imageSrc])
-
-	if (!open || !imageSrc) return null
 
 	return (
 		<DialogFrame open onOpenChange={(next) => !next && onCancel()} className="max-w-160" data-testid={testId}>

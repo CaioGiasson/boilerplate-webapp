@@ -19,8 +19,6 @@ import {
  */
 export function ForceAppUpdate() {
 	const t = useTranslations('pwa')
-	/** Quantas vezes o servidor confirmou versão diferente; muda a cada check e reavalia o adiamento. */
-	const [mismatchChecks, setMismatchChecks] = React.useState(0)
 	const [reloading, setReloading] = React.useState(false)
 
 	React.useEffect(() => {
@@ -32,8 +30,8 @@ export function ForceAppUpdate() {
 				if (!response.ok) return
 				const serverVersion = parseServerVersion(await response.json())
 				if (!serverVersion || cancelled) return
-				if (shouldForceAppUpdate(APP_VERSION, serverVersion)) {
-					setMismatchChecks((count) => count + 1)
+				if (shouldForceAppUpdate(APP_VERSION, serverVersion) && !shouldDeferReload(document.activeElement)) {
+					setReloading(true)
 				}
 			} catch {
 				// Offline ou endpoint inacessível: mantém o bundle atual, sem estado de update nem tela de erro.
@@ -53,12 +51,6 @@ export function ForceAppUpdate() {
 			document.removeEventListener('visibilitychange', onVisible)
 		}
 	}, [])
-
-	React.useEffect(() => {
-		if (mismatchChecks === 0 || reloading) return
-		if (shouldDeferReload(document.activeElement)) return
-		setReloading(true)
-	}, [mismatchChecks, reloading])
 
 	React.useEffect(() => {
 		if (!reloading) return

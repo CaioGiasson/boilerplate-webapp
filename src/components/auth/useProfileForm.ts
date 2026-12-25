@@ -125,6 +125,7 @@ export function useProfileForm(): ProfileFormModel | { ready: false } {
 	const router = useRouter()
 	const [name, setName] = React.useState('')
 	const [nickname, setNickname] = React.useState('')
+	const [formUser, setFormUser] = React.useState<typeof user>(null)
 	const [nicknameStatus, setNicknameStatus] = React.useState<'idle' | 'available' | 'taken'>('idle')
 	const [currentPassword, setCurrentPassword] = React.useState('')
 	const [newPassword, setNewPassword] = React.useState('')
@@ -146,7 +147,7 @@ export function useProfileForm(): ProfileFormModel | { ready: false } {
 	const [newEmail, setNewEmail] = React.useState('')
 	const [emailChangePassword, setEmailChangePassword] = React.useState('')
 	const [changingEmail, setChangingEmail] = React.useState(false)
-	const [openAccordion, setOpenAccordion] = React.useState('')
+	const [openAccordion, setAccordion] = React.useState('')
 	const [sessions, setSessions] = React.useState<ActiveSessionDto[]>([])
 	const [sessionsLoading, setSessionsLoading] = React.useState(false)
 	const [sessionsLoaded, setSessionsLoaded] = React.useState(false)
@@ -167,13 +168,13 @@ export function useProfileForm(): ProfileFormModel | { ready: false } {
 		}
 	}, [loading, user, router])
 
-	React.useEffect(() => {
-		if (user) {
-			setName(user.name ?? '')
-			setNickname(user.nickname)
-			setNicknameStatus('idle')
-		}
-	}, [user])
+	// Conta carregada ou atualizada: os campos passam a ter os valores dela.
+	if (user && user !== formUser) {
+		setFormUser(user)
+		setName(user.name ?? '')
+		setNickname(user.nickname)
+		setNicknameStatus('idle')
+	}
 
 	React.useEffect(() => {
 		return () => {
@@ -188,7 +189,6 @@ export function useProfileForm(): ProfileFormModel | { ready: false } {
 			return
 		}
 
-		setNicknameStatus('idle')
 		const trimmed = nickname.trim()
 		// Durante o salvamento o apelido novo já pode ser o da própria conta, e a checagem diria "em uso".
 		if (saving || !trimmed || canonicalizeNickname(trimmed) === canonicalizeNickname(user.nickname)) {
@@ -208,6 +208,7 @@ export function useProfileForm(): ProfileFormModel | { ready: false } {
 		return () => {
 			current = false
 			window.clearTimeout(handle)
+			setNicknameStatus('idle')
 		}
 	}, [nickname, user, saving])
 
@@ -224,12 +225,6 @@ export function useProfileForm(): ProfileFormModel | { ready: false } {
 		}
 	}, [t, toast])
 
-	React.useEffect(() => {
-		if (openAccordion === 'active-sessions' && !sessionsLoaded && !sessionsLoading) {
-			void loadSessions()
-		}
-	}, [openAccordion, sessionsLoaded, sessionsLoading, loadSessions])
-
 	const loadStatistics = React.useCallback(async () => {
 		setStatisticsLoading(true)
 		try {
@@ -245,11 +240,11 @@ export function useProfileForm(): ProfileFormModel | { ready: false } {
 		}
 	}, [locale, t, toast])
 
-	React.useEffect(() => {
-		if (openAccordion === 'statistics' && !statisticsLoaded && !statisticsLoading) {
-			void loadStatistics()
-		}
-	}, [openAccordion, statisticsLoaded, statisticsLoading, loadStatistics])
+	const setOpenAccordion = (value: string) => {
+		setAccordion(value)
+		if (value === 'active-sessions' && !sessionsLoaded && !sessionsLoading) void loadSessions()
+		if (value === 'statistics' && !statisticsLoaded && !statisticsLoading) void loadStatistics()
+	}
 
 	const resolvePasswordError = (value: string): string | null => {
 		const issue = getPasswordPolicyIssue(value)

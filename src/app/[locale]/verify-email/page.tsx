@@ -14,14 +14,11 @@ function VerifyEmailContent() {
 	const locale = useLocale()
 	const searchParams = useSearchParams()
 	const { refresh } = useAuth()
-	const [status, setStatus] = React.useState<'loading' | 'success' | 'error'>('loading')
+	const token = searchParams.get('token')?.trim()
+	const [result, setResult] = React.useState<'loading' | 'success' | 'error'>('loading')
 
 	React.useEffect(() => {
-		const token = searchParams.get('token')?.trim()
-		if (!token) {
-			setStatus('error')
-			return
-		}
+		if (!token) return
 
 		let cancelled = false
 		void confirmEmailChallengeRequest({ token, locale: locale as AppLocale })
@@ -29,19 +26,21 @@ function VerifyEmailContent() {
 				if (cancelled) {
 					return
 				}
-				setStatus('success')
+				setResult('success')
 				await refresh()
 			})
 			.catch(() => {
 				if (!cancelled) {
-					setStatus('error')
+					setResult('error')
 				}
 			})
 
 		return () => {
 			cancelled = true
 		}
-	}, [locale, refresh, searchParams])
+	}, [locale, refresh, token])
+
+	const status = token ? result : 'error'
 
 	return (
 		<div className="mx-auto w-full max-w-md space-y-6 p-4 sm:p-6" data-testid="verify-email-page">

@@ -294,14 +294,17 @@ export function ProfileTwoFactorSection() {
 	const [status, setStatus] = React.useState<TwoFactorStatus | null>(null)
 	const [failed, setFailed] = React.useState(false)
 
-	const reload = React.useCallback(async () => {
-		try {
-			setStatus(await getTwoFactorStatusRequest())
-			setFailed(false)
-		} catch {
-			setFailed(true)
-		}
-	}, [])
+	const reload = React.useCallback(
+		() =>
+			getTwoFactorStatusRequest().then(
+				(result) => {
+					setStatus(result)
+					setFailed(false)
+				},
+				() => setFailed(true)
+			),
+		[]
+	)
 
 	React.useEffect(() => {
 		void reload()

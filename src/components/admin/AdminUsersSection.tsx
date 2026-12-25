@@ -12,13 +12,9 @@ import { IconButton } from '@/design-system/IconButton'
 import { Pagination } from '@/design-system/Pagination'
 import { SearchBar } from '@/design-system/SearchBar'
 import { useToast } from '@/design-system/Toast'
-import {
-	createImpersonationTokenRequest,
-	listAdminUsersRequest,
-	type AdminUserRow,
-	type AdminUsersPage,
-} from '@/lib/auth-client'
+import { createImpersonationTokenRequest, listAdminUsersRequest, type AdminUserRow } from '@/lib/auth-client'
 import { IMPERSONATE_QUERY_PARAM } from '@/components/auth/ImpersonationConsumer'
+import { useRequest } from '@/hooks/useRequest'
 
 const SEARCH_DEBOUNCE_MS = 300
 
@@ -36,9 +32,6 @@ export function AdminUsersSection({ moderationEnabled = false }: { moderationEna
 	const [order, setOrder] = React.useState<'asc' | 'desc'>('desc')
 	// Um cursor por página já visitada (a primeira é `undefined`): "Anterior" só desempilha.
 	const [cursors, setCursors] = React.useState<Array<string | undefined>>([undefined])
-	const [data, setData] = React.useState<AdminUsersPage | null>(null)
-	const [loading, setLoading] = React.useState(true)
-	const [failed, setFailed] = React.useState(false)
 	const [busyUserId, setBusyUserId] = React.useState<string | null>(null)
 	const [banTarget, setBanTarget] = React.useState<AdminUserRow | null>(null)
 
@@ -56,24 +49,11 @@ export function AdminUsersSection({ moderationEnabled = false }: { moderationEna
 		return () => window.clearTimeout(timer)
 	}, [searchInput])
 
-	React.useEffect(() => {
-		let cancelled = false
-		setLoading(true)
-		setFailed(false)
-		listAdminUsersRequest({ cursor, q: query || undefined, order })
-			.then((result) => {
-				if (!cancelled) setData(result)
-			})
-			.catch(() => {
-				if (!cancelled) setFailed(true)
-			})
-			.finally(() => {
-				if (!cancelled) setLoading(false)
-			})
-		return () => {
-			cancelled = true
-		}
-	}, [cursor, query, order])
+	const load = React.useCallback(
+		() => listAdminUsersRequest({ cursor, q: query || undefined, order }),
+		[cursor, query, order]
+	)
+	const { data, loading, failed, setData } = useRequest(load)
 
 	const copyImpersonationLink = React.useCallback(
 		async (userId: string) => {

@@ -18,8 +18,6 @@ type BeforeInstallPromptEvent = Event & {
 	userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }>
 }
 
-type BannerMode = 'hidden' | 'prompt' | 'ios'
-
 function isIosDevice(): boolean {
 	const ua = window.navigator.userAgent
 	if (/iphone|ipad|ipod/i.test(ua)) return true
@@ -38,10 +36,15 @@ function wasDismissed(): boolean {
 export function PwaInstallBanner() {
 	const t = useTranslations('pwa')
 	const { user, loading } = useAuth()
-	const [mode, setMode] = React.useState<BannerMode>('hidden')
-	const promptRef = React.useRef<BeforeInstallPromptEvent | null>(null)
+	const [closed, setClosed] = React.useState(false)
+	const [prompt, setPrompt] = React.useState<BeforeInstallPromptEvent | null>(null)
 
-	const hide = React.useCallback(() => setMode('hidden'), [])
+	// `user` só existe no navegador, depois da primeira busca: ler o `localStorage` aqui não afeta o servidor.
+	const eligible = !loading && user !== null && !closed && !isPwaInstalled() && !wasDismissed()
+	const ios = eligible && isIosDevice()
+	const waitsPrompt = eligible && !ios
+
+	const hide = React.useCallback(() => setClosed(true), [])
 
 	const dismiss = React.useCallback(() => {
 		try {
@@ -77,26 +80,16 @@ export function PwaInstallBanner() {
 	}, [hide])
 
 	React.useEffect(() => {
-		if (loading || !user || isPwaInstalled() || wasDismissed()) {
-			hide()
-			return
-		}
-		if (isIosDevice()) {
-			setMode('ios')
-			return
-		}
-
+		if (!waitsPrompt) return
 		const onPrompt = (event: Event) => {
 			event.preventDefault()
-			promptRef.current = event as BeforeInstallPromptEvent
-			setMode('prompt')
+			setPrompt(event as BeforeInstallPromptEvent)
 		}
 		window.addEventListener('beforeinstallprompt', onPrompt)
 		return () => window.removeEventListener('beforeinstallprompt', onPrompt)
-	}, [hide, loading, user])
+	}, [waitsPrompt])
 
 	const install = async () => {
-		const prompt = promptRef.current
 		if (!prompt) return
 
 		await prompt.prompt()
@@ -109,15 +102,15 @@ export function PwaInstallBanner() {
 		dismiss()
 	}
 
-	if (mode === 'hidden') return null
+	if (!ios && !(waitsPrompt && prompt)) return null
 
 	return (
 		<div
 			className="sticky bottom-0 z-30 border-t border-border bg-background px-4 py-3 text-sm text-foreground"
 			data-testid="pwa-install-banner"
 		>
-			<p className="font-medium">{mode === 'ios' ? t('iosTitle') : t('installTitle')}</p>
-			{mode === 'ios' ? (
+			<p className="font-medium">{ios ? t('iosTitle') : t('installTitle')}</p>
+			{ios ? (
 				<ol className="mt-2 list-decimal space-y-1 pl-5 text-muted-foreground">
 					<li>{t('iosShare')}</li>
 					<li>{t('iosAdd')}</li>
@@ -126,7 +119,7 @@ export function PwaInstallBanner() {
 				<p className="mt-1 text-muted-foreground">{t('installDescription')}</p>
 			)}
 			<div className="mt-3 flex flex-wrap gap-2">
-				{mode === 'prompt' ? (
+				{!ios ? (
 					<Button type="button" onClick={() => void install()} data-testid="pwa-install-cta">
 						{t('installCta')}
 					</Button>

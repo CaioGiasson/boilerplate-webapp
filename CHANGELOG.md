@@ -51,6 +51,7 @@ O que muda para quem usa ou opera o app, por versão. Processo: [`docs/operators
 
 ### Corrigido
 
+- Perfil: com a API fora do ar, abrir as sessões ou o uso de espaço repetia a busca e o aviso de erro sem parar. Agora tenta uma vez por abertura.
 - Outra conta Google com o mesmo e-mail não abre mais uma conta já vinculada: o app guarda o identificador da conta Google e pede a senha quando ele muda. Os vínculos atuais continuam valendo.
 - A tela que vincula o Google com a senha pede também o segundo fator, se a conta tem 2FA; antes, bastava a senha.
 - Conta criada pelo Google, sem senha, cria uma em "Esqueci a senha" mesmo sem o e-mail confirmado: o link do e-mail o confirma.

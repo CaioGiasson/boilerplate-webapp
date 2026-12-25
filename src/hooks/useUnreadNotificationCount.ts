@@ -10,20 +10,17 @@ export const UNREAD_POLL_MS = 60_000
 export function useUnreadNotificationCount(enabled: boolean): { count: number; refresh: () => Promise<void> } {
 	const [count, setCount] = React.useState(0)
 
-	const refresh = React.useCallback(async () => {
-		try {
-			const page = await listNotificationsRequest({ limit: 1 })
-			setCount(page.unreadCount)
-		} catch {
-			// Mantém o contador anterior.
-		}
-	}, [])
+	const refresh = React.useCallback(
+		() =>
+			listNotificationsRequest({ limit: 1 }).then(
+				(page) => setCount(page.unreadCount),
+				() => undefined // Mantém o contador anterior.
+			),
+		[]
+	)
 
 	React.useEffect(() => {
-		if (!enabled) {
-			setCount(0)
-			return
-		}
+		if (!enabled) return
 
 		void refresh()
 		const intervalId = window.setInterval(() => {
@@ -35,6 +32,7 @@ export function useUnreadNotificationCount(enabled: boolean): { count: number; r
 		document.addEventListener('visibilitychange', onVisible)
 
 		return () => {
+			setCount(0)
 			window.clearInterval(intervalId)
 			document.removeEventListener('visibilitychange', onVisible)
 		}

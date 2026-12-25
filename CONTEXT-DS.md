@@ -66,7 +66,7 @@ Escala única em `src/app/globals.css`: `z-overlay` (modal, menu lateral) < `z-m
 
 ## Hooks de UI
 
-`useMediaQuery(query)` (`false` no servidor), `useKeyboardInset(enabled)` (px cobertos pelo teclado virtual), `useUnreadNotificationCount(enabled)` (polling de 60 s e ao voltar para a aba), `useUploadQueue(upload)` (fila de envios; sair da tela cancela).
+`useMediaQuery(query)` (`false` no servidor), `useKeyboardInset(enabled)` (px cobertos pelo teclado virtual), `useUnreadNotificationCount(enabled)` (polling de 60 s e ao voltar para a aba), `useUploadQueue(upload)` (fila de envios; sair da tela cancela), `useRequest(load)` (dados, carregando, falha e `reload` de uma lista), `useHydrated()` (`false` até a hidratação: para ler cookie ou `localStorage` no render). Não chamar `setState` direto num efeito (o lint recusa): derive no render, use a `key` ou um destes hooks.
 
 ## Como manter este arquivo
 

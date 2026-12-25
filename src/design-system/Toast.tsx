@@ -7,6 +7,7 @@ import { useTranslations } from 'next-intl'
 import { usePathname } from '@/i18n/navigation'
 import { cn } from '@/lib/utils'
 import { Icon } from '@/design-system/Icon'
+import { useHydrated } from '@/hooks/useHydrated'
 
 export type ToastVariant = 'success' | 'error'
 
@@ -118,11 +119,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
 	const pathname = usePathname()
 	const previousPathname = React.useRef(pathname)
 	const [toasts, setToasts] = React.useState<ToastMessage[]>([])
-	const [mounted, setMounted] = React.useState(false)
-
-	React.useEffect(() => {
-		setMounted(true)
-	}, [])
+	const hydrated = useHydrated()
 
 	React.useEffect(() => {
 		if (previousPathname.current === pathname) {
@@ -152,7 +149,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
 	return (
 		<ToastContext.Provider value={{ toast }}>
 			{children}
-			{mounted
+			{hydrated
 				? createPortal(
 						<div
 							data-toast-viewport

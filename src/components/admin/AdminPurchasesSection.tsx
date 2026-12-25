@@ -11,6 +11,7 @@ import { EmptyState } from '@/design-system/EmptyState'
 import { Pagination } from '@/design-system/Pagination'
 import { listAdminPurchasesRequest, type AdminPurchaseRow } from '@/lib/billing-client'
 import { formatMoney } from '@/utils/money'
+import { useRequest } from '@/hooks/useRequest'
 
 export function AdminPurchasesSection() {
 	const t = useTranslations('billing')
@@ -20,32 +21,12 @@ export function AdminPurchasesSection() {
 	const productName = useProductName()
 	// Um cursor por página já visitada (a primeira é `undefined`): "Anterior" só desempilha.
 	const [cursors, setCursors] = React.useState<Array<string | undefined>>([undefined])
-	const [data, setData] = React.useState<Awaited<ReturnType<typeof listAdminPurchasesRequest>> | null>(null)
-	const [loading, setLoading] = React.useState(true)
-	const [failed, setFailed] = React.useState(false)
 	const [refunding, setRefunding] = React.useState<AdminPurchaseRow | null>(null)
-	const [reloadKey, setReloadKey] = React.useState(0)
 
 	const cursor = cursors[cursors.length - 1]
 
-	React.useEffect(() => {
-		let cancelled = false
-		setLoading(true)
-		setFailed(false)
-		listAdminPurchasesRequest(cursor)
-			.then((result) => {
-				if (!cancelled) setData(result)
-			})
-			.catch(() => {
-				if (!cancelled) setFailed(true)
-			})
-			.finally(() => {
-				if (!cancelled) setLoading(false)
-			})
-		return () => {
-			cancelled = true
-		}
-	}, [cursor, reloadKey])
+	const load = React.useCallback(() => listAdminPurchasesRequest(cursor), [cursor])
+	const { data, loading, failed, reload } = useRequest(load)
 
 	const money = (cents: number, currency: string) => formatMoney(cents, currency, locale)
 	const disputeText = (status: string) => (t.has(`dispute.${status}`) ? t(`dispute.${status}`) : status)
@@ -138,7 +119,7 @@ export function AdminPurchasesSection() {
 					onClose={() => setRefunding(null)}
 					onChanged={() => {
 						setRefunding(null)
-						setReloadKey((key) => key + 1)
+						reload()
 					}}
 				/>
 			) : null}

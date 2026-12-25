@@ -51,16 +51,18 @@ function Store({ impersonating, returnedPurchaseId, subscriptionReturn }: StoreR
 	const [failed, setFailed] = React.useState(false)
 	const [opening, setOpening] = React.useState<ProductKey | null>(null)
 
-	const load = React.useCallback(async (cursor?: string) => {
-		try {
-			const { items, pageInfo } = await listPurchasesRequest(cursor)
-			setPurchases((current) => (cursor && current ? [...current, ...items] : items))
-			setNextCursor(pageInfo.nextCursor)
-			setFailed(false)
-		} catch {
-			setFailed(true)
-		}
-	}, [])
+	const load = React.useCallback(
+		(cursor?: string) =>
+			listPurchasesRequest(cursor).then(
+				({ items, pageInfo }) => {
+					setPurchases((current) => (cursor && current ? [...current, ...items] : items))
+					setNextCursor(pageInfo.nextCursor)
+					setFailed(false)
+				},
+				() => setFailed(true)
+			),
+		[]
+	)
 
 	React.useEffect(() => {
 		void load()

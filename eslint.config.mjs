@@ -5,14 +5,6 @@ const eslintConfig = [
 	...nextCoreWebVitals,
 	...nextTypescript,
 	{
-		// O eslint-config-next 16 traz o react-hooks 7, que acusa setState em efeito como erro. O código anterior tem
-		// 22 casos: ficam como aviso até uma limpeza própria. Código novo não deve acrescentar casos.
-		files: ['**/*.{js,jsx,mjs,ts,tsx}'],
-		rules: {
-			'react-hooks/set-state-in-effect': 'warn',
-		},
-	},
-	{
 		ignores: ['node_modules/**', '.next/**', 'out/**', 'build/**', 'next-env.d.ts'],
 	},
 	{

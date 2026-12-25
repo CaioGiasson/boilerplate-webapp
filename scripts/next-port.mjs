@@ -4,6 +4,7 @@
  */
 import { spawn } from 'node:child_process'
 import { existsSync, readFileSync } from 'node:fs'
+import { createRequire } from 'node:module'
 import { resolve } from 'node:path'
 
 const DEFAULT_PORT = '3000'
@@ -56,11 +57,13 @@ if (mode !== 'dev' && mode !== 'start') {
 const port = resolvePort()
 assertPort(port)
 
-const nextArgs = mode === 'dev' ? ['dev', '--turbopack', '-p', port] : ['start', '-p', port]
+const nextArgs = mode === 'dev' ? ['dev', '-p', port] : ['start', '-p', port]
 
-const child = spawn('npx', ['next', ...nextArgs], {
+// Binário local direto no Node, sem shell: no Node 24, `shell: true` com argumentos avisa DEP0190.
+const nextBin = createRequire(import.meta.url).resolve('next/dist/bin/next')
+
+const child = spawn(process.execPath, [nextBin, ...nextArgs], {
 	stdio: 'inherit',
-	shell: true,
 	env: {
 		...process.env,
 		SERVER_PORT: port,

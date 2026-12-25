@@ -7,9 +7,12 @@ const withNextIntl = createNextIntlPlugin('./src/i18n/request.ts')
 const withBundleAnalyzer = bundleAnalyzer({ enabled: process.env.ANALYZE === 'true' })
 
 const nextConfig: NextConfig = {
-	// Dependências com CJS/Node nativo que não devem ser empacotadas pelo webpack.
+	// Dependências com CJS/Node nativo que não devem ser empacotadas pelo bundler.
 	serverExternalPackages: ['web-push', 'sharp'],
+	// O `next dev` reescreveria o AGENTS.md com as instruções dele. O arquivo é mantido à mão.
+	agentRules: false,
 	experimental: {
+		agentUpgrade: false,
 		globalNotFound: true,
 	},
 	async headers() {

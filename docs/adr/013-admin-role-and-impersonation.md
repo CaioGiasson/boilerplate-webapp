@@ -14,7 +14,7 @@ Suporte e operação precisam listar contas e reproduzir o que um usuário vê. 
 - **Controle de acesso no use case** (`assertAdmin`), em todo caso de uso admin; o `if` do cliente em `/admin` é só UX.
 - **Impersonamento:**
     - O admin gera um token em `POST /api/v1/admin/users/{id}/impersonation-token`; o painel monta o link `/?impersonate=<token>`.
-    - O link só vale em navegador **sem sessão válida** (409 caso contrário) e é consumido por `POST /api/v1/auth/impersonate` chamado pelo **cliente** (`ImpersonationConsumer`), não pelo `middleware.ts`: o middleware roda na Edge, sem Prisma, e gravar cookie em um GET deixaria o prefetch abrir a sessão.
+    - O link só vale em navegador **sem sessão válida** (409 caso contrário) e é consumido por `POST /api/v1/auth/impersonate` chamado pelo **cliente** (`ImpersonationConsumer`), não pelo `proxy.ts` (antigo `middleware.ts`): o proxy não acessa o banco (camadas), e gravar cookie em um GET deixaria o prefetch abrir a sessão.
     - A sessão é o JWT normal com `sessionType: 'IMPERSONATION'` e `impersonatedBy`, **10 minutos, sem renovação**, nunca vira `ActiveSession` (não aparece em Dispositivos do alvo) e não dispara e-mail de novo login.
     - Cai se o alvo trocar a senha (`sessionsRevokedAt`), se o jti for revogado, se o alvo sumir ou se o admin emissor deixar de ser `ADMIN`.
     - Durante o impersonamento, rotas destrutivas e de conta respondem 403 (`assertNotImpersonation`): troca de senha, troca/verificação de e-mail, exclusão e decisão de quarentena, exportação, revogação de sessões e as próprias rotas admin.

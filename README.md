@@ -1,6 +1,6 @@
 # Boilerplate Webapp
 
-Aplicação Next.js 15 reutilizável, extraída e sanitizada a partir do projeto [Vitraux](../vitraux). Inclui autenticação, perfil, configurações, upload para DigitalOcean Spaces, e-mail transacional (Brevo), design system e arquitetura em camadas — **sem regras de negócio de galeria/mosaico**.
+Aplicação Next.js 16 reutilizável, extraída e sanitizada a partir do projeto [Vitraux](../vitraux). Inclui autenticação, perfil, configurações, upload para DigitalOcean Spaces, e-mail transacional (Brevo), design system e arquitetura em camadas — **sem regras de negócio de galeria/mosaico**.
 
 ## O que está incluído (agnóstico)
 
@@ -28,7 +28,7 @@ Aplicação Next.js 15 reutilizável, extraída e sanitizada a partir do projeto
 
 ## Stack
 
-- Next.js 15 (App Router) + TypeScript + Tailwind CSS
+- Next.js 16 (App Router) + TypeScript + Tailwind CSS
 - Prisma + MongoDB
 - Zod (validação de entrada)
 - Jest (testes)
@@ -49,7 +49,7 @@ Diagrama e regras de dependência: [`docs/architecture.md`](docs/architecture.md
 
 ## Desenvolvimento local
 
-**Node.js:** [`22.19.0`](.nvmrc) — use `nvm use` ou equivalente antes de `npm install`.
+**Node.js:** [`24.24.0`](.nvmrc) — use `nvm use` ou equivalente antes de `npm install`.
 
 ### 1. Variáveis de ambiente
 

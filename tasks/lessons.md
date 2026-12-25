@@ -156,6 +156,26 @@ Atualize este arquivo após correções que um agente poderia repetir. Processo:
 
 ---
 
+## `next dev` reescreve o `AGENTS.md` e o `tsconfig.json` (Next 16)
+
+**Sintoma:** depois de rodar `npm run dev`, o `AGENTS.md` aparece alterado com blocos `nextjs-agent-rules` e `nextjs-agent-upgrade`; o build reformatava o `tsconfig.json` inteiro.
+
+**Causa:** o Next 16 grava as próprias instruções no `AGENTS.md` e completa o `tsconfig.json` quando faltam opções que ele exige (`jsx: react-jsx`, `.next/dev/types`).
+
+**Prevenção:** `next.config.ts` desliga `agentRules` e `experimental.agentUpgrade`, e o `tsconfig.json` já traz as opções exigidas. Depois de atualizar o Next, rode `dev` e `build` e confira o `git status`.
+
+---
+
+## `next build` do Next 16 verifica os tipos dos testes
+
+**Sintoma:** `Failed to type check` com erros só em `tests/`, embora `npm run typecheck` passe.
+
+**Causa:** o build usa o `tsconfig.json` inteiro, e os testes nunca passaram pela verificação de tipos.
+
+**Prevenção:** o `tsconfig.json` da raiz exclui `tests/`, que tem o próprio `tests/tsconfig.json` (editor).
+
+---
+
 ## Heredoc do shell apaga a contrabarra em `'\\'` ao anexar JS a um arquivo
 
 **Sintoma:** `public/sw.js` quebrou com `SyntaxError: missing ) after argument list`; o lint apontou `Parsing error` numa linha com `link.includes('\')`.

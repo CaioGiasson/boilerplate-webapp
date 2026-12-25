@@ -4,7 +4,7 @@
 # scripts de operador e o CronJob (`npm run cron -- retention-purge`) rodam dentro da mesma imagem.
 # Guia: docs/operators/docker.md
 
-ARG NODE_VERSION=22.19.0
+ARG NODE_VERSION=24.24.0
 
 FROM node:${NODE_VERSION}-bookworm-slim AS base
 # openssl: exigido pelo engine do Prisma. Debian (glibc) em vez de Alpine por causa dos binários nativos (sharp, argon2).

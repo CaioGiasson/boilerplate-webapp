@@ -6,7 +6,7 @@ O que já foi avaliado e o boilerplate não tem. Serve para um projeto derivado 
 
 - **Conexão por sonda, não pelos eventos do navegador:** `GET /api/ping` com tempo limite de 1 s. Duas falhas seguidas valem offline, e um sucesso volta. `navigator.onLine === false` vale offline na hora.
 - **Leitura:** cópia das listas já carregadas em IndexedDB, um banco por conta, apagado no logout.
-- **Escrita:** fila com um identificador criado ao enfileirar e nunca trocado, para o servidor recusar repetição. Rede, 5xx, 401, 408 e 429 mantêm o item na fila; outro 4xx marca falha e segue. Só uma aba envia por vez (`navigator.locks`).
+- **Escrita:** fila com um identificador criado ao enfileirar e nunca trocado, para o servidor recusar repetição. Rede, 5xx, 401, 408 e 429 mantêm o item na fila; outro 4xx marca falha e segue. Só uma aba envia por vez (`navigator.locks`). Ao sair da conta com itens na fila, avise antes de apagar. No servidor, `src/utils/idempotency.ts` já recusa repetição, mas guarda em memória: com várias instâncias, use o banco.
 - **HTML de página autenticada nunca vai para o cache** ([ADR-014](../adr/014-pwa-service-worker.md)).
 
 ## Tempo real

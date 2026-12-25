@@ -5,7 +5,7 @@
 
 ## Contexto
 
-Suporte e operação precisam listar contas e reproduzir o que um usuário vê. O boilerplate não tem planos/níveis, então o papel precisa de um campo próprio.
+Suporte e operação precisam listar contas e reproduzir o que um usuário vê. Na data desta decisão não havia planos/níveis, então o papel precisa de um campo próprio.
 
 ## Decisão
 

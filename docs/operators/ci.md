@@ -20,7 +20,7 @@ O mesmo workflow ensaia o deploy na VM (`npm run smoke:vm`, [`vm.md`](vm.md)). D
 
 ## Estado atual
 
-O lockfile do boilerplate **já lista** os binários necessários (verificado). Por isso não há instalação à mão deles no CI. Só faz sentido se a checagem acima passar e o `npm ci` ainda assim não instalar o binário.
+O lockfile do boilerplate **já lista** os binários necessários (verificado). Por isso não há instalação à mão deles no CI. Instalar à mão só faz sentido se a checagem acima passar e o `npm ci` ainda assim não instalar o binário.
 
 ## Se o CI falhar por binário ausente
 

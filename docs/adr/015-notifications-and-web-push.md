@@ -28,7 +28,7 @@ O app precisa avisar o usuário de eventos fora da tela atual: um sino dentro do
 
 ### Negativas / trade-offs
 
-- O contador do sino é por **polling** (60 s e ao voltar para a aba). Tempo real (SSE/WebSocket) está no backlog.
+- O contador do sino é por **polling** (60 s e ao voltar para a aba). Tempo real ficou de fora ([avaliação](../issues/fora-do-boilerplate.md#tempo-real)).
 - Push depende de serviços do navegador (Google, Mozilla, Apple): entram como suboperadores (`subprocessors-ropa.md`, `transfers.md`). iOS só recebe push com o app instalado na tela inicial.
 - Sem broadcast para todos os usuários: seria um script de operador à parte.
 

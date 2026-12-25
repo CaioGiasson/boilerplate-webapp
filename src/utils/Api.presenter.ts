@@ -1,4 +1,4 @@
-import type { AppError } from '@/errors/AppError'
+import type { AppError, AppErrorData } from '@/errors/AppError'
 
 export type ApiSuccessResponse<T> = {
 	success: true
@@ -10,6 +10,8 @@ export type ApiErrorResponse = {
 	success: false
 	message: string
 	code: string
+	/** Dados do erro para a tela, quando o erro os traz. */
+	data?: AppErrorData
 	/** Id para achar a requisição nos logs; o mesmo vai no header `x-request-id`. */
 	requestId?: string
 }
@@ -28,6 +30,7 @@ export default class ApiPresenter {
 			success: false,
 			message: error.message,
 			code: error.code,
+			...(error.data ? { data: error.data } : {}),
 			...(requestId ? { requestId } : {}),
 		}
 	}

@@ -1,6 +1,6 @@
 /** @jest-environment node */
 import { NextRequest } from 'next/server'
-import { ServiceUnavailableError } from '@/errors'
+import { ConflictError, ServiceUnavailableError } from '@/errors'
 import { readEventStream, type StreamedEvent } from '@/lib/readEventStream'
 import { eventStreamResponse, HEARTBEAT_INTERVAL_MS, type EventStreamConnection } from '@/utils/eventStreamResponse'
 
@@ -52,6 +52,10 @@ describe('eventStreamResponse', () => {
 		expect((await fail(new ServiceUnavailableError('fora')))[1]).toEqual({
 			event: 'error',
 			data: { success: false, message: 'fora', code: 'SERVICE_UNAVAILABLE', statusCode: 503 },
+		})
+		expect((await fail(new ConflictError('x', 'OWN_CODE', { limit: 3 })))[1]).toEqual({
+			event: 'error',
+			data: { success: false, message: 'x', code: 'OWN_CODE', data: { limit: 3 }, statusCode: 409 },
 		})
 		expect((await fail(new Error('segredo')))[1]).toEqual({
 			event: 'error',

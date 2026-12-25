@@ -131,8 +131,16 @@ paths:
                     $ref: '#/components/responses/ValidationError'
                 '403':
                     description: CSRF / origin
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/ApiError'
                 '409':
                     description: Nickname ou e-mail em uso
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/ApiError'
                 '429':
                     $ref: '#/components/responses/RateLimited'
                 '503':
@@ -368,6 +376,10 @@ paths:
                     $ref: '#/components/responses/InvalidOrigin'
                 '404':
                     description: Notificação não encontrada
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/ApiError'
 
     /api/v1/ai/summaries:
         post:
@@ -481,8 +493,16 @@ paths:
                     $ref: '#/components/responses/Unauthorized'
                 '403':
                     description: Sessão de impersonamento
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/ApiError'
                 '409':
                     description: Limite de aparelhos
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/ApiError'
                 '429':
                     $ref: '#/components/responses/RateLimited'
                 '503':
@@ -513,6 +533,10 @@ paths:
                     $ref: '#/components/responses/Unauthorized'
                 '403':
                     description: Sessão de impersonamento
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/ApiError'
 
     /api/v1/push/test:
         post:
@@ -529,6 +553,10 @@ paths:
                     $ref: '#/components/responses/Unauthorized'
                 '403':
                     description: Sessão de impersonamento
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/ApiError'
                 '429':
                     $ref: '#/components/responses/RateLimited'
                 '503':
@@ -620,6 +648,10 @@ paths:
                     $ref: '#/components/responses/InvalidOrigin'
                 '409':
                     description: O navegador já tem uma sessão ativa
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/ApiError'
                 '429':
                     $ref: '#/components/responses/RateLimited'
 
@@ -682,8 +714,16 @@ paths:
                     $ref: '#/components/responses/Unauthorized'
                 '403':
                     description: Sessão de impersonamento
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/ApiError'
                 '409':
                     description: 2FA já ativo
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/ApiError'
                 '503':
                     description: 2FA indisponível (servidor sem TWO_FACTOR_ENCRYPTION_KEY)
 
@@ -727,6 +767,10 @@ paths:
                     $ref: '#/components/responses/Unauthorized'
                 '403':
                     description: Sessão de impersonamento
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/ApiError'
                 '429':
                     $ref: '#/components/responses/RateLimited'
 
@@ -759,6 +803,10 @@ paths:
                     $ref: '#/components/responses/Unauthorized'
                 '403':
                     description: Sessão de impersonamento
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/ApiError'
                 '429':
                     $ref: '#/components/responses/RateLimited'
 
@@ -802,6 +850,10 @@ paths:
                     $ref: '#/components/responses/Unauthorized'
                 '403':
                     description: Sessão de impersonamento
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/ApiError'
                 '429':
                     $ref: '#/components/responses/RateLimited'
 
@@ -901,6 +953,10 @@ paths:
                     $ref: '#/components/responses/Unauthorized'
                 '403':
                     description: Sem papel ADMIN ou sessão de impersonamento
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/ApiError'
 
     /api/v1/admin/users:
         get:
@@ -968,6 +1024,10 @@ paths:
                     $ref: '#/components/responses/Unauthorized'
                 '403':
                     description: Sem papel ADMIN ou sessão de impersonamento
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/ApiError'
 
     /api/v1/admin/users/{id}/impersonation-token:
         post:
@@ -1004,8 +1064,16 @@ paths:
                     $ref: '#/components/responses/Unauthorized'
                 '403':
                     description: Sem papel ADMIN, sessão de impersonamento ou alvo é admin
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/ApiError'
                 '404':
                     description: Usuário não encontrado
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/ApiError'
 
     /api/v1/auth/password/forgot:
         post:
@@ -1061,6 +1129,10 @@ paths:
                     $ref: '#/components/responses/InvalidOrigin'
                 '404':
                     description: Token/código inválido
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/ApiError'
                 '429':
                     $ref: '#/components/responses/RateLimited'
 
@@ -1116,6 +1188,10 @@ paths:
                     $ref: '#/components/responses/InvalidOrigin'
                 '404':
                     description: Token inválido
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/ApiError'
                 '429':
                     $ref: '#/components/responses/RateLimited'
 
@@ -1281,6 +1357,10 @@ paths:
                     $ref: '#/components/responses/Unauthorized'
                 '403':
                     description: Não é o próprio usuário
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/ApiError'
         patch:
             tags: [users]
             summary: Atualizar perfil (somente self)
@@ -1311,6 +1391,10 @@ paths:
                     $ref: '#/components/responses/InvalidOrigin'
                 '409':
                     description: Nickname em uso
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/ApiError'
 
     /api/v1/users/{id}/password:
         parameters:
@@ -1381,6 +1465,10 @@ paths:
                     headers:
                         Retry-After:
                             schema: { type: integer }
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/ApiError'
 
     /api/v1/users/{id}/settings:
         parameters:
@@ -1690,6 +1778,10 @@ paths:
                     $ref: '#/components/responses/InvalidOrigin'
                 '404':
                     description: Sessão não encontrada
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/ApiError'
 
     /api/v1/nickname/{nickname}:
         parameters:
@@ -1718,6 +1810,10 @@ paths:
                                                   exists: { type: boolean, example: true }
                 '404':
                     description: Nickname disponível
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/ApiError'
                 '429':
                     $ref: '#/components/responses/RateLimited'
 
@@ -1871,6 +1967,10 @@ paths:
                                                   mosaic: { $ref: '#/components/schemas/MosaicImage' }
                 '404':
                     description: Não encontrado ou sem acesso
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/ApiError'
         patch:
             tags: [images]
             summary: Atualizar metadados (owner)
@@ -1957,6 +2057,10 @@ paths:
                     description: Exemplo
                 '404':
                     description: Desabilitado ou não encontrado
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/ApiError'
 
 components:
     securitySchemes:
@@ -1995,6 +2099,10 @@ components:
     responses:
         InvalidOrigin:
             description: Pedido de outro site (`Origin` diferente de `APP_BASE_URL`)
+            content:
+                application/json:
+                    schema:
+                        $ref: '#/components/schemas/ApiError'
         ValidationError:
             description: Validação
             content:
@@ -2038,9 +2146,16 @@ components:
                 code:
                     type: string
                     description: |
+                        Distingue erros do mesmo status: decida por ele, não pela mensagem.
+
                         `CONCURRENT_WRITE` (409) pode vir de qualquer rota que grava: outra requisição alterou os mesmos dados ao
                         mesmo tempo. Repita a requisição; no login com Google, recomece pelo botão de entrar.
                     example: VALIDATION_ERROR
+                data:
+                    type: object
+                    additionalProperties: true
+                    description: |
+                        Dados do erro para a tela, só quando a rota os envia. O formato depende do `code`.
                 requestId:
                     type: string
                     description: |

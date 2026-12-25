@@ -67,7 +67,7 @@ Inventário completo por arquivo em [`requests/README.md`](requests/README.md); 
 | Auth (2FA)   | `auth/2fa/verify`, `users/me/2fa`, `users/me/2fa/{setup,enable,disable,recovery-codes}`                                                                                                                       |
 | Sistema      | `ping` (sonda pública do navegador, fora de `/v1`), `version`, `examples` (404 em produção), `health`, `health/database`, `docs`, `docs/openapi`                                                              |
 
-Envelope: `ApiPresenter` (`success` + `message` + `data` / `success: false` + `code` + `requestId`). Erros por `AppError` (`src/errors`), tratados em `handleRoute`.
+Envelope: `ApiPresenter` (`success` + `message` + `data` / `success: false` + `code` + `requestId`, e `data` quando o erro traz). Erros por `AppError` (`src/errors`), tratados em `handleRoute`.
 
 `robots.txt` e `sitemap.xml` saem de `src/app/robots.ts` e `src/app/sitemap.ts` (origem de `APP_BASE_URL`; páginas públicas em `src/constants/publicPages.ts`, com `alternates` por idioma). São `force-dynamic` (leem `APP_BASE_URL` por requisição, não do build). `openGraph` básico (título e nome do site) fica no layout de `[locale]`; sem `metadataBase`, que gravaria a origem do build nos ícones das páginas estáticas.
 

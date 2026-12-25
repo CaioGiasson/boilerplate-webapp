@@ -10,7 +10,7 @@
 - **Códigos HTTP** — 200, 201, 204, 400, 401, 403, 404, 409, 422, 429, 500 via erros tipados (`src/errors/`).
 - **Resposta padrão** — `ApiPresenter`:
     - Sucesso: `{ success: true, message, data }`
-    - Erro: `{ success: false, message, code }`
+    - Erro: `{ success: false, message, code }`, mais `data` quando o erro traz ([como usar](ERRORS_AND_VALIDATION.md#código-próprio-e-data))
 - **Paginação** — cursor na query (`?cursor=…`); resposta inclui `nextCursor` (null quando acabou). Não usar offset `page/limit` no mosaico.
 - **Identificação do usuário** — sessão JWT no cookie; rotas `/users/me` não recebem `userId` na URL.
 - **Contrato obrigatório** — endpoint criado/alterado atualiza na mesma PR: `docs/openapi.yaml`, `requests/**/*.http` e `requests/README.md`. Ver [`.cursor/rules/api-contracts.mdc`](../../.cursor/rules/api-contracts.mdc).

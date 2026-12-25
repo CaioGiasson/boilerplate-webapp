@@ -12,6 +12,8 @@ export type GoogleCallbackDecision =
 	| { action: 'pending_link' }
 	| { action: 'pending_register' }
 	| { action: 'deletion_decision' }
+	/** Conta em exclusão que o Google sozinho não abre: a decisão fica para o login com senha (e 2FA). */
+	| { action: 'password_login' }
 
 export function hasPendingEmailChange(user: UserEntity): boolean {
 	if (user.pendingEmail) {
@@ -19,6 +21,18 @@ export function hasPendingEmailChange(user: UserEntity): boolean {
 	}
 	const purpose = user.emailTokenPurpose
 	return purpose === 'change_old' || purpose === 'change_new'
+}
+
+/**
+ * Vínculo sem pedir a senha (ADR-010). Exige que os dois lados tenham confirmado o mesmo e-mail: numa conta não
+ * confirmada, a senha pode ser de quem cadastrou o e-mail alheio. Troca de e-mail em andamento e 2FA também pedem
+ * a senha; o login com Google não passa pelo 2FA, e ligá-lo sozinho seria um desvio. Conta sem senha não tem o que
+ * confirmar, então basta o Google.
+ */
+function canLinkWithoutPassword(user: UserEntity, googleEmailVerified: boolean): boolean {
+	if (!googleEmailVerified) return false
+	if (!user.passwordHash) return true
+	return Boolean(user.emailVerifiedAt) && !hasPendingEmailChange(user) && !user.twoFactorEnabledAt
 }
 
 /**
@@ -45,7 +59,10 @@ export function decideGoogleOAuthCallback(input: {
 	}
 
 	if (user.deletedAt) {
-		return { decision: { action: 'deletion_decision' }, flags }
+		const opensWithGoogle =
+			input.matchedBy !== 'pendingEmail' &&
+			(Boolean(user.googleLinkedAt) || canLinkWithoutPassword(user, input.google.emailVerified))
+		return { decision: { action: opensWithGoogle ? 'deletion_decision' : 'password_login' }, flags }
 	}
 
 	if (hasPendingEmailChange(user)) {
@@ -74,18 +91,12 @@ export function decideGoogleOAuthCallback(input: {
 		}
 	}
 
-	if (user.passwordHash) {
+	if (!canLinkWithoutPassword(user, input.google.emailVerified)) {
 		return { decision: { action: 'pending_link' }, flags }
 	}
 
-	// Existing account without password — link Google and sign in.
 	return {
-		decision: {
-			action: 'session',
-			linkGoogle: true,
-			markVerified: input.google.emailVerified && !user.emailVerifiedAt,
-			clearVerified: flags.googleEmailUnverified,
-		},
+		decision: { action: 'session', linkGoogle: true, markVerified: !user.emailVerifiedAt, clearVerified: false },
 		flags,
 	}
 }

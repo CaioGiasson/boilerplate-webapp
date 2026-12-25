@@ -25,6 +25,7 @@ export default async function listSessionsRoute(
 				sessions: result.sessions.map((item) => ({
 					id: item.id,
 					device: item.device,
+					deviceName: item.deviceName,
 					createdAt: item.createdAt.toISOString(),
 					exp: item.exp.toISOString(),
 					current: item.current,

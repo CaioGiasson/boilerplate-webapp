@@ -4,6 +4,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import ChangeUserPassword from '@/useCases/changeUserPassword.usecase'
 import ApiPresenter from '@/utils/Api.presenter'
 import { ValidationError } from '@/errors'
+import { describeDevice } from '@/utils/deviceName'
 import { handleRoute } from '@/utils/routeHandler'
 import { assertSameOrigin } from '@/utils/csrfOrigin'
 import { assertNotImpersonation, requireAuth } from '@/middleware/auth.middleware'
@@ -41,6 +42,7 @@ export default async function changePasswordRoute(
 		const result = await dependencies.changeUserPasswordUseCase.run({
 			userId,
 			...parsed.data,
+			deviceName: describeDevice(request.headers.get('user-agent')),
 		})
 
 		const response = NextResponse.json(ApiPresenter.success('Password updated', { ok: true }), {

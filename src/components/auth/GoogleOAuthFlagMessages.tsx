@@ -10,12 +10,19 @@ function GoogleOAuthFlagMessagesInner() {
 	const emailChangeCancelled = searchParams.get('emailChangeCancelled') === '1'
 	const googleEmailUnverified = searchParams.get('googleEmailUnverified') === '1'
 
-	if (!emailChangeCancelled && !googleEmailUnverified) {
+	const passwordRequired = searchParams.get('googlePasswordRequired') === '1'
+
+	if (!emailChangeCancelled && !googleEmailUnverified && !passwordRequired) {
 		return null
 	}
 
 	return (
 		<div className="space-y-2" data-testid="google-oauth-flags">
+			{passwordRequired ? (
+				<p className="text-sm text-amber-700 dark:text-amber-400" role="status">
+					{t('googlePasswordRequiredMessage')}
+				</p>
+			) : null}
 			{emailChangeCancelled ? (
 				<p className="text-sm text-amber-700 dark:text-amber-400" role="status">
 					{t('emailChangeCancelledMessage')}

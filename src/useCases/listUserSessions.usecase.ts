@@ -11,6 +11,8 @@ type Input = {
 export type ListedUserSession = {
 	id: string
 	device: string
+	/** `null` nas sessões abertas antes de o nome ser guardado e em navegador desconhecido. */
+	deviceName: string | null
 	createdAt: Date
 	exp: Date
 	current: boolean
@@ -43,6 +45,7 @@ export default class ListUserSessions extends UseCaseMasterPort<Input, Output> {
 			sessions: rows.map((row) => ({
 				id: row.id,
 				device: row.device,
+				deviceName: row.deviceName,
 				createdAt: row.createdAt,
 				exp: row.exp,
 				current: row.jtiHash === currentHash,

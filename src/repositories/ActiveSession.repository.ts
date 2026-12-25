@@ -7,6 +7,7 @@ export type ActiveSessionRecord = {
 	userId: string
 	jtiHash: string
 	device: string
+	deviceName: string | null
 	createdAt: Date
 	exp: Date
 }
@@ -18,13 +19,20 @@ export default class ActiveSessionRepository {
 		this.prisma = prisma
 	}
 
-	async create(input: { userId: string; jti: string; device: string; exp: number }): Promise<ActiveSessionRecord> {
+	async create(input: {
+		userId: string
+		jti: string
+		device: string
+		deviceName: string | null | undefined
+		exp: number
+	}): Promise<ActiveSessionRecord> {
 		try {
 			return await this.prisma.activeSession.create({
 				data: {
 					userId: input.userId,
 					jtiHash: hashSessionJti(input.jti),
 					device: input.device,
+					deviceName: input.deviceName ?? null,
 					exp: new Date(input.exp * 1000),
 				},
 			})

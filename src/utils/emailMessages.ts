@@ -54,7 +54,15 @@ export function buildAccountVerifiedMail(input: MailInput): RenderedEmail {
 
 /** Sem IP, navegador nem outro dado pessoal. */
 export function buildNewLoginMail(input: MailInput): RenderedEmail {
-	const texts = EMAIL_TEXTS[input.locale].newLogin
+	return buildAccessNotice(input, EMAIL_TEXTS[input.locale].newLogin)
+}
+
+/** Aviso de que o Google passou a abrir a conta, no lugar do de novo acesso. */
+export function buildGoogleLinkedMail(input: MailInput): RenderedEmail {
+	return buildAccessNotice(input, EMAIL_TEXTS[input.locale].googleLinked)
+}
+
+function buildAccessNotice(input: MailInput, texts: (typeof EMAIL_TEXTS)[AppLocale]['newLogin']): RenderedEmail {
 	return renderEmail({
 		...input,
 		subject: texts.subject,

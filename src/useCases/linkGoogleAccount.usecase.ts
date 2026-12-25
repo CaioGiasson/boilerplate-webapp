@@ -9,7 +9,8 @@ import { UnauthorizedError, ValidationError } from '@/errors'
 import { getJwtTtlSeconds } from '@/config/env'
 import { getEmailService } from '@/services/Email/Email.service'
 import type { EmailPort } from '@/services/Email/email.port'
-import { buildNewLoginMail } from '@/utils/emailMessages'
+import { linkGoogle } from '@/useCases/shared/linkGoogle'
+import { buildGoogleLinkedMail, buildNewLoginMail } from '@/utils/emailMessages'
 import { verifyGoogleOAuthPendingToken } from '@/utils/googleOAuthCookies'
 import { verifyPassword } from '@/utils/password'
 import { PASSWORD_MAX_LENGTH } from '@/utils/passwordPolicy'
@@ -21,6 +22,8 @@ type Input = {
 	password: string
 	pendingCookie?: string | null
 	deviceCookie?: string | null
+	/** Navegador e sistema, para a lista de sessões (`describeDevice`). */
+	deviceName?: string | null
 	/** Idioma do pedido, usado no e-mail quando a pessoa não escolheu um nas configurações. */
 	locale?: AppLocale
 }
@@ -81,8 +84,9 @@ export default class LinkGoogleAccount extends UseCaseMasterPort<Input, Output> 
 			working = await userRepository.clearEmailChangeChallenge(working.id)
 		}
 
-		if (!working.googleLinkedAt) {
-			working = await userRepository.linkGoogle(working.id)
+		const newlyLinked = !working.googleLinkedAt
+		if (newlyLinked) {
+			working = await linkGoogle(working, 'password', injectables)
 		}
 
 		if (pending.emailVerified && !working.emailVerifiedAt) {
@@ -102,13 +106,15 @@ export default class LinkGoogleAccount extends UseCaseMasterPort<Input, Output> 
 			userId: working.id,
 			jti,
 			device,
+			deviceName: input.deviceName,
 			exp,
 		})
 
-		if (working.emailVerifiedAt) {
+		// O vínculo pode ter tirado a confirmação do e-mail; quem já o tinha confirmado recebe o aviso mesmo assim.
+		if (working.emailVerifiedAt || (newlyLinked && user.emailVerifiedAt)) {
 			injectables.afterCommit(async () => {
 				try {
-					const mail = buildNewLoginMail({
+					const mail = (newlyLinked ? buildGoogleLinkedMail : buildNewLoginMail)({
 						appBaseUrl: getAppBaseUrl(),
 						locale: SettingsManager.locale(working, input.locale),
 					})
@@ -117,7 +123,7 @@ export default class LinkGoogleAccount extends UseCaseMasterPort<Input, Output> 
 						...mail,
 					})
 				} catch (error: unknown) {
-					LogManager.error('Failed to send new-login email after Google link', error)
+					LogManager.error('Failed to send login email after Google link', error)
 				}
 			})
 		}

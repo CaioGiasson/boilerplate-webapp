@@ -20,6 +20,8 @@ type Input = SecondFactorInput & {
 	challengeToken: string
 	/** UUID do cookie HttpOnly `app-device` (server-side). */
 	deviceCookie?: string | null
+	/** Navegador e sistema, para a lista de sessões (`describeDevice`). */
+	deviceName?: string | null
 	/** Idioma do pedido, usado no e-mail quando a pessoa não escolheu um nas configurações. */
 	locale?: AppLocale
 }
@@ -72,6 +74,7 @@ export default class VerifyTwoFactorLogin extends UseCaseMasterPort<Input, Compl
 		return completeLogin({
 			user,
 			deviceCookie: input.deviceCookie,
+			deviceName: input.deviceName,
 			locale: input.locale,
 			injectables,
 			emailService: this.emailService,

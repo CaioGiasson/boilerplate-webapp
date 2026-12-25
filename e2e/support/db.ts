@@ -16,6 +16,11 @@ export async function markEmailVerified(email: string): Promise<void> {
 	await prismaClient().user.updateMany({ where: { email }, data: { emailVerifiedAt: new Date() } })
 }
 
+/** Conta no prazo de exclusão, sem passar pela tela. */
+export async function markDeleted(email: string): Promise<void> {
+	await prismaClient().user.updateMany({ where: { email }, data: { deletedAt: new Date() } })
+}
+
 export async function setRole(email: string, role: 'USER' | 'ADMIN'): Promise<void> {
 	await prismaClient().user.updateMany({ where: { email }, data: { role } })
 }

@@ -106,6 +106,7 @@ const es: AppMessages = {
 			'Ya existe una cuenta App con este correo y contraseña. Introduce tu contraseña actual para vincular Google.',
 		googleLinkSubmit: 'Vincular e iniciar sesión',
 		googleLinkSuccess: 'Google vinculado correctamente',
+		googlePasswordRequiredMessage: 'Para entrar en esta cuenta, usa su contraseña.',
 		emailChangeCancelledMessage:
 			'Continuar con Google cancela cualquier cambio de correo pendiente en esta cuenta.',
 		googleEmailUnverifiedMessage:
@@ -404,6 +405,7 @@ const es: AppMessages = {
 			user_account_deletion_requested: 'Eliminación de cuenta solicitada',
 			user_account_deletion_cancelled: 'Eliminación de cuenta cancelada',
 			user_account_deletion_kept: 'Eliminación de cuenta mantenida',
+			user_google_linked: 'Google vinculado',
 			user_two_factor_enabled: '2FA activado',
 			user_two_factor_disabled: '2FA desactivado',
 			user_two_factor_recovery_regenerated: 'Códigos de recuperación generados',

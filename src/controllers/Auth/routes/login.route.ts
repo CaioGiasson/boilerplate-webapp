@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import LoginUser from '@/useCases/loginUser.usecase'
 import ApiPresenter from '@/utils/Api.presenter'
 import { ValidationError } from '@/errors'
+import { describeDevice } from '@/utils/deviceName'
 import { handleRoute, parseJsonBodyUnknown } from '@/utils/routeHandler'
 import { assertAuthRateLimit, rateLimitKeyPartFromBody } from '@/middleware/rateLimit.middleware'
 import { assertSameOrigin } from '@/utils/csrfOrigin'
@@ -39,6 +40,7 @@ export default async function loginRoute(request: NextRequest, dependencies: Dep
 		const result = await dependencies.loginUserUseCase.run({
 			...parsed.data,
 			deviceCookie: readDeviceCookieValue(request.cookies),
+			deviceName: describeDevice(request.headers.get('user-agent')),
 			locale: resolveRequestLocale(request),
 		})
 

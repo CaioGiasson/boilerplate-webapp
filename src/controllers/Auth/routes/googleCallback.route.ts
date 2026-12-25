@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import HandleGoogleOAuthCallback from '@/useCases/handleGoogleOAuthCallback.usecase'
+import { describeDevice } from '@/utils/deviceName'
 import { handleRoute } from '@/utils/routeHandler'
 import { assertAuthRateLimit } from '@/middleware/rateLimit.middleware'
 import {
@@ -29,6 +30,7 @@ export default async function googleCallbackRoute(
 			state,
 			stateCookie: readGoogleOAuthStateCookie(request.cookies),
 			deviceCookie: readDeviceCookieValue(request.cookies),
+			deviceName: describeDevice(request.headers.get('user-agent')),
 			locale: resolveRequestLocale(request),
 		})
 
@@ -41,6 +43,8 @@ export default async function googleCallbackRoute(
 			applyDeviceCookie(response.cookies, result.device, request)
 			return response
 		}
+
+		if (result.kind === 'password_login') return response
 
 		applyGoogleOAuthPendingCookie(response.cookies, result.pendingToken, request)
 		return response

@@ -25,6 +25,7 @@ describe('ListUserSessions', () => {
 				userId: 'user-1',
 				jtiHash: hashSessionJti(currentJti),
 				device: 'device-a',
+				deviceName: 'Chrome · Windows',
 				createdAt: new Date('2026-01-01T00:00:00.000Z'),
 				exp: new Date('2026-01-08T00:00:00.000Z'),
 			},
@@ -33,6 +34,7 @@ describe('ListUserSessions', () => {
 				userId: 'user-1',
 				jtiHash: hashSessionJti('other-jti'),
 				device: 'device-b',
+				deviceName: null,
 				createdAt: new Date('2026-01-02T00:00:00.000Z'),
 				exp: new Date('2026-01-09T00:00:00.000Z'),
 			},
@@ -49,8 +51,8 @@ describe('ListUserSessions', () => {
 
 		expect(listByUserId).toHaveBeenCalledWith('user-1')
 		expect(result.sessions).toEqual([
-			expect.objectContaining({ id: 's1', device: 'device-a', current: true }),
-			expect.objectContaining({ id: 's2', device: 'device-b', current: false }),
+			expect.objectContaining({ id: 's1', device: 'device-a', deviceName: 'Chrome · Windows', current: true }),
+			expect.objectContaining({ id: 's2', device: 'device-b', deviceName: null, current: false }),
 		])
 	})
 })

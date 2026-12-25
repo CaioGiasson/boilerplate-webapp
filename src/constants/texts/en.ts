@@ -104,6 +104,7 @@ const en: AppMessages = {
 			'A App account already exists with this email and a password. Enter your current password to link Google.',
 		googleLinkSubmit: 'Link and sign in',
 		googleLinkSuccess: 'Google linked successfully',
+		googlePasswordRequiredMessage: 'To sign in to this account, use its password.',
 		emailChangeCancelledMessage: 'Continuing with Google cancels any pending email change on this account.',
 		googleEmailUnverifiedMessage:
 			'Your Google account email is not verified. You will need to verify your email again on App.',
@@ -399,6 +400,7 @@ const en: AppMessages = {
 			user_account_deletion_requested: 'Account deletion requested',
 			user_account_deletion_cancelled: 'Account deletion cancelled',
 			user_account_deletion_kept: 'Account deletion kept',
+			user_google_linked: 'Google linked',
 			user_two_factor_enabled: '2FA enabled',
 			user_two_factor_disabled: '2FA disabled',
 			user_two_factor_recovery_regenerated: 'Recovery codes regenerated',

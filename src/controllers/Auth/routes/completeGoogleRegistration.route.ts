@@ -5,6 +5,7 @@ import { locales } from '@/constants/texts'
 import { resolveRequestLocale } from '@/utils/requestLocale'
 import ApiPresenter from '@/utils/Api.presenter'
 import { ValidationError } from '@/errors'
+import { describeDevice } from '@/utils/deviceName'
 import { handleRoute, parseJsonBodyUnknown } from '@/utils/routeHandler'
 import { assertAuthRateLimit } from '@/middleware/rateLimit.middleware'
 import { assertSameOrigin } from '@/utils/csrfOrigin'
@@ -41,6 +42,7 @@ export default async function completeGoogleRegistrationRoute(
 			locale: resolveRequestLocale(request, parsed.data.locale),
 			pendingCookie: readGoogleOAuthPendingCookie(request.cookies),
 			deviceCookie: readDeviceCookieValue(request.cookies),
+			deviceName: describeDevice(request.headers.get('user-agent')),
 		})
 
 		const response = NextResponse.json(

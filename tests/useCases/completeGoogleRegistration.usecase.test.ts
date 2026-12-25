@@ -155,6 +155,15 @@ describe('CompleteGoogleRegistration', () => {
 		expect(Db.runInTransaction).toHaveBeenCalledTimes(2)
 	})
 
+	it('não vincula o Google a uma conta que já existe: responde conflito', async () => {
+		const repository = mockRepository({
+			findByEmail: jest.fn().mockResolvedValue({ ...created, googleLinkedAt: null }),
+		})
+
+		await expect(new CompleteGoogleRegistration().run(input)).rejects.toBeInstanceOf(ConflictError)
+		expect(repository.linkGoogle).not.toHaveBeenCalled()
+	})
+
 	it('responde conflito quando a violação se repete', async () => {
 		mockRepository({ create: jest.fn().mockRejectedValue(uniqueError()) })
 		await expect(new CompleteGoogleRegistration().run(input)).rejects.toBeInstanceOf(ConflictError)

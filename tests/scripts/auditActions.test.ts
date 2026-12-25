@@ -70,6 +70,7 @@ describe('ações de auditoria usadas no código', () => {
 				'regenerateRecoveryCodes',
 				'verifyTwoFactorLogin',
 			].map((name) => read(`src/useCases/${name}.usecase.ts`)),
+			read('src/useCases/shared/linkGoogle.ts'),
 		].join('\n')
 
 		const orphans = AUDIT_ACTIONS.filter((action) => !sources.includes(`'${action}'`))

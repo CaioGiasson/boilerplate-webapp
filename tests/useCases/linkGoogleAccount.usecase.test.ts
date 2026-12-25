@@ -98,7 +98,8 @@ function pendingLink(overrides: Partial<Awaited<ReturnType<typeof verifyGoogleOA
 }
 
 describe('LinkGoogleAccount', () => {
-	mockPrismaRuntime({})
+	const auditCreate = jest.fn().mockResolvedValue({})
+	mockPrismaRuntime({ auditEvent: { create: auditCreate } })
 
 	beforeEach(() => {
 		jest.clearAllMocks()
@@ -153,10 +154,15 @@ describe('LinkGoogleAccount', () => {
 		expect(result.returnUrl).toBe('/')
 		expect(result.token).toBe('session-token')
 		expect(email.send).toHaveBeenCalledTimes(1)
-		expect(email.send).toHaveBeenCalledWith(expect.objectContaining({ subject: EMAIL_TEXTS.es.newLogin.subject }))
+		expect(email.send).toHaveBeenCalledWith(
+			expect.objectContaining({ subject: EMAIL_TEXTS.es.googleLinked.subject })
+		)
+		expect(auditCreate).toHaveBeenCalledWith({
+			data: expect.objectContaining({ action: 'user.google_linked', metadata: { method: 'password' } }),
+		})
 	})
 
-	it('após senha, limpa verified quando Google não verificou o e-mail', async () => {
+	it('após senha, limpa verified quando Google não verificou o e-mail, e ainda avisa do vínculo', async () => {
 		const user = buildUser({
 			passwordHash: 'hash',
 			googleLinkedAt: null,
@@ -185,7 +191,10 @@ describe('LinkGoogleAccount', () => {
 		})
 
 		expect(clearEmailVerified).toHaveBeenCalledWith('user-1')
-		expect(email.send).not.toHaveBeenCalled()
+		expect(email.send).toHaveBeenCalledTimes(1)
+		expect(email.send).toHaveBeenCalledWith(
+			expect.objectContaining({ subject: EMAIL_TEXTS.en.googleLinked.subject })
+		)
 	})
 
 	it('rejeita senha inválida sem mutar a conta', async () => {

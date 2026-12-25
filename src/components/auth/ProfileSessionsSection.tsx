@@ -46,7 +46,8 @@ export function ProfileSessionsSection({
 								<div className="space-y-1 text-sm">
 									<div className="flex flex-wrap items-center gap-2">
 										<span className="font-medium">
-											{t('sessionDevice')}: {session.device.slice(0, 8)}…
+											{session.deviceName ??
+												`${t('sessionDevice')}: ${session.device.slice(0, 8)}…`}
 										</span>
 										{session.current ? (
 											<span className="rounded bg-muted px-2 py-0.5 text-xs text-muted-foreground">

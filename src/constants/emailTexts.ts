@@ -16,6 +16,7 @@ export type EmailTexts = {
 	passwordReset: ChallengeTexts
 	accountVerified: { subject: string; title: string; body: string; note: string }
 	newLogin: { subject: string; title: string; body: string; action: string; note: string }
+	googleLinked: { subject: string; title: string; body: string; action: string; note: string }
 	deletionRequested: {
 		subject: string
 		title: string
@@ -83,6 +84,13 @@ export const EMAIL_TEXTS: Record<AppLocale, EmailTexts> = {
 			body: 'Alguém acabou de entrar na sua conta. Se foi você, não precisa fazer nada.',
 			action: 'Ver meu perfil',
 			note: 'Se não foi você, troque sua senha o quanto antes e encerre as sessões que não reconhecer.',
+		},
+		googleLinked: {
+			subject: `O Google foi vinculado à sua conta no ${app}`,
+			title: 'Google vinculado à sua conta',
+			body: 'A partir de agora, dá para entrar na sua conta com o Google, usando este e-mail. Se foi você, não precisa fazer nada.',
+			action: 'Ver meu perfil',
+			note: 'Se não foi você, proteja sua conta do Google, troque a senha daqui e encerre as sessões que não reconhecer.',
 		},
 		deletionRequested: {
 			subject: `Pedido de exclusão da sua conta no ${app}: 30 dias para desistir`,
@@ -152,6 +160,13 @@ export const EMAIL_TEXTS: Record<AppLocale, EmailTexts> = {
 			action: 'View my profile',
 			note: 'If this was not you, change your password as soon as possible and end any session you do not recognize.',
 		},
+		googleLinked: {
+			subject: `Google was linked to your ${app} account`,
+			title: 'Google linked to your account',
+			body: 'From now on, you can sign in to your account with Google, using this email address. If this was you, no action is needed.',
+			action: 'View my profile',
+			note: 'If this was not you, secure your Google account, change your password here and end any session you do not recognize.',
+		},
 		deletionRequested: {
 			subject: `Request to delete your ${app} account: 30 days to change your mind`,
 			title: 'We received the request to delete your account',
@@ -219,6 +234,13 @@ export const EMAIL_TEXTS: Record<AppLocale, EmailTexts> = {
 			body: 'Alguien acaba de entrar en tu cuenta. Si fuiste tú, no tienes que hacer nada.',
 			action: 'Ver mi perfil',
 			note: 'Si no fuiste tú, cambia tu contraseña cuanto antes y cierra las sesiones que no reconozcas.',
+		},
+		googleLinked: {
+			subject: `Google se vinculó a tu cuenta en ${app}`,
+			title: 'Google vinculado a tu cuenta',
+			body: 'A partir de ahora puedes entrar en tu cuenta con Google, usando este correo. Si fuiste tú, no tienes que hacer nada.',
+			action: 'Ver mi perfil',
+			note: 'Si no fuiste tú, protege tu cuenta de Google, cambia la contraseña de aquí y cierra las sesiones que no reconozcas.',
 		},
 		deletionRequested: {
 			subject: `Solicitud de eliminación de tu cuenta en ${app}: 30 días para cancelarla`,

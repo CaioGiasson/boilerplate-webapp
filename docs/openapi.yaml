@@ -899,6 +899,7 @@ paths:
                           - user.two_factor_recovery_used
                           - operator.role_changed
                           - operator.account_created
+                          - operator.credentials_discarded
                           - operator.login_allowed
                           - operator.login_revoked
                           - operator.login_restriction_changed
@@ -1256,7 +1257,8 @@ paths:
                     description: >-
                         Sessão (cookie) ou pending register/link + redirect UI. Conta com o e-mail confirmado dos dois
                         lados vincula o Google na hora; as demais com senha vão para a tela de vínculo, ou para o login se
-                        estão em exclusão
+                        estão em exclusão. Com o login restrito, quem não está liberado volta para
+                        `/login?loginRestricted=1`
                 '400':
                     $ref: '#/components/responses/ValidationError'
                 '401':

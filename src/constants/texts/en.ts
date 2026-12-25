@@ -407,6 +407,7 @@ const en: AppMessages = {
 			user_two_factor_recovery_regenerated: 'Recovery codes regenerated',
 			user_two_factor_recovery_used: 'Recovery code used to sign in',
 			operator_account_created: 'Account created by command',
+			operator_credentials_discarded: 'Previous credentials discarded',
 			operator_login_allowed: 'Sign-in allowed',
 			operator_login_revoked: 'Sign-in approval removed',
 			operator_login_restriction_changed: 'Login restriction changed',

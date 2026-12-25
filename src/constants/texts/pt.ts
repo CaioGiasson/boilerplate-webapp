@@ -409,6 +409,7 @@ const pt: AppMessages = {
 			user_two_factor_recovery_regenerated: 'Códigos de recuperação gerados',
 			user_two_factor_recovery_used: 'Código de recuperação usado no login',
 			operator_account_created: 'Conta criada por comando',
+			operator_credentials_discarded: 'Acesso anterior descartado',
 			operator_login_allowed: 'Entrada liberada',
 			operator_login_revoked: 'Liberação retirada',
 			operator_login_restriction_changed: 'Login restrito alterado',

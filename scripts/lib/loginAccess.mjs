@@ -3,6 +3,7 @@
  * Guia: docs/operators/login-access.md. A regra do lado do app está em `src/useCases/shared/loginRestriction.ts`.
  */
 import { randomBytes } from 'node:crypto'
+import { setTimeout as wait } from 'node:timers/promises'
 import { recordOperatorAudit } from './audit.mjs'
 
 /** Igual a `LOGIN_RESTRICTED_FLAG` em `src/useCases/shared/loginRestriction.ts`. */
@@ -12,6 +13,9 @@ const NICKNAME_MAX_LENGTH = 32
 const ACTIVE = { OR: [{ deletedAt: null }, { deletedAt: { isSet: false } }] }
 const NOT_ALLOWED = { OR: [{ loginAllowedAt: null }, { loginAllowedAt: { isSet: false } }] }
 const NOT_ADMIN = { OR: [{ role: 'USER' }, { role: null }, { role: { isSet: false } }] }
+
+/** Tempo máximo de uma transação no app (padrão do Prisma): depois dele, nenhum login antigo grava sessão. */
+const TRANSACTION_LIMIT_MS = 5000
 
 /** Recusa esperada: a linha de comando mostra só a mensagem. */
 export class LoginAccessError extends Error {}
@@ -28,20 +32,14 @@ export async function isLoginRestricted(prisma) {
 const countAdmins = (prisma, exceptId) =>
 	prisma.user.count({ where: { role: 'ADMIN', ...ACTIVE, ...(exceptId && { id: { not: exceptId } }) } })
 
-const findAccount = (prisma, email) => prisma.user.findFirst({ where: { email, ...ACTIVE } })
-
-async function requireAccount(prisma, email) {
-	const user = await findAccount(prisma, email)
-	if (!user) throw new LoginAccessError('Conta não encontrada.')
-	return user
-}
+/** Inclui a conta no prazo de exclusão: ela ainda entra, para decidir, e pode voltar. */
+const findAccount = (prisma, email) => prisma.user.findUnique({ where: { email } })
 
 async function endSessions(prisma, where) {
 	const users = await prisma.user.findMany({ where, select: { id: true } })
 	const ids = users.map(({ id }) => id)
 	await prisma.user.updateMany({ where: { id: { in: ids } }, data: { sessionsRevokedAt: new Date() } })
 	await prisma.activeSession.deleteMany({ where: { userId: { in: ids } } })
-	return ids.length
 }
 
 async function freeNickname(prisma, email) {
@@ -56,33 +54,43 @@ async function freeNickname(prisma, email) {
 }
 
 /**
- * Conta pronta para receber acesso. Quem opera responde pelo e-mail, então ele conta como confirmado, mas nenhuma
- * senha anterior vale: numa conta não confirmada, ela pode ser de outra pessoa.
+ * Conta pronta para receber acesso. Quem opera responde pelo e-mail, então ele conta como confirmado, mas nada do que
+ * foi cadastrado antes vale: numa conta não confirmada, senha, 2FA, aparelhos e até a exclusão podem ser de outra pessoa.
  */
 async function trustedAccount(prisma, email) {
 	const user = await findAccount(prisma, email)
 	if (user?.emailVerifiedAt) return { user, needsPassword: !user.passwordHash && !user.googleLinkedAt }
 
 	if (user) {
-		const updated = await prisma.user.update({
-			where: { id: user.id },
-			data: {
-				passwordHash: null,
-				googleLinkedAt: null,
-				pendingEmail: null,
-				emailTokenHash: null,
-				emailTokenPurpose: null,
-				emailTokenExpiresAt: null,
-				emailVerifiedAt: new Date(),
-			},
-		})
-		await endSessions(prisma, { id: user.id })
+		const userId = user.id
+		const now = new Date()
+		const [updated] = await prisma.$transaction([
+			prisma.user.update({
+				where: { id: userId },
+				data: {
+					passwordHash: null,
+					googleLinkedAt: null,
+					pendingEmail: null,
+					emailTokenHash: null,
+					emailTokenPurpose: null,
+					emailTokenExpiresAt: null,
+					twoFactorEnabledAt: null,
+					twoFactorSecretEnc: null,
+					twoFactorPendingSecretEnc: null,
+					twoFactorLastStep: null,
+					deletedAt: null,
+					emailVerifiedAt: now,
+					sessionsRevokedAt: now,
+				},
+			}),
+			prisma.activeSession.deleteMany({ where: { userId } }),
+			prisma.twoFactorRecoveryCode.deleteMany({ where: { userId } }),
+			prisma.pushSubscription.deleteMany({ where: { userId } }),
+		])
+		await recordOperatorAudit(prisma, { action: 'operator.credentials_discarded', targetUserId: userId })
 		return { user: updated, needsPassword: true }
 	}
 
-	if (await prisma.user.findUnique({ where: { email }, select: { id: true } })) {
-		throw new LoginAccessError('Esta conta está no prazo de exclusão. A pessoa precisa cancelar a exclusão antes.')
-	}
 	const created = await prisma.user.create({
 		data: { email, nickname: await freeNickname(prisma, email), role: 'USER', emailVerifiedAt: new Date() },
 	})
@@ -115,7 +123,8 @@ export async function allowLogin(prisma, email) {
 }
 
 export async function revokeLogin(prisma, email) {
-	const user = await requireAccount(prisma, email)
+	const user = await findAccount(prisma, email)
+	if (!user) throw new LoginAccessError('Conta não encontrada.')
 	if (user.role === 'ADMIN') {
 		throw new LoginAccessError(
 			'Admin sempre entra. Rebaixe antes: npm run change-user-role -- <email> USER [--confirm]'
@@ -127,15 +136,18 @@ export async function revokeLogin(prisma, email) {
 	return { nickname: user.nickname }
 }
 
-/** Ao ligar, encerra as sessões de quem não está liberado. Repetir `on` faz isso de novo. */
+/** Ao ligar, encerra as sessões de quem não está liberado, e repete para os logins e cadastros que já corriam. */
 export async function setLoginRestriction(prisma, value) {
 	if (value && (await countAdmins(prisma)) === 0) {
 		throw new LoginAccessError('Nenhum admin ativo. Crie um antes: npm run promote-admin -- <email> [--confirm]')
 	}
 	await prisma.featureFlag.create({ data: { key: LOGIN_RESTRICTED_FLAG, value } })
-	const endedAccounts = value ? await endSessions(prisma, { AND: [NOT_ADMIN, NOT_ALLOWED] }) : 0
 	await recordOperatorAudit(prisma, { action: 'operator.login_restriction_changed', metadata: { value } })
-	return { endedAccounts }
+	if (!value) return
+	const others = { AND: [NOT_ADMIN, NOT_ALLOWED] }
+	await endSessions(prisma, others)
+	await wait(TRANSACTION_LIMIT_MS)
+	await endSessions(prisma, others)
 }
 
 export async function loginAccessStatus(prisma) {

@@ -197,6 +197,21 @@ describe('LinkGoogleAccount', () => {
 		)
 	})
 
+	it('com o login restrito, senha certa de quem não está liberado não vincula nem abre sessão', async () => {
+		const linkGoogle = jest.fn()
+		;(UserRepository as unknown as jest.Mock).mockImplementation(() => ({
+			findById: jest.fn().mockResolvedValue(buildUser({ passwordHash: 'hash', googleLinkedAt: null })),
+			linkGoogle,
+		}))
+		mockPrismaRuntime({ featureFlag: { findFirst: jest.fn().mockResolvedValue({ value: true }) } })
+
+		await expect(
+			new LinkGoogleAccount(new EmailService()).run({ password: 'Secret1!', pendingCookie: 'pending' })
+		).rejects.toMatchObject({ code: 'LOGIN_RESTRICTED' })
+		expect(linkGoogle).not.toHaveBeenCalled()
+		mockPrismaRuntime({ auditEvent: { create: auditCreate } })
+	})
+
 	it('rejeita senha inválida sem mutar a conta', async () => {
 		const user = buildUser({ passwordHash: 'hash', googleLinkedAt: null })
 		const linkGoogle = jest.fn()

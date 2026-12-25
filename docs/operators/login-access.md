@@ -32,10 +32,13 @@ Cada mudança entra na [auditoria](audit-log.md).
 
 A conta criada por comando não tem senha. A pessoa cria a dela em **Esqueci minha senha**, na tela de login, ou entra com o Google. O e-mail precisa estar funcionando ([email.md](email.md)); sem ele, use `npm run change-user-password`.
 
-Confira o endereço antes de rodar: quem controla a caixa de entrada controla a conta. O comando dá o e-mail como confirmado. Se já existia uma conta **não confirmada** com ele, a senha antiga e as sessões deixam de valer, porque podem ser de outra pessoa.
+Confira o endereço antes de rodar: quem controla a caixa de entrada controla a conta. O comando dá o e-mail como confirmado. Se já existia uma conta **não confirmada** com ele, a senha, o 2FA, as sessões, os aparelhos com notificação e um pedido de exclusão deixam de valer, porque podem ser de outra pessoa.
 
 ## Limites
 
 - A conta criada por comando não tem data de nascimento nem aceite dos termos. Se o seu app depende deles, peça no primeiro acesso.
+- Ligar leva alguns segundos: o comando espera os logins que já corriam e encerra essas sessões também.
+- Uma conta no prazo de exclusão pode ser liberada: a pessoa entra e decide se cancela a exclusão.
+- O link de acesso gerado por um admin ([admin.md](admin.md)) funciona para qualquer conta.
 - Desligar não encerra sessões nem apaga a lista.
 - A regra vale ao entrar. As sessões abertas são encerradas pelos comandos, então não mude `loginAllowedAt` ou a flag `login_restricted` direto no banco.

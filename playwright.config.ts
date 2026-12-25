@@ -72,6 +72,7 @@ function appServer(port: number, baseUrl: string, extraEnv: Record<string, strin
 export default defineConfig({
 	testDir: './e2e',
 	// Contas criadas pelos testes são únicas; um worker evita brigar por limite de requisições e pela porta.
+	globalSetup: './e2e/support/globalSetup.ts',
 	workers: 1,
 	fullyParallel: false,
 	forbidOnly: Boolean(process.env.CI),

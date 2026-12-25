@@ -412,6 +412,7 @@ const es: AppMessages = {
 			user_two_factor_recovery_regenerated: 'Códigos de recuperación generados',
 			user_two_factor_recovery_used: 'Código de recuperación usado al iniciar sesión',
 			operator_account_created: 'Cuenta creada por comando',
+			operator_credentials_discarded: 'Credenciales anteriores descartadas',
 			operator_login_allowed: 'Acceso autorizado',
 			operator_login_revoked: 'Autorización retirada',
 			operator_login_restriction_changed: 'Restricción de acceso cambiada',

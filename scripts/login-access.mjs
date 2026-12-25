@@ -65,12 +65,9 @@ const COMMANDS = {
 			for (const user of allowed) console.log(`- ${user.nickname} (${maskEmail(user.email)})`)
 			return
 		}
-		const { endedAccounts } = await setLoginRestriction(prisma, value === 'on')
-		console.log(
-			value === 'on'
-				? `Login restrito a admins e pessoas liberadas. Contas com as sessões encerradas: ${endedAccounts}.`
-				: 'Login aberto a todos.'
-		)
+		if (value === 'on') console.log('Ligando e encerrando as sessões de quem não está liberado...')
+		await setLoginRestriction(prisma, value === 'on')
+		console.log(value === 'on' ? 'Login restrito a admins e pessoas liberadas.' : 'Login aberto a todos.')
 	},
 }
 

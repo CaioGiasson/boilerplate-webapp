@@ -4,6 +4,7 @@ import * as React from 'react'
 import { useLocale, useTranslations } from 'next-intl'
 import { Button, InputPassword, TextInput, Title, useToast } from '@/design-system'
 import { registerRequest, ApiClientError } from '@/lib/auth-client'
+import { isLoginRestrictedError } from '@/lib/api-error'
 import { getPasswordPolicyIssue } from '@/utils/passwordPolicy'
 import { useAuth } from '@/components/auth/AuthProvider'
 import { ContinueWithGoogleButton } from '@/components/auth/ContinueWithGoogleButton'
@@ -90,6 +91,7 @@ export function RegisterForm({ captchaSiteKey }: CaptchaProps) {
 	}
 
 	const mapRegisterError = (error: unknown): string => {
+		if (isLoginRestrictedError(error)) return t('loginRestricted')
 		if (error instanceof ApiClientError) {
 			if (error.code === CAPTCHA_FAILED) {
 				return t('captchaFailed')

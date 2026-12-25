@@ -19,6 +19,7 @@ export const AUDIT_ACTIONS = [
 	'user.two_factor_recovery_used',
 	'operator.role_changed',
 	'operator.account_created',
+	'operator.credentials_discarded',
 	'operator.login_allowed',
 	'operator.login_revoked',
 	'operator.login_restriction_changed',

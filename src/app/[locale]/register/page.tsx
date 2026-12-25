@@ -1,11 +1,11 @@
 import { getTurnstileConfig } from '@/config/env'
 import { RegistrationClosed } from '@/components/auth/RegistrationClosed'
-import { runWithoutTransaction } from '@/managers/Db.manager'
-import { isLoginRestricted } from '@/useCases/shared/loginRestriction'
+import { getDependencies } from '@/container/dependencies'
 import { RegisterForm } from '@/components/auth/RegisterForm'
 
 export default async function RegisterPage() {
-	if (await runWithoutTransaction((prisma) => isLoginRestricted(prisma))) return <RegistrationClosed />
+	const { open } = await getDependencies().getRegistrationStatusUseCase.run()
+	if (!open) return <RegistrationClosed />
 
 	return <RegisterForm captchaSiteKey={getTurnstileConfig()?.siteKey} />
 }

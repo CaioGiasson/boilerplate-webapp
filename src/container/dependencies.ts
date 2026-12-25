@@ -13,6 +13,7 @@ import ExportUserData from '@/useCases/exportUserData.usecase'
 import DeleteUserAccount from '@/useCases/deleteUserAccount.usecase'
 import CancelAccountDeletion from '@/useCases/cancelAccountDeletion.usecase'
 import KeepAccountDeletion from '@/useCases/keepAccountDeletion.usecase'
+import GetRegistrationStatus from '@/useCases/getRegistrationStatus.usecase'
 import GetAccountDeletionStatus from '@/useCases/getAccountDeletionStatus.usecase'
 import SendEmailVerification from '@/useCases/sendEmailVerification.usecase'
 import ConfirmEmailChallenge from '@/useCases/confirmEmailChallenge.usecase'
@@ -71,6 +72,7 @@ export type AppDependencies = {
 	cancelAccountDeletionUseCase: CancelAccountDeletion
 	keepAccountDeletionUseCase: KeepAccountDeletion
 	getAccountDeletionStatusUseCase: GetAccountDeletionStatus
+	getRegistrationStatusUseCase: GetRegistrationStatus
 	sendEmailVerificationUseCase: SendEmailVerification
 	confirmEmailChallengeUseCase: ConfirmEmailChallenge
 	requestEmailChangeUseCase: RequestEmailChange
@@ -133,6 +135,7 @@ export function getDependencies(): AppDependencies {
 	const cancelAccountDeletionUseCase = new CancelAccountDeletion()
 	const keepAccountDeletionUseCase = new KeepAccountDeletion()
 	const getAccountDeletionStatusUseCase = new GetAccountDeletionStatus()
+	const getRegistrationStatusUseCase = new GetRegistrationStatus()
 	const sendEmailVerificationUseCase = new SendEmailVerification()
 	const confirmEmailChallengeUseCase = new ConfirmEmailChallenge()
 	const requestEmailChangeUseCase = new RequestEmailChange()
@@ -188,6 +191,7 @@ export function getDependencies(): AppDependencies {
 		cancelAccountDeletionUseCase,
 		keepAccountDeletionUseCase,
 		getAccountDeletionStatusUseCase,
+		getRegistrationStatusUseCase,
 		sendEmailVerificationUseCase,
 		confirmEmailChallengeUseCase,
 		requestEmailChangeUseCase,

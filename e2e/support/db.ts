@@ -25,6 +25,11 @@ export async function setRole(email: string, role: 'USER' | 'ADMIN'): Promise<vo
 	await prismaClient().user.updateMany({ where: { email }, data: { role } })
 }
 
+/** Uma execução interrompida com o login restrito fecharia o cadastro das seguintes. */
+export async function clearLoginRestriction(): Promise<void> {
+	await prismaClient().featureFlag.deleteMany({ where: { key: 'login_restricted' } })
+}
+
 export async function setFeatureFlag(key: string, value: boolean): Promise<void> {
 	await prismaClient().featureFlag.create({ data: { key, value } })
 }

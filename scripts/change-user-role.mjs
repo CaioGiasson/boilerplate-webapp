@@ -39,7 +39,8 @@ async function main() {
 	const prisma = new PrismaClient()
 	try {
 		const user = await prisma.user.findFirst({
-			where: { email, OR: [{ deletedAt: null }, { deletedAt: { isSet: false } }] },
+			// Rebaixar vale também para conta no prazo de exclusão, que ainda pode voltar.
+			where: { email, ...(role === 'ADMIN' && { OR: [{ deletedAt: null }, { deletedAt: { isSet: false } }] }) },
 			select: { id: true, nickname: true, email: true, role: true },
 		})
 		if (!user) {

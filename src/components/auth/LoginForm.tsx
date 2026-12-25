@@ -9,7 +9,7 @@ import {
 	verifyTwoFactorLoginRequest,
 	type LoginCompleted,
 } from '@/lib/auth-client'
-import { ApiClientError, resolveApiErrorMessage } from '@/lib/api-error'
+import { ApiClientError, resolveApiErrorMessage, isLoginRestrictedError } from '@/lib/api-error'
 import { useAuth } from '@/components/auth/AuthProvider'
 import { ContinueWithGoogleButton } from '@/components/auth/ContinueWithGoogleButton'
 import { GoogleOAuthFlagMessages } from '@/components/auth/GoogleOAuthFlagMessages'
@@ -98,13 +98,12 @@ export function LoginForm({ captchaSiteKey }: CaptchaProps) {
 		} catch (error: unknown) {
 			const isCaptchaFailed = error instanceof ApiClientError && error.code === CAPTCHA_FAILED
 			const isGoogleLoginRequired = error instanceof ApiClientError && error.code === 'GOOGLE_LOGIN_REQUIRED'
-			const isRestricted = error instanceof ApiClientError && error.code === 'LOGIN_RESTRICTED'
 			const isUnauthorized =
 				error instanceof ApiClientError && (error.code === 'UNAUTHORIZED' || error.kind === 'unauthorized')
 			showError(
 				isCaptchaFailed
 					? t('captchaFailed')
-					: isRestricted
+					: isLoginRestrictedError(error)
 						? t('loginRestricted')
 						: isGoogleLoginRequired
 							? t('googleLoginRequired')
@@ -143,19 +142,21 @@ export function LoginForm({ captchaSiteKey }: CaptchaProps) {
 			const isUnauthorized =
 				error instanceof ApiClientError && (error.code === 'UNAUTHORIZED' || error.kind === 'unauthorized')
 			showError(
-				isUnauthorized
-					? t('twoFactorInvalid')
-					: resolveApiErrorMessage(
-							error,
-							{
-								timeout: tApiError('timeout'),
-								unauthorized: tApiError('unauthorized'),
-								server: tApiError('server'),
-								network: tApiError('network'),
-								generic: tApiError('generic'),
-							},
-							t('errorGeneric')
-						)
+				isLoginRestrictedError(error)
+					? t('loginRestricted')
+					: isUnauthorized
+						? t('twoFactorInvalid')
+						: resolveApiErrorMessage(
+								error,
+								{
+									timeout: tApiError('timeout'),
+									unauthorized: tApiError('unauthorized'),
+									server: tApiError('server'),
+									network: tApiError('network'),
+									generic: tApiError('generic'),
+								},
+								t('errorGeneric')
+							)
 			)
 		} finally {
 			setLoading(false)

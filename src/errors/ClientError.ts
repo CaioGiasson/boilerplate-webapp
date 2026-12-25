@@ -1,8 +1,8 @@
-import { AppError } from './AppError'
+import { AppError, type AppErrorData } from './AppError'
 
 export class ClientError extends AppError {
-	constructor(message: string, code = 'CLIENT_ERROR', statusCode = 400) {
-		super({ message, code, statusCode })
+	constructor(message: string, code = 'CLIENT_ERROR', statusCode = 400, data?: AppErrorData) {
+		super({ message, code, statusCode, data })
 	}
 }
 
@@ -14,8 +14,8 @@ export class ValidationError extends ClientError {
 }
 
 export class NotFoundError extends ClientError {
-	constructor(message: string) {
-		super(message, 'NOT_FOUND', 404)
+	constructor(message: string, code = 'NOT_FOUND', data?: AppErrorData) {
+		super(message, code, 404, data)
 		this.name = 'NotFoundError'
 	}
 }
@@ -28,15 +28,15 @@ export class UnauthorizedError extends ClientError {
 }
 
 export class ForbiddenError extends ClientError {
-	constructor(message = 'Forbidden') {
-		super(message, 'FORBIDDEN', 403)
+	constructor(message = 'Forbidden', code = 'FORBIDDEN', data?: AppErrorData) {
+		super(message, code, 403, data)
 		this.name = 'ForbiddenError'
 	}
 }
 
 export class ConflictError extends ClientError {
-	constructor(message: string, code = 'CONFLICT') {
-		super(message, code, 409)
+	constructor(message: string, code = 'CONFLICT', data?: AppErrorData) {
+		super(message, code, 409, data)
 		this.name = 'ConflictError'
 	}
 }
@@ -52,8 +52,13 @@ export class ConcurrentWriteError extends ConflictError {
 export class TooManyRequestsError extends ClientError {
 	readonly retryAfterSeconds?: number
 
-	constructor(message = 'Too many requests. Try again later.', retryAfterSeconds?: number) {
-		super(message, 'RATE_LIMITED', 429)
+	constructor(
+		message = 'Too many requests. Try again later.',
+		retryAfterSeconds?: number,
+		code = 'RATE_LIMITED',
+		data?: AppErrorData
+	) {
+		super(message, code, 429, data)
 		this.name = 'TooManyRequestsError'
 		this.retryAfterSeconds = retryAfterSeconds
 	}

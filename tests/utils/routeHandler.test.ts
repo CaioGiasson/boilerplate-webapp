@@ -1,7 +1,8 @@
 import { NextResponse } from 'next/server'
 import { headers } from 'next/headers'
-import { NotFoundError } from '@/errors'
+import { ConflictError, ForbiddenError, NotFoundError, TooManyRequestsError, type AppError } from '@/errors'
 import { REQUEST_ID_HEADER, getClientIp, getRequestId } from '@/lib/requestContext'
+import { parseApiResponse } from '@/lib/api-error'
 import { registerErrorReporter } from '@/lib/errorReporter'
 import { handleRoute } from '@/utils/routeHandler'
 
@@ -83,6 +84,43 @@ describe('handleRoute', () => {
 			requestId: 'gateway-req-0002',
 		})
 		expect(reporter).not.toHaveBeenCalled()
+	})
+
+	it.each<[AppError, number, string]>([
+		[new ForbiddenError('x'), 403, 'FORBIDDEN'],
+		[new NotFoundError('x'), 404, 'NOT_FOUND'],
+		[new ConflictError('x'), 409, 'CONFLICT'],
+		[new TooManyRequestsError('x'), 429, 'RATE_LIMITED'],
+	])('sem código próprio, %s responde como antes, sem data', async (error, status, code) => {
+		incoming('gateway-req-0004')
+
+		const response = await handleRoute(async () => {
+			throw error
+		})
+
+		expect(response.status).toBe(status)
+		await expect(response.json()).resolves.toEqual({
+			success: false,
+			message: 'x',
+			code,
+			requestId: 'gateway-req-0004',
+		})
+	})
+
+	it.each<[AppError, number]>([
+		[new ForbiddenError('x', 'OWN_CODE', { limit: 3 }), 403],
+		[new NotFoundError('x', 'OWN_CODE', { limit: 3 }), 404],
+		[new ConflictError('x', 'OWN_CODE', { limit: 3 }), 409],
+		[new TooManyRequestsError('x', 60, 'OWN_CODE', { limit: 3 }), 429],
+	])('código próprio e data de %s chegam a quem lê a resposta com parseApiResponse', async (error, status) => {
+		incoming()
+
+		const response = await handleRoute(async () => {
+			throw error
+		})
+
+		expect(response.headers.get('Retry-After')).toBe(status === 429 ? '60' : null)
+		await expect(parseApiResponse(response)).rejects.toMatchObject({ status, code: 'OWN_CODE', data: { limit: 3 } })
 	})
 
 	it('erro inesperado: 500 com requestId e reportado', async () => {

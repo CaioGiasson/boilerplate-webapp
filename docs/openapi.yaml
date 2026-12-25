@@ -2038,9 +2038,16 @@ components:
                 code:
                     type: string
                     description: |
+                        Distingue erros do mesmo status: decida por ele, não pela mensagem.
+
                         `CONCURRENT_WRITE` (409) pode vir de qualquer rota que grava: outra requisição alterou os mesmos dados ao
                         mesmo tempo. Repita a requisição; no login com Google, recomece pelo botão de entrar.
                     example: VALIDATION_ERROR
+                data:
+                    type: object
+                    additionalProperties: true
+                    description: |
+                        Dados do erro para a tela, só quando a rota os envia. O formato depende do `code`.
                 requestId:
                     type: string
                     description: |

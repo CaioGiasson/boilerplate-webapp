@@ -19,13 +19,16 @@ export class ApiClientError extends Error {
 	readonly code: string
 	readonly kind: ApiErrorKind
 	readonly status?: number
+	/** O `data` da resposta de erro, como veio: confira o formato antes de usar. */
+	readonly data?: unknown
 
-	constructor(message: string, code = 'UNKNOWN', kind: ApiErrorKind = 'generic', status?: number) {
+	constructor(message: string, code = 'UNKNOWN', kind: ApiErrorKind = 'generic', status?: number, data?: unknown) {
 		super(message)
 		this.name = 'ApiClientError'
 		this.code = code
 		this.kind = kind
 		this.status = status
+		this.data = data
 	}
 }
 
@@ -92,7 +95,13 @@ export async function parseApiResponse<T>(response: Response): Promise<T> {
 
 	if (!response.ok || !payload.success) {
 		const kind = kindFromHttpStatus(response.status)
-		throw new ApiClientError(payload.message || 'Request failed', payload.code ?? 'UNKNOWN', kind, response.status)
+		throw new ApiClientError(
+			payload.message || 'Request failed',
+			payload.code ?? 'UNKNOWN',
+			kind,
+			response.status,
+			payload.data
+		)
 	}
 
 	return payload.data as T

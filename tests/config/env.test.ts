@@ -159,6 +159,22 @@ describe('assertAppBaseUrl', () => {
 		expect(() => assertAppBaseUrl(env({ ENVIRONMENT: 'dev', APP_BASE_URL: url }))).toThrow('absolute http(s) URL')
 	})
 
+	it.each([
+		'https://app.example.com/app',
+		'https://app.example.com?x=1',
+		'https://app.example.com,https://b.example.com',
+		'https://https://app.example.com',
+		'https:app.example.com',
+		'https://user:pass@app.example.com',
+	])('recusa %s, que não é só a origem', (url) => {
+		expect(() => assertAppBaseUrl(env({ ENVIRONMENT: 'dev', APP_BASE_URL: url }))).toThrow('only the origin')
+	})
+
+	it('aceita barra no fim', () => {
+		const values = { ENVIRONMENT: 'prod', APP_BASE_URL: 'https://app.example.com/' }
+		expect(() => assertAppBaseUrl(env(values))).not.toThrow()
+	})
+
 	it('aceita https em produção', () => {
 		const values = { ENVIRONMENT: 'prod', NODE_ENV: 'production', APP_BASE_URL: 'https://app.example.com' }
 		expect(() => assertAppBaseUrl(env(values))).not.toThrow()

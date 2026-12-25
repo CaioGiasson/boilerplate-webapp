@@ -22,7 +22,7 @@ services:
                 - CMD-SHELL
                 - >
                     echo "try { rs.status() } catch (err) { rs.initiate({_id:'rs0',members:[{_id:0,host:'localhost:27017'}]}) }" |
-                    mongosh --port 27017 -u "$$MONGO_INITDB_ROOT_USERNAME" -p "$$MONGO_INITDB_ROOT_PASSWORD" --authenticationDatabase admin --quiet
+                    mongosh --port 27017 --username="$$MONGO_INITDB_ROOT_USERNAME" --password="$$MONGO_INITDB_ROOT_PASSWORD" --authenticationDatabase admin --quiet
             interval: 5s
             timeout: 30s
             retries: 30

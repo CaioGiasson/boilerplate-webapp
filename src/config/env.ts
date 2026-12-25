@@ -394,6 +394,10 @@ export function assertAppBaseUrl(env: NodeJS.ProcessEnv = process.env): void {
 	if (!url || !['http:', 'https:'].includes(url.protocol)) {
 		throw new Error('APP_BASE_URL must be an absolute http(s) URL')
 	}
+	// O valor cru vai para os links dos e-mails: caminho, lista ou esquema repetido quebrariam sem aviso.
+	if (raw.replace(/\/$/, '').toLowerCase() !== url.origin) {
+		throw new Error('APP_BASE_URL must be only the origin, e.g. https://app.example.com')
+	}
 
 	const localHttpAllowed = !production && LOOPBACK_HOSTNAMES.has(url.hostname)
 	if ((production || env.NODE_ENV === 'production') && url.protocol !== 'https:' && !localHttpAllowed) {

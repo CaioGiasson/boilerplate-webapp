@@ -1,42 +1,25 @@
 import Stripe from 'stripe'
-import { getStripeConfig, type StripeConfig } from '@/config/env'
-import { ConflictError, IntegrationError, ServiceUnavailableError, ValidationError } from '@/errors'
-import {
-	PaymentNotFoundError,
-	type BillingEvent,
-	type BillingPort,
-	type CheckoutInput,
-	type PaymentState,
-} from '@/services/Billing/billing.port'
+import type { StripeConfig } from '@/config/env'
+import { ConflictError, IntegrationError, ValidationError } from '@/errors'
+import type { BillingEvent, BillingPort, CheckoutInput, PaymentState } from '@/services/Billing/billing.port'
 import { withholdsDelivery } from '@/services/Billing/disputes'
-import { stripeCircuitBreaker } from '@/services/resilience/externalBreakers'
-
-const TIMEOUT_MS = 10_000
-/** O SDK repete com a mesma chave de idempotência. */
-const MAX_RETRIES = 2
-
-const idOf = (value: string | { id: string } | null | undefined): string | null =>
-	typeof value === 'string' ? value : (value?.id ?? null)
-
-/** O pedido que a Stripe recusou, ou `null` quando a falha é outra. */
-const refusalOf = (error: unknown): Stripe.errors.StripeInvalidRequestError | null =>
-	error instanceof IntegrationError && error.cause instanceof Stripe.errors.StripeInvalidRequestError
-		? error.cause
-		: null
+import { idOf, refusalOf, StripeClient, throwNotFoundOr } from '@/services/Billing/stripeClient'
 
 /** Stripe Checkout hospedado: o cartão nunca passa pelo app. Guia: docs/operators/billing.md. */
 export default class StripeService implements BillingPort {
-	private client?: Stripe
+	private readonly client: StripeClient
 
-	constructor(private readonly config: StripeConfig | null = getStripeConfig()) {}
+	constructor(config?: StripeConfig | null) {
+		this.client = new StripeClient(config)
+	}
 
 	isEnabled(): boolean {
-		return this.config !== null
+		return this.client.isEnabled()
 	}
 
 	async createCheckout(input: CheckoutInput): Promise<{ id: string; url: string }> {
 		const metadata = { purchaseId: input.purchaseId }
-		const session = await this.call((stripe) =>
+		const session = await this.client.call((stripe) =>
 			stripe.checkout.sessions.create(
 				{
 					mode: 'payment',
@@ -68,11 +51,11 @@ export default class StripeService implements BillingPort {
 	}
 
 	async readPayment(checkoutSessionId: string): Promise<PaymentState> {
-		const session = await this.call((stripe) =>
-			stripe.checkout.sessions.retrieve(checkoutSessionId, { expand: ['payment_intent.latest_charge'] })
-		).catch((error: unknown) => {
-			throw refusalOf(error)?.code === 'resource_missing' ? new PaymentNotFoundError() : error
-		})
+		const session = await this.client
+			.call((stripe) =>
+				stripe.checkout.sessions.retrieve(checkoutSessionId, { expand: ['payment_intent.latest_charge'] })
+			)
+			.catch(throwNotFoundOr)
 		const intent = session.payment_intent as Stripe.PaymentIntent | null
 		const charge = intent?.latest_charge as Stripe.Charge | null | undefined
 		return {
@@ -87,7 +70,7 @@ export default class StripeService implements BillingPort {
 	async refund(input: { paymentIntentId: string; amountCents: number; idempotencyKey: string }): Promise<void> {
 		let status: string | null
 		try {
-			;({ status } = await this.call((stripe) =>
+			;({ status } = await this.client.call((stripe) =>
 				stripe.refunds.create(
 					{ payment_intent: input.paymentIntentId, amount: input.amountCents },
 					{ idempotencyKey: `refund:${input.idempotencyKey}` }
@@ -101,7 +84,7 @@ export default class StripeService implements BillingPort {
 	}
 
 	async parseWebhook(rawBody: string, signature: string): Promise<BillingEvent> {
-		const { stripe, config } = this.connect()
+		const { stripe, config } = this.client.connect()
 		let event: Stripe.Event
 		try {
 			event = await stripe.webhooks.constructEventAsync(rawBody, signature, config.webhookSecret)
@@ -111,23 +94,27 @@ export default class StripeService implements BillingPort {
 		const object = event.data.object as {
 			metadata?: Record<string, string> | null
 			payment_intent?: string | { id: string } | null
+			customer?: string | { id: string } | null
+			mode?: string
 		}
+		const isSubscription = event.type.startsWith('customer.subscription.') || object.mode === 'subscription'
 		return {
 			id: event.id,
 			type: event.type,
 			purchaseId: object.metadata?.purchaseId ?? null,
 			paymentIntentId: idOf(object.payment_intent),
+			subscriberId: isSubscription ? idOf(object.customer) : null,
 		}
 	}
 
 	async findPurchaseId(paymentIntentId: string): Promise<string | null> {
-		const intent = await this.call((stripe) => stripe.paymentIntents.retrieve(paymentIntentId))
+		const intent = await this.client.call((stripe) => stripe.paymentIntents.retrieve(paymentIntentId))
 		return intent.metadata.purchaseId ?? null
 	}
 
 	/** O banco pode devolver um reembolso dias depois; o total da cobrança não separa esses. */
 	private async readRefundedCents(paymentIntentId: string): Promise<number> {
-		const { data } = await this.call((stripe) =>
+		const { data } = await this.client.call((stripe) =>
 			stripe.refunds.list({ payment_intent: paymentIntentId, limit: 100 })
 		)
 		return data
@@ -137,37 +124,11 @@ export default class StripeService implements BillingPort {
 
 	/** Pode haver mais de uma: a que segura o dinheiro vale antes da mais recente. */
 	private async readDisputeStatus(paymentIntentId: string): Promise<string | null> {
-		const { data } = await this.call((stripe) =>
+		const { data } = await this.client.call((stripe) =>
 			stripe.disputes.list({ payment_intent: paymentIntentId, limit: 100 })
 		)
 		const newestFirst = data.sort((a, b) => b.created - a.created)
 		return (newestFirst.find(({ status }) => withholdsDelivery(status)) ?? newestFirst[0])?.status ?? null
-	}
-
-	private connect(): { stripe: Stripe; config: StripeConfig } {
-		const { config } = this
-		if (!config) throw new ServiceUnavailableError('Payments are not configured')
-		const fake = config.fakeUrl ? new URL(config.fakeUrl) : null
-		this.client ??= new Stripe(config.secretKey, {
-			timeout: TIMEOUT_MS,
-			maxNetworkRetries: MAX_RETRIES,
-			telemetry: false,
-			...(fake && { host: fake.hostname, port: fake.port, protocol: 'http' }),
-		})
-		return { stripe: this.client, config }
-	}
-
-	private async call<T>(request: (stripe: Stripe) => Promise<T>): Promise<T> {
-		const { stripe } = this.connect()
-		try {
-			return await stripeCircuitBreaker.execute(() => request(stripe))
-		} catch (error: unknown) {
-			if (!(error instanceof Stripe.errors.StripeError)) throw error
-			throw new IntegrationError(
-				`Stripe failed: ${error.type} ${error.code ?? ''} ${error.requestId ?? ''}`,
-				error
-			)
-		}
 	}
 }
 

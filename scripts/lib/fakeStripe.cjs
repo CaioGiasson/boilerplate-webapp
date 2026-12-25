@@ -1,8 +1,9 @@
 /**
  * Stripe simulada, em memória: só o que `src/services/Billing/Stripe.service.ts` usa, com página de pagamento e painel
- * para confirmar Pix, abrir contestação e devolver um reembolso. Guia: docs/operators/billing.md.
+ * para confirmar Pix, abrir contestação e devolver um reembolso. Assinaturas: `fakeStripeSubscriptions.cjs`. Guia: docs/operators/billing.md.
  */
 const { createHmac, randomBytes } = require('node:crypto')
+const { createFakeSubscriptions } = require('./fakeStripeSubscriptions.cjs')
 
 /** Não é segredo: só vale contra esta Stripe simulada. */
 const FAKE_STRIPE_WEBHOOK_SECRET = 'whsec_demo'
@@ -132,6 +133,7 @@ function createFakeStripe({ escapeHtml, page, isLocalUrl }) {
 	const payments = new Map()
 	/** Mesma chave de idempotência, mesma resposta. */
 	const answers = new Map()
+	const subscriptions = createFakeSubscriptions({ escapeHtml, page, newId, now, deliver, StripeRefusal })
 
 	const find = (id) => {
 		const payment = payments.get(id)
@@ -187,7 +189,9 @@ function createFakeStripe({ escapeHtml, page, isLocalUrl }) {
 			throw new StripeRefusal('This charge has been charged back')
 		payment.charge.amount_refunded += amount
 		// Como a Stripe, o aviso sai depois e não muda a resposta do reembolso.
-		void deliver(payment, 'charge.refunded', payment.charge).catch((error) => console.error(error.message))
+		void deliver(payment.successUrl, 'charge.refunded', payment.charge).catch((error) =>
+			console.error(error.message)
+		)
 		const refund = {
 			id: newId('re'),
 			object: 'refund',
@@ -200,8 +204,8 @@ function createFakeStripe({ escapeHtml, page, isLocalUrl }) {
 		return { ...refund }
 	}
 
-	async function deliver(payment, type, object) {
-		const target = new URL(WEBHOOK_PATH, payment.successUrl)
+	async function deliver(appUrl, type, object) {
+		const target = new URL(WEBHOOK_PATH, appUrl)
 		if (!isLocalUrl(target.href)) return
 		const body = JSON.stringify({ id: newId('evt'), object: 'event', type, created: now(), data: { object } })
 		const timestamp = now()
@@ -240,7 +244,10 @@ function createFakeStripe({ escapeHtml, page, isLocalUrl }) {
 				([id, payment]) =>
 					`<article><p>${summary(payment)}</p><small>${stateOf(payment)}</small>${form(id, payment)}</article>`
 			)
-		return page('Pagamentos da demo', items.join('') || '<p>Nenhum pagamento ainda.</p>')
+		return page(
+			'Pagamentos da demo',
+			subscriptions.dashboard() + items.join('') || '<p>Nenhum pagamento ainda.</p>'
+		)
 	}
 
 	/** `webhook=off` simula o aviso que nunca chegou. */
@@ -256,12 +263,12 @@ function createFakeStripe({ escapeHtml, page, isLocalUrl }) {
 					: action.event.startsWith('charge.dispute')
 						? payment.dispute
 						: sessionView(payment)
-			await deliver(payment, action.event, object)
+			await deliver(payment.successUrl, action.event, object)
 		}
 		return action.from === 'open' ? payment.successUrl : '/stripe'
 	}
 
-	function api(method, path, body, headers, origin) {
+	function api(method, { pathname: path, searchParams, origin }, body, headers) {
 		const key = headers['idempotency-key']
 		if (key && answers.has(key)) return answers.get(key)
 		const [resource, id] = path.replace('/v1/', '').replace('checkout/sessions', 'sessions').split('/')
@@ -271,7 +278,7 @@ function createFakeStripe({ escapeHtml, page, isLocalUrl }) {
 			'POST refunds': () => createRefund(parseForm(body)),
 			'GET payment_intents': () => byIntent(id)?.intent,
 		}[`${method} ${resource}`]
-		const answer = run?.()
+		const answer = subscriptions.api(method, path, parseForm(body), searchParams, origin) ?? run?.()
 		if (!answer) throw new StripeRefusal(`Unrecognized request URL (${method} ${path})`)
 		if (key) answers.set(key, answer)
 		return answer
@@ -288,9 +295,11 @@ function createFakeStripe({ escapeHtml, page, isLocalUrl }) {
 				return { status: 200, body: { object: 'list', data: data ?? [], has_more: false } }
 			}
 			if (pathname.startsWith('/v1/')) {
-				return { status: 200, body: api(method, pathname, body, request.headers, url.origin) }
+				return { status: 200, body: api(method, url, body, request.headers) }
 			}
 			if (pathname === '/stripe') return { status: 200, body: dashboard() }
+			const visited = await subscriptions.visit(pathname, method === 'POST' ? parseForm(body) : null)
+			if (visited) return visited
 			const id = /^\/stripe\/pay\/(\w+)$/.exec(pathname)?.[1]
 			if (!id) return null
 			if (method !== 'POST') return { status: 200, body: payPage(id) }
@@ -298,7 +307,10 @@ function createFakeStripe({ escapeHtml, page, isLocalUrl }) {
 		} catch (error) {
 			if (!(error instanceof StripeRefusal)) throw error
 			const { message, code } = error
-			return { status: code ? 404 : 400, body: { error: { type: 'invalid_request_error', message, code } } }
+			return {
+				status: code === 'resource_missing' ? 404 : 400,
+				body: { error: { type: 'invalid_request_error', message, code } },
+			}
 		}
 	}
 }

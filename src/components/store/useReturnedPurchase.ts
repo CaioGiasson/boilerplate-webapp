@@ -1,15 +1,13 @@
 import * as React from 'react'
+import { usePolling } from '@/components/store/usePolling'
 import { OPEN_PURCHASE_STATUSES } from '@/constants/products'
 import { refreshPurchaseRequest, type PurchaseView } from '@/lib/billing-client'
-
-const POLL_MS = 3_000
-const MAX_CHECKS = 10
 
 export type ReturnedPurchaseState = 'checking' | 'paid' | 'awaiting' | 'failed' | 'error'
 
 /**
- * Na volta da Stripe, confere a compra até ela sair do estado de espera, por meio minuto. `null` quando não há o que
- * avisar: endereço antigo de uma compra já devolvida ou contestada.
+ * Na volta da Stripe, confere a compra até ela sair do estado de espera. `null` quando não há o que avisar: endereço
+ * antigo de uma compra já devolvida ou contestada.
  */
 export function useReturnedPurchase(
 	purchaseId: string | undefined,
@@ -17,34 +15,23 @@ export function useReturnedPurchase(
 ): ReturnedPurchaseState | null {
 	const [state, setState] = React.useState<ReturnedPurchaseState | null>('checking')
 
-	React.useEffect(() => {
-		if (!purchaseId) return
-		let timer: ReturnType<typeof setTimeout> | undefined
-		let cancelled = false
-
-		const check = async (count: number) => {
-			try {
-				const purchase = await refreshPurchaseRequest(purchaseId)
-				if (cancelled) return
-				onChecked(purchase)
-				if (purchase.status === 'paid') {
-					const undone = purchase.disputed || purchase.refundedCents >= purchase.amountCents
-					return setState(undone ? null : 'paid')
-				}
-				if (!OPEN_PURCHASE_STATUSES.includes(purchase.status)) return setState('failed')
-				setState('awaiting')
-			} catch {
-				if (cancelled) return
-				setState('error')
-			}
-			if (count < MAX_CHECKS) timer = setTimeout(() => void check(count + 1), POLL_MS)
-		}
-		void check(1)
-		return () => {
-			cancelled = true
-			clearTimeout(timer)
-		}
-	}, [purchaseId, onChecked])
+	const read = React.useMemo(() => (purchaseId ? () => refreshPurchaseRequest(purchaseId) : null), [purchaseId])
+	const onRead = React.useCallback(
+		(purchase: PurchaseView) => {
+			onChecked(purchase)
+			const next = stateOf(purchase)
+			setState(next)
+			return next !== 'awaiting'
+		},
+		[onChecked]
+	)
+	const onError = React.useCallback(() => setState('error'), [])
+	usePolling(read, onRead, onError)
 
 	return purchaseId ? state : null
+}
+
+function stateOf({ status, disputed, refundedCents, amountCents }: PurchaseView): ReturnedPurchaseState | null {
+	if (status === 'paid') return disputed || refundedCents >= amountCents ? null : 'paid'
+	return OPEN_PURCHASE_STATUSES.includes(status) ? 'awaiting' : 'failed'
 }

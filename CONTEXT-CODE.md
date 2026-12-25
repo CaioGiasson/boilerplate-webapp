@@ -40,7 +40,7 @@ requests/              .http por área + README (inventário de rotas)
 
 Todos recebem `Prisma.TransactionClient` e lançam `RepositoryError` em falha de banco. Ao lado do de `User`: `User.dto.ts` (`mapUser`, `toPublicUser`) e `User.helpers.ts` (`activeWhere`).
 
-- **`User`**: `create`, `findByEmail`, `findByPendingEmail`, `findByNickname`, `findNicknamesByIds`, `findById`, `listActiveKeyset`, `findByIdIncludingDeleted`, `findByEmailIncludingDeleted`, `findByNicknameIncludingDeleted`, `updateProfile`, `updatePassword`, `updatePasswordClearingEmailChallenge`, `updateLastLoginDevice`, `setEmailChallenge`, `restoreEmailChallenge`, `clearEmailChallenge`, `clearEmailChangeChallenge`, `markEmailVerified`, `clearEmailVerified`, `applyPendingEmail`, `findByEmailTokenHash`, `setBannedAt`, `rememberGoogleSub`, `linkGoogle`, `unlinkGoogle`, `softDeleteQuarantine`, `clearDeletedAt`, `anonymizeAndSoftDelete`, `listIdsWithDeletedAt`, `listIdsDeletedBefore`, `findStorageQuotaBytes`, `addExtraStorage`, `listAdmins`
+- **`User`**: `create`, `findByEmail`, `findByPendingEmail`, `findByNickname`, `findNicknamesByIds`, `findById`, `listActiveKeyset`, `findByIdIncludingDeleted`, `findByEmailIncludingDeleted`, `findByNicknameIncludingDeleted`, `updateProfile`, `updatePassword`, `updatePasswordClearingEmailChallenge`, `updateLastLoginDevice`, `setEmailChallenge`, `restoreEmailChallenge`, `clearEmailChallenge`, `clearEmailChangeChallenge`, `markEmailVerified`, `clearEmailVerified`, `applyPendingEmail`, `findByEmailTokenHash`, `setBannedAt`, `rememberGoogleSub`, `linkGoogle`, `unlinkGoogle`, `softDeleteQuarantine`, `clearDeletedAt`, `anonymizeAndSoftDelete`, `listIdsWithDeletedAt`, `listIdsDeletedBefore`, `findExtraStorageMb`, `addExtraStorage`, `listAdmins`
 - **`File`**: `findByKey`, `createPending` (aceita `thumbnailKey/Url`), `markPublished`, `finishPending`, `markFailed`, `markOrphanByUrl`, `findById`, `listPublishedByOwner`, `listOwnedForErasure`, `markOrphanById`, `countPublishedByOwner`, `sumPublishedBytesByOwner`, `sumReservedBytesByOwner`
 - **`ActiveSession`**: `create`, `upsertFromClaims`, `listByUserId`, `findByIdForUser`, `deleteById`, `deleteAllForUserExceptJti`, `deleteAllForUser`, `deleteByJti`, `existsForJti`
 - **`SessionEvent`**: `create`, `createFromJtiHash`, `existsForJti`
@@ -51,6 +51,7 @@ Todos recebem `Prisma.TransactionClient` e lançam `RepositoryError` em falha de
 - **`ModerationCase`**: `findById`, `findByContent`, `listPage`, `listByOwner`, `create`, `countReport`, `addDecision`, `addAppeal`
 - **`ContentReport`**: `existsForReporter`, `create`, `listByCase`, `listByReporter`
 - **`Purchase`**: `create`, `findById`, `findIdByPaymentIntent`, `findLatestOpen`, `listPage`, `listByUser`, `listIdsToCheck`, `saveState` (só com a versão lida), `markChecked`
+- **`Subscription`**: `findByUser`, `findUserIdByCustomer`, `findActivePlan` (os benefícios de agora), `saveCheckout`, `saveState` (só com a versão lida), `listUserIdsToCheck`, `requestCheck`, `markChecked` (falhou: volta em 1 h)
 - **`AiLog`**: `create`, `countByUserSince`, `sumTokensByUserSince`, `listByUser`
 - **`Notification`**: `create`, `listByUser`, `countUnread`, `markRead`, `markAllRead`, `listAllByUser`
 - **`PushSubscription`**: `upsertByEndpoint`, `listByUser`, `countByUser`, `deleteByEndpoint`, `deleteExpiredByEndpoint`
@@ -61,6 +62,7 @@ Todos recebem `Prisma.TransactionClient` e lançam `RepositoryError` em falha de
 - **`Storage/Storage.service`**: S3/Spaces: `upload`, `deleteObject`, `getPresignedGetUrl`, `getPresignedPutUrl`, `readObjectStart`, `copyIfUnchanged`, `buildPublicUrl`, `keyFromCanonicalUrl` (`storage.port.ts`)
 - **`Storage/File.manager`**: `storeAvatar`, `storeImage` (normaliza + thumbnail), `requestDirectUpload`, `completeDirectUpload`, `discardDirectUpload`, `orphanByUrl`, `deletePublishedByFileId`, `deleteAllOwnedObjectsByOwner`, `thumbnailKeyFor`
 - **`Storage/imageProcessor`**: `SharpImageProcessor` (`ImageProcessorPort`), `normalizeToWebp`, `resizeThumbnailWebp`, `isWebpBuffer`
+- **`Storage/storageQuota`**: `findStorageQuotaBytes` (cota grátis + espaço comprado + plano)
 - **`Storage/StorageUrl.service`**: URL assinada com cache; `withSignedPublicUser` (foto e thumbnail)
 - **`Storage/RemoteFetch.service`**: `fetchImage` seguro contra SSRF
 - **`Email/Email.service`**: Fachada `getEmailService()` → `Brevo.service` ou noop (`email.port.ts`)
@@ -68,6 +70,7 @@ Todos recebem `Prisma.TransactionClient` e lançam `RepositoryError` em falha de
 - **`AI/AI.service`**: `AIService` (`AiPort`): `generateText`, `summarize`, `generateTitle`, `classify`, os dois primeiros também em partes (`AiStream`); `getAIService()`; `AiLog.recorder`; `AiQuota`; `generateWithFallback`; `vendors/Anthropic.service`, `vendors/OpenAI.service`
 - **`Captcha/Turnstile.service`**: `isEnabled`, `verify` (`captcha.port.ts`); na tela, o hook `useCaptcha` (`src/components/auth`)
 - **`Billing/Stripe.service`**: `isEnabled`, `createCheckout`, `readPayment`, `refund`, `parseWebhook`, `findPurchaseId` (`billing.port.ts`); `Billing/disputes` (o que cada situação de contestação significa)
+- **`Billing/StripeSubscriptions.service`**: `isEnabled`, `createCustomer`, `read`, `stopRenewals`, `openCheckout`, `openPortal` (`subscriptions.port.ts`); as duas usam `Billing/stripeClient`
 - **`WebPush/WebPush.service`**: `sendToUser`, `isEnabled`, `getPublicKey`, `buildPushBody` (`webPush.port.ts`)
 - **`resilience/externalBreakers`**: Circuit breakers: brevo, spaces, anthropic, openai, turnstile, stripe
 - **`Example/Example.service`**: Exemplo de serviço
@@ -87,7 +90,8 @@ Todos recebem `Prisma.TransactionClient` e lançam `RepositoryError` em falha de
 - **Exclusão**: `deleteUserAccount`, `getAccountDeletionStatus`, `cancelAccountDeletion`, `keepAccountDeletion`
 - **2FA**: `getTwoFactorStatus`, `beginTwoFactorSetup`, `enableTwoFactor`, `disableTwoFactor`, `regenerateRecoveryCodes`, `verifyTwoFactorLogin` (+ `shared/completeLogin`, `shared/secondFactor`, `shared/loginRestriction`)
 - **Moderação**: `reportContent`, `listModerationCases`, `getModerationCase`, `decideModeration`, `getModerationAppeal`, `appealModeration` (+ `shared/moderatedContent`: registro dos tipos de conteúdo; `shared/notifyModerationDecision`)
-- **Compras**: `startCheckout`, `syncPurchase` (única que grava o estado e entrega), `refreshPurchase`, `processBillingWebhook`, `sweepPurchases`, `refundPurchase`, `listPurchases`, `listAdminPurchases` (+ `shared/productDelivery`: entrega por tipo de produto; `shared/notifyPurchaseChange`; `shared/purchaseView`)
+- **Compras**: `startCheckout`, `syncPurchase` (única que grava o estado e entrega), `refreshPurchase`, `processBillingWebhook`, `sweepBilling`, `refundPurchase`, `listPurchases`, `listAdminPurchases` (+ `shared/productDelivery`: entrega por tipo de produto; `shared/notifyPurchaseChange`; `shared/billingNotices`; `shared/purchaseView`)
+- **Assinaturas**: `startSubscription`, `syncSubscription` (única que grava o estado), `getSubscription`, `openBillingPortal` (+ `shared/subscriptionView`). Webhook e `sweepBilling` são os mesmos das compras
 - **Admin**: `listAdminUsers`, `listAuditEvents`, `createImpersonationToken`, `consumeImpersonationToken`
 - **Notificações**: `createNotification` (ponto de entrada interno), `listNotifications`, `markNotificationRead`, `markAllNotificationsRead`
 - **Push**: `registerPushSubscription`, `unregisterPushSubscription`, `sendTestPushNotification`

@@ -1,7 +1,7 @@
 import UseCaseMasterPort, { Injectables } from '@/masterPorts/UseCase.masterport'
 import FileRepository from '@/repositories/File.repository'
-import UserRepository from '@/repositories/User.repository'
 import { ValidationError } from '@/errors'
+import { findStorageQuotaBytes } from '@/services/Storage/storageQuota'
 
 type Input = {
 	userId: string
@@ -30,7 +30,7 @@ export default class GetUserStorageStats extends UseCaseMasterPort<Input, Output
 		const [fileCount, usedBytes, quotaBytes] = await Promise.all([
 			fileRepository.countPublishedByOwner(input.userId),
 			fileRepository.sumPublishedBytesByOwner(input.userId),
-			new UserRepository(injectables.prisma).findStorageQuotaBytes(input.userId),
+			findStorageQuotaBytes(injectables.prisma, input.userId),
 		])
 
 		return { fileCount, usedBytes, quotaBytes }

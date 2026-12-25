@@ -1,3 +1,4 @@
+import { PLANS } from '@/constants/plans'
 import GetUserStorageStats from '@/useCases/getUserStorageStats.usecase'
 import { mockPrismaRuntime } from '../helpers/mockDbCommander'
 
@@ -11,13 +12,17 @@ jest.mock('@/repositories/File.repository', () => {
 import FileRepository from '@/repositories/File.repository'
 
 describe('GetUserStorageStats', () => {
-	mockPrismaRuntime({ user: { findUnique: jest.fn(async () => ({ extraStorageMb: 1024 })) } })
+	const subscription = { planKey: 'plus', status: 'active' }
+	mockPrismaRuntime({
+		user: { findUnique: jest.fn(async () => ({ extraStorageMb: 1024 })) },
+		subscription: { findUnique: jest.fn(async () => subscription) },
+	})
 
 	beforeEach(() => {
 		jest.clearAllMocks()
 	})
 
-	it('returns file count, used bytes and the quota with purchased space', async () => {
+	it('returns file count, used bytes and the quota with purchased and plan space', async () => {
 		const countPublishedByOwner = jest.fn().mockResolvedValue(12)
 		const sumPublishedBytesByOwner = jest.fn().mockResolvedValue(5_242_880)
 
@@ -34,6 +39,11 @@ describe('GetUserStorageStats', () => {
 
 		expect(countPublishedByOwner).toHaveBeenCalledWith('user-1')
 		expect(sumPublishedBytesByOwner).toHaveBeenCalledWith('user-1')
-		expect(result).toEqual({ fileCount: 12, usedBytes: 5_242_880, quotaBytes: 2 * 1024 ** 3 })
+		const freeAndPurchased = 2 * 1024 ** 3
+		expect(result).toEqual({
+			fileCount: 12,
+			usedBytes: 5_242_880,
+			quotaBytes: freeAndPurchased + PLANS.plus.storageMb * 1024 ** 2,
+		})
 	})
 })

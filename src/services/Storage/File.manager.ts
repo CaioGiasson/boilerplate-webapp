@@ -9,8 +9,8 @@ import {
 } from '@/constants/directUpload'
 import { USER_STORAGE_QUOTA_BYTES } from '@/constants/storageQuota'
 import FileRepository from '@/repositories/File.repository'
-import UserRepository from '@/repositories/User.repository'
 import { SharpImageProcessor, type ImageProcessorPort, type ImageVariant } from '@/services/Storage/imageProcessor'
+import { findStorageQuotaBytes } from '@/services/Storage/storageQuota'
 import { getStorageService } from '@/services/Storage/Storage.service'
 import type { StoragePort } from '@/services/Storage/storage.port'
 import type { File, Prisma } from '@prisma/client'
@@ -72,7 +72,7 @@ export default class FileManager {
 		imageProcessor?: ImageProcessorPort
 	): FileManager {
 		return new FileManager(storage, new FileRepository(prisma), imageProcessor, (ownerId) =>
-			new UserRepository(prisma).findStorageQuotaBytes(ownerId)
+			findStorageQuotaBytes(prisma, ownerId)
 		)
 	}
 

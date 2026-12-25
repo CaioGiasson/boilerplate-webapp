@@ -121,6 +121,7 @@ export async function deleteE2eUsers(): Promise<void> {
 	await prismaClient().aiLog.deleteMany({ where: { userId: { in: ids } } })
 	await prismaClient().notification.deleteMany({ where: { userId: { in: ids } } })
 	await prismaClient().purchase.deleteMany({ where: { userId: { in: ids } } })
+	await prismaClient().subscription.deleteMany({ where: { userId: { in: ids } } })
 	await prismaClient().contentReport.deleteMany({ where: { reporterId: { in: ids } } })
 	await prismaClient().moderationCase.deleteMany({ where: { ownerId: { in: ids } } })
 	await prismaClient().auditEvent.deleteMany({

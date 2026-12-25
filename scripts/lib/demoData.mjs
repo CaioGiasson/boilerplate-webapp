@@ -109,6 +109,45 @@ async function addPurchase(prisma, env, user, { productKey, units, amountCents, 
 	await prisma.purchase.update({ where: { id: purchase.id }, data: { checkoutSessionId: session.id } })
 }
 
+/** Plano Plus em dia, no banco e na Stripe simulada. Os valores são os de `src/constants/plans.ts`. */
+async function addSubscription(prisma, env, user) {
+	const post = async (path, form) =>
+		(await fetch(`${env.STRIPE_FAKE_URL}/v1/${path}`, { method: 'POST', body: new URLSearchParams(form) })).json()
+
+	const customer = await post('customers', { email: user.email })
+	const product = await post('products', { id: 'app_plan_plus', name: 'Plus' })
+	const price = await post('prices', {
+		product: product.id,
+		currency: 'brl',
+		unit_amount: 1490,
+		'recurring[interval]': 'month',
+		lookup_key: 'app_plan_plus_month_1490_brl',
+	})
+	const session = await post('checkout/sessions', {
+		mode: 'subscription',
+		customer: customer.id,
+		'line_items[0][price]': price.id,
+		success_url: `${env.APP_BASE_URL}/pt/store?subscription=started`,
+		cancel_url: `${env.APP_BASE_URL}/pt/store`,
+		expires_at: Math.floor(Date.now() / 1000) + 3600,
+	})
+	await fetch(session.url, {
+		method: 'POST',
+		body: new URLSearchParams({ action: 'subscribe', webhook: 'off' }),
+		redirect: 'manual',
+	})
+	await prisma.subscription.create({
+		data: {
+			userId: user.id,
+			customerId: customer.id,
+			planKey: 'plus',
+			interval: 'month',
+			status: 'active',
+			currentPeriodEnd: ago(-24 * 30),
+		},
+	})
+}
+
 /** @param {Record<string, string>} env ambiente de `buildDemoEnv` */
 export async function seedDemo(env) {
 	// Num clone novo o Prisma Client só existe depois do `prisma generate` que a própria demo roda.
@@ -258,6 +297,7 @@ export async function seedDemo(env) {
 			},
 		})
 		await prisma.user.update({ where: { id: helena.id }, data: { bannedAt: ago(48) } })
+		await addSubscription(prisma, env, beatriz)
 		const storage = { productKey: 'storage_10gb', units: 10 * 1024, amountCents: 1990 }
 		await addPurchase(prisma, env, marina, { ...storage, hours: 24 * 12, action: 'card' })
 		await addPurchase(prisma, env, beatriz, { ...storage, hours: 30, action: 'card' })

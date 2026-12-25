@@ -19,6 +19,7 @@ erDiagram
   User ||--o{ ContentReport : reporterId
   ModerationCase ||--o{ ContentReport : caseId
   User ||--o{ Purchase : userId
+  User ||--o| Subscription : userId
   User ||--o{ Notification : userId
   User ||--o{ PushSubscription : userId
 ```
@@ -41,6 +42,7 @@ Sem relações Prisma declaradas: o vínculo é por `ObjectId` guardado (`userId
 | `ModerationCase`        | Um por conteúdo (`@@unique([contentType, contentId])`): situação, decisões e recurso. Ver abaixo                                       |
 | `ContentReport`         | Denúncia: uma por pessoa e caso                                                                                                        |
 | `Purchase`              | Compra única: preço e quantidade do momento, situação, reembolso e contestação. Ver abaixo                                             |
+| `Subscription`          | Assinatura da pessoa (`userId` único): cliente na Stripe, plano, situação e fim. Ver abaixo                                            |
 | `Notification`          | Sino in-app                                                                                                                            |
 | `PushSubscription`      | Aparelho inscrito no Web Push (`endpoint` único)                                                                                       |
 | `Example`               | Exemplo de arquitetura (não é domínio)                                                                                                 |
@@ -62,7 +64,7 @@ Sem relações Prisma declaradas: o vínculo é por `ObjectId` guardado (`userId
 ### `File`
 
 - `key` único: `{ownerId}/{categoria}/{hash}.webp` (e `{hash}.thumb.webp` em `thumbnailKey`). Legados podem ter outras extensões e não ter thumbnail.
-- `sizeBytes` = principal + thumbnail; só `status = published` conta na cota (1 GiB mais `User.extraStorageMb`).
+- `sizeBytes` = principal + thumbnail; só `status = published` conta na cota (1 GiB mais `User.extraStorageMb` e o plano: `findStorageQuotaBytes`).
 - Ciclo: `pending` → `published` | `failed`; `orphan` quando substituído/removido; o `retention-purge` apaga os objetos de órfãos com mais de 7 dias (as **duas** chaves).
 
 ### `Job`
@@ -94,6 +96,13 @@ Sem relações Prisma declaradas: o vínculo é por `ObjectId` guardado (`userId
 - `amountCents`, `currency` e `units` são os da hora da compra; mudar `PRODUCTS` não muda compra antiga. `productKey` nunca é renomeada nem apagada (`retired` tira de venda).
 - `User.extraStorageMb` só muda por `addExtraStorage` (soma atômica, sem ficar negativo).
 - Registro financeiro: entra na exportação (sem os ids da Stripe) e **fica** depois do hard purge, ligado à conta anonimizada.
+
+### `Subscription`
+
+- Cópia do que a Stripe diz: só `SyncSubscription` grava a situação, com `version` conferida. `status` é o da Stripe; o que dá direito ao plano está em `src/constants/plans.ts` (`isActiveSubscription`), e benefício se lê com `findActivePlan`, nunca pela coluna.
+- `planKey` nunca é renomeada nem apagada (`retired` tira de venda). `endsAt` preenchido = não renova.
+- Conta apagada ou banida: `requestCheck` na mesma transação, e a próxima `billing.sweep` para a cobrança. Outro caminho que tire a conta do ar precisa chamá-la.
+- A linha fica depois do hard purge, como `Purchase`.
 
 ### `AiLog`, `Notification`, `PushSubscription`
 

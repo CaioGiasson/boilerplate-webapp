@@ -14,7 +14,8 @@
 2. Seta `deletedAt` e `sessionsRevokedAt`; apaga `ActiveSession` do usuário; revoga o jti atual.
 3. **Não** anonimiza, **não** altera senha, **não** soft-deleta imagens em massa, **não** apaga Spaces.
 4. Envia e-mail de quarentena (best-effort) com data do pedido, prazo e aviso LGPD de exclusão irrecuperável.
-5. Limpa cookies e redireciona o client para `/account-delete`.
+5. Se a pessoa assina um plano, pede o fim da cobrança: a `billing.sweep` cancela a renovação em até 15 minutos ([`billing.md`](billing.md#assinaturas)). Restaurar a conta não desfaz isso; a pessoa desfaz no portal.
+6. Limpa cookies e redireciona o client para `/account-delete`.
 
 ## Restauração
 

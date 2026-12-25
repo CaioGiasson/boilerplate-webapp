@@ -1,3 +1,4 @@
+import type { PlanInterval, PlanKey } from '@/constants/plans'
 import type { ProductKey, PurchaseStatus } from '@/constants/products'
 
 export const locales = ['pt', 'en', 'es'] as const
@@ -425,6 +426,24 @@ export type AppMessages = {
 		}
 	}
 	billing: {
+		plans: Record<PlanKey, { name: string; description: string }>
+		intervals: Record<PlanInterval, string>
+		pricePer: Record<PlanInterval, string>
+		plansTitle: string
+		plansHint: string
+		productsTitle: string
+		intervalLabel: string
+		subscribe: string
+		subscribePlan: string
+		managePlan: string
+		planRenews: string
+		planEnds: string
+		planPastDue: string
+		planSuspended: string
+		unknownPlan: string
+		subscriptionActive: string
+		subscriptionLoadError: string
+		alreadySubscribed: string
 		title: string
 		hint: string
 		products: Record<ProductKey, { name: string; description: string }>

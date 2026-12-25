@@ -29,20 +29,20 @@ Registro interno das operações de tratamento (LGPD art. 37; GDPR art. 30) e ca
 | **OpenAI** (opcional, em `AI_PROVIDER`)                 | Operador (IA generativa)                                     | Global (EUA)                                                                       | Texto enviado pelos use cases que chamam o AI Service (prompt) e resposta; cópia em `AiLog` por 90 dias                                                                                          | [ ] DPA / termos OpenAI **antes** de habilitar em produção · desligado por padrão                                                |
 | **Serviços de push do navegador** (opcional, `VAPID_*`) | Operador (entrega de notificação)                            | Global (Google FCM, Mozilla, Apple)                                                | Conteúdo da notificação (`title`, `text`, `link`) e o `endpoint` do aparelho; o app não envia dado de cadastro                                                                                   | [ ] Termos de cada serviço; desligado sem `VAPID_*`                                                                              |
 | **Cloudflare Turnstile** (opcional, `TURNSTILE_*`)      | Operador (captcha)                                           | Global (Cloudflare, EUA)                                                           | IP e sinais do navegador de quem abre cadastro, login ou recuperação de senha; o app envia só o token, sem dado de cadastro                                                                      | [ ] DPA / termos Cloudflare e citação na política **antes** de ligar; desligado por padrão                                       |
-| **Stripe** (opcional, `STRIPE_*`)                       | Operador (pagamentos) e controladora do que a lei exige dela | Global (EUA)                                                                       | E-mail de quem compra, produto, valor e id da compra; os dados do cartão ou do Pix vão direto do navegador para a Stripe e não passam pelo app                                                   | [ ] DPA / termos Stripe e citação na política **antes** de ligar; desligado por padrão                                           |
+| **Stripe** (opcional, `STRIPE_*`)                       | Operador (pagamentos) e controladora do que a lei exige dela | Global (EUA)                                                                       | E-mail de quem compra, produto ou plano, valor e id da compra ou da conta; os dados do cartão ou do Pix vão direto do navegador para a Stripe e não passam pelo app                              | [ ] DPA / termos Stripe e citação na política **antes** de ligar; desligado por padrão                                           |
 
 ## Atividades de tratamento (resumo)
 
-| Atividade                      | Sistemas                                      | Observação                                                                 |
-| ------------------------------ | --------------------------------------------- | -------------------------------------------------------------------------- |
-| Cadastro / login / sessão      | App + Mongo (+ Google OAuth opcional)         | Cookie HttpOnly; JWT com `jti`; IdP Google quando configurado              |
-| Upload / leitura de imagens    | App + Spaces (+ Mongo metadados)              | Bucket privado; leitura via URL assinada (SEC-C01)                         |
-| Exportação de dados do titular | App                                           | JSON da conta (PRIV-I01)                                                   |
-| Exclusão de conta              | App + Spaces + Mongo                          | Imediata no online (PRIV-C04)                                              |
-| Notificações e push (opcional) | App + Mongo + serviço de push do navegador    | Sino sempre; push só com `VAPID_*`; cada aparelho assina por conta própria |
-| Chamadas de IA (opcional)      | App + Anthropic e/ou OpenAI + Mongo (`AiLog`) | Flag `ai_enabled`; log com retenção de 90 dias e exportável                |
-| Compras (opcional)             | App + Stripe + Mongo (`Purchase`)             | Só com `STRIPE_*`; o app não vê os dados do cartão                         |
-| Health / scripts admin         | App / CLI                                     | Scripts admin recusados em production (SEC-I16)                            |
+| Atividade                        | Sistemas                                          | Observação                                                                 |
+| -------------------------------- | ------------------------------------------------- | -------------------------------------------------------------------------- |
+| Cadastro / login / sessão        | App + Mongo (+ Google OAuth opcional)             | Cookie HttpOnly; JWT com `jti`; IdP Google quando configurado              |
+| Upload / leitura de imagens      | App + Spaces (+ Mongo metadados)                  | Bucket privado; leitura via URL assinada (SEC-C01)                         |
+| Exportação de dados do titular   | App                                               | JSON da conta (PRIV-I01)                                                   |
+| Exclusão de conta                | App + Spaces + Mongo                              | Imediata no online (PRIV-C04)                                              |
+| Notificações e push (opcional)   | App + Mongo + serviço de push do navegador        | Sino sempre; push só com `VAPID_*`; cada aparelho assina por conta própria |
+| Chamadas de IA (opcional)        | App + Anthropic e/ou OpenAI + Mongo (`AiLog`)     | Flag `ai_enabled`; log com retenção de 90 dias e exportável                |
+| Compras e assinaturas (opcional) | App + Stripe + Mongo (`Purchase`, `Subscription`) | Só com `STRIPE_*`; o app não vê os dados do cartão                         |
+| Health / scripts admin           | App / CLI                                         | Scripts admin recusados em production (SEC-I16)                            |
 
 ## Transferência internacional
 

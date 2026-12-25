@@ -35,6 +35,8 @@ export type BillingEvent = {
 	type: string
 	purchaseId: string | null
 	paymentIntentId: string | null
+	/** Cliente dono da assinatura, quando o evento é de assinatura. */
+	subscriberId: string | null
 }
 
 /** Provedor de pagamento. Adaptador atual: Stripe. */

@@ -117,6 +117,9 @@ describe('ExportUserData', () => {
 					{ contentType: 'account', status: 'open', decisions: [], createdAt: user.createdAt },
 				]),
 			},
+			subscription: {
+				findUnique: jest.fn(async () => ({ customerId: 'cus_secret', planKey: 'plus', status: 'active' })),
+			},
 			purchase: {
 				findMany: jest.fn(async () => [
 					{
@@ -146,6 +149,8 @@ describe('ExportUserData', () => {
 		expect(result.purchases).toEqual([
 			expect.objectContaining({ productKey: 'storage_10gb', amountCents: 1990, status: 'paid' }),
 		])
+		expect(result.subscription).toMatchObject({ planKey: 'plus', active: true })
+		expect(JSON.stringify(result)).not.toContain('cus_secret')
 		expect(JSON.stringify(result.purchases)).not.toContain('_secret')
 		expect(result.user).toEqual({
 			id: 'user-1',

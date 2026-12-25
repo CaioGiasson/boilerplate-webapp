@@ -116,6 +116,7 @@ describe('StripeService contra a Stripe simulada', () => {
 			type: 'charge.refunded',
 			purchaseId: PURCHASE_ID,
 			paymentIntentId: 'pi_1',
+			subscriberId: null,
 		})
 		const refused = { code: 'INVALID_SIGNATURE', statusCode: 400 }
 		await expect(stripe.parseWebhook(body, sign('outro'))).rejects.toMatchObject(refused)

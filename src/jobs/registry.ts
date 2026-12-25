@@ -29,7 +29,7 @@ export function buildPeriodicJobs(): PeriodicJobs {
 		'billing.sweep': {
 			everySeconds: 15 * 60,
 			run: async () => {
-				await getDependencies().sweepPurchasesUseCase.run()
+				await getDependencies().sweepBillingUseCase.run()
 			},
 		},
 	}

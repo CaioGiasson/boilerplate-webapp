@@ -12,6 +12,8 @@ jest.mock('@/services/Email/Email.service', () => ({
 	getEmailService: () => ({ send: sendMail }),
 }))
 
+const requestCheck = jest.fn(async () => ({ count: 0 }))
+
 function activeUser(overrides: Record<string, unknown> = {}) {
 	return {
 		id: USER_ID,
@@ -55,6 +57,7 @@ describe('DeleteUserAccount', () => {
 				findFirst: jest.fn(async () => activeUser({ passwordHash })),
 				update: userUpdate,
 			},
+			subscription: { updateMany: requestCheck },
 			activeSession: { deleteMany: jest.fn() },
 			sessionEvent: { findFirst: jest.fn(), create: jest.fn() },
 		})
@@ -87,6 +90,7 @@ describe('DeleteUserAccount', () => {
 				findFirst: jest.fn(async () => activeUser({ passwordHash })),
 				update: userUpdate,
 			},
+			subscription: { updateMany: requestCheck },
 			activeSession: { deleteMany: deleteManySessions },
 			sessionEvent: {
 				findFirst: jest.fn(async () => null),
@@ -114,6 +118,10 @@ describe('DeleteUserAccount', () => {
 		expect(userUpdate.mock.calls[0][0].data.email).toBeUndefined()
 		expect(userUpdate.mock.calls[0][0].data.passwordHash).toBeUndefined()
 		expect(deleteManySessions).toHaveBeenCalled()
+		expect(requestCheck).toHaveBeenCalledWith({
+			where: { userId: USER_ID },
+			data: { checkedAt: new Date(0), version: { increment: 1 } },
+		})
 		expect(sendMail).toHaveBeenCalledWith(
 			expect.objectContaining({
 				to: 'ada@example.com',
@@ -138,6 +146,7 @@ describe('DeleteUserAccount', () => {
 				),
 				update: userUpdate,
 			},
+			subscription: { updateMany: requestCheck },
 			activeSession: { deleteMany: jest.fn(async () => ({ count: 0 })) },
 			sessionEvent: { findFirst: jest.fn(), create: jest.fn() },
 		})

@@ -114,6 +114,9 @@ export function buildModerationMail(
 }
 
 export type PurchaseNotice =
+	| 'subscriptionStarted'
+	| 'subscriptionPaymentFailed'
+	| 'subscriptionEnded'
 	| 'purchasePaid'
 	| 'purchaseFailed'
 	| 'purchaseRefunded'
@@ -121,7 +124,7 @@ export type PurchaseNotice =
 	| 'disputeOpened'
 	| 'disputeClosed'
 
-/** Aviso sobre uma compra, para quem comprou ou para a administração. */
+/** Aviso sobre uma compra ou assinatura, para quem comprou ou para a administração. */
 export function buildPurchaseMail(
 	input: MailInput & { notice: PurchaseNotice; path: string; details: PurchaseDetails }
 ): RenderedEmail {

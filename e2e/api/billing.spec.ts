@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import { expect, test, type APIRequestContext } from '@playwright/test'
+import { PLANS } from '../../src/constants/plans'
 import { PRODUCTS } from '../../src/constants/products'
 import { headersFor, json, newUser, register, type E2eUser } from '../support/api'
 import { deleteE2eUsers, disconnectDb, prismaClient, setRole } from '../support/db'
@@ -120,4 +121,52 @@ test('webhook sem assinatura válida é recusado', async ({ request }) => {
 	})
 	expect(response.status()).toBe(400)
 	expect(await json(response)).toMatchObject({ code: 'INVALID_SIGNATURE' })
+})
+
+test('assinatura: webhook dá o espaço, troca de plano, uma por pessoa, e exclusão da conta para a renovação', async ({
+	request,
+}) => {
+	const user = await signedUp(request)
+	const body = { planKey: 'plus', interval: 'month', locale: 'pt' }
+	const subscribe = () => post(request, user, '/subscription/checkout', body)
+	const quota = async () =>
+		(await json<{ data: { quotaBytes: number } }>(await request.get('/api/v1/users/me/stats'))).data.quotaBytes
+	const freeBytes = await quota()
+	const extraBytes = async () => (await quota()) - freeBytes
+
+	expect((await post(request, user, '/subscription/portal', {})).status()).toBe(404)
+	const opened = await subscribe()
+	expect(opened.status()).toBe(201)
+	const { checkoutUrl } = (await json<{ data: { checkoutUrl: string } }>(opened)).data
+	await act(request, checkoutUrl, 'subscribe')
+	expect(await extraBytes()).toBe(PLANS.plus.storageMb * 1024 ** 2)
+	const again = await subscribe()
+	expect(again.status()).toBe(409)
+	expect(await json(again)).toMatchObject({ code: 'ALREADY_SUBSCRIBED' })
+
+	const portal = await post(request, user, '/subscription/portal', { locale: 'pt' })
+	const { portalUrl } = (await json<{ data: { portalUrl: string } }>(portal)).data
+	const page = await (await request.get(portalUrl)).text()
+	const proMonthly = /value="(price_\w+)">Trocar para Pro: [\d.]+ BRL\/month/.exec(page)![1]
+	await act(request, portalUrl, proMonthly, 'off')
+	const refreshed = await post(request, user, '/subscription/refresh')
+	expect(await json(refreshed)).toMatchObject({ data: { subscription: { planKey: 'pro', endsAt: null } } })
+	expect(await extraBytes()).toBe(PLANS.pro.storageMb * 1024 ** 2)
+
+	const removed = await request.delete('/api/v1/users/me', {
+		headers: headersFor(user),
+		data: { currentPassword: user.password },
+	})
+	expect(removed.ok()).toBe(true)
+	const row = await prismaClient().subscription.findUniqueOrThrow({ where: { userId: user.id } })
+	expect(row.checkedAt.getTime()).toBe(0)
+
+	// A troca para um plano mais barato fica marcada para o fim do período, e o aviso dela já encontra a conta excluída.
+	const plusMonthly = /value="(price_\w+)">Trocar para Plus: [\d.]+ BRL\/month/.exec(
+		await (await request.get(portalUrl)).text()
+	)![1]
+	await act(request, portalUrl, plusMonthly)
+	const stopped = await prismaClient().subscription.findUniqueOrThrow({ where: { userId: user.id } })
+	expect(stopped).toMatchObject({ planKey: 'pro', status: 'active' })
+	expect(stopped.endsAt).toBeInstanceOf(Date)
 })

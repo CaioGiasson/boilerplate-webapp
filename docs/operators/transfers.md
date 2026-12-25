@@ -44,7 +44,7 @@ Com `TURNSTILE_*` configurado, o navegador de quem abre cadastro, login ou recup
 
 ## Stripe (opcional)
 
-Com `STRIPE_*` configurado, quem compra é levado à página da Stripe, que recebe o e-mail, o produto e os dados do pagamento. O app envia o e-mail, o valor e o id da compra. É uma **transferência internacional** adicional: cite-a na política antes de ligar.
+Com `STRIPE_*` configurado, quem compra é levado à página da Stripe, que recebe o e-mail, o produto e os dados do pagamento. O app envia o e-mail, o valor e o id da compra; na assinatura, também o id da conta. É uma **transferência internacional** adicional: cite-a na política antes de ligar.
 
 ## Anthropic e OpenAI (opcional)
 

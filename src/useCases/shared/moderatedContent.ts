@@ -4,6 +4,7 @@ import { isAdminRole } from '@/constants/userRole'
 import { ForbiddenError } from '@/errors'
 import { FEATURE_FLAGS, isFeatureActive } from '@/managers/FeatureFlag.manager'
 import ActiveSessionRepository from '@/repositories/ActiveSession.repository'
+import SubscriptionRepository from '@/repositories/Subscription.repository'
 import UserRepository from '@/repositories/User.repository'
 
 export type ModeratedContent = {
@@ -29,6 +30,7 @@ export const MODERATED_CONTENT: Record<ModeratedContentType, ModeratedContent> =
 				const user = await users.findByIdIncludingDeleted(id)
 				if (isAdminRole(user?.role)) throw new ForbiddenError('Admins cannot be banned', 'ADMIN_NOT_BANNABLE')
 				await new ActiveSessionRepository(prisma).deleteAllForUser(id)
+				await new SubscriptionRepository(prisma).requestCheck(id)
 			}
 			await users.setBannedAt(id, removedAt)
 		},

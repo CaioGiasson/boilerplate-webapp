@@ -2,20 +2,23 @@ import UseCaseMasterPort, { Injectables } from '@/masterPorts/UseCase.masterport
 import { NotFoundError, ValidationError } from '@/errors'
 import LogManager from '@/managers/Log.manager'
 import PurchaseRepository from '@/repositories/Purchase.repository'
+import SubscriptionRepository from '@/repositories/Subscription.repository'
 import { getBillingService } from '@/services/Billing/Stripe.service'
 import type { BillingEvent, BillingPort } from '@/services/Billing/billing.port'
 import type SyncPurchase from '@/useCases/syncPurchase.usecase'
+import type SyncSubscription from '@/useCases/syncSubscription.usecase'
 import { isObjectId } from '@/utils/objectId'
 
 type Input = { rawBody: string; signature: string }
 
 /**
- * O evento só diz qual compra conferir: o estado é lido da Stripe. Por isso evento repetido, atrasado ou fora de ordem
+ * O evento só diz qual compra ou assinatura conferir: o estado é lido da Stripe. Por isso evento repetido, atrasado ou fora de ordem
  * não faz mal. Falha lança, e a Stripe envia de novo por até três dias.
  */
 export default class ProcessBillingWebhook extends UseCaseMasterPort<Input, void> {
 	constructor(
 		private readonly syncPurchase: SyncPurchase,
+		private readonly syncSubscription: SyncSubscription,
 		private readonly billing: BillingPort = getBillingService()
 	) {
 		super()
@@ -32,14 +35,23 @@ export default class ProcessBillingWebhook extends UseCaseMasterPort<Input, void
 
 	async execute(input: Input, { prisma }: Injectables): Promise<void> {
 		const event = await this.billing.parseWebhook(input.rawBody, input.signature)
-		const purchases = new PurchaseRepository(prisma)
-		const purchaseId = await this.findPurchaseId(event, purchases)
-		// A conta da Stripe pode receber pagamentos de outros sistemas.
-		if (!purchaseId || !isObjectId(purchaseId) || !(await purchases.findById(purchaseId))) {
-			LogManager.info('Billing event ignored', { eventId: event.id, type: event.type })
+		if (event.subscriberId) {
+			const userId = await new SubscriptionRepository(prisma).findUserIdByCustomer(event.subscriberId)
+			if (!userId) return this.ignore(event)
+			await this.syncSubscription.run({ userId })
 			return
 		}
+		const purchases = new PurchaseRepository(prisma)
+		const purchaseId = await this.findPurchaseId(event, purchases)
+		if (!purchaseId || !isObjectId(purchaseId) || !(await purchases.findById(purchaseId))) {
+			return this.ignore(event)
+		}
 		await this.syncPurchase.run({ purchaseId })
+	}
+
+	/** A conta da Stripe pode receber pagamentos de outros sistemas. */
+	private ignore({ id, type }: BillingEvent): void {
+		LogManager.info('Billing event ignored', { eventId: id, type })
 	}
 
 	private async findPurchaseId(event: BillingEvent, purchases: PurchaseRepository): Promise<string | null> {

@@ -85,6 +85,7 @@ Use cases só de leitura usam `transactional = false`, e `tests/conventions/useC
 `SharpImageProcessor` roda no mesmo processo que atende HTTP (limite de 40 milhões de pixels por imagem e 4 uploads simultâneos por processo, `withUploadSlot`).
 
 - **Impacto:** vários uploads grandes simultâneos disputam CPU e memória com as demais rotas.
+- **Limite conhecido:** duas contas ocupam as 4 vagas, e a foto importada no cadastro com Google fica fora da conta.
 - **Caminho:** mover o processamento para um job (o worker de jobs roda no mesmo processo; mover o `sharp` de verdade exige um processo separado, ver ESC-11).
 
 ### ESC-10 — E-mail e push dentro do request

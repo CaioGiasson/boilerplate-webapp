@@ -4,7 +4,7 @@ import { sniffImageMime } from '@/utils/safeImageUrl'
 /** ~4MB JSON body: base64 inflates decoded bytes by ~4/3 vs PROFILE_PHOTO_MAX_BYTES (3MB). */
 export const IMAGE_JSON_BODY_MAX_BYTES = 4 * 1024 * 1024
 
-/** Quem envia devagar segura uma vaga de upload; 60 s bastam para 4 MB a 0,5 Mbps. */
+/** Quem envia devagar segura uma vaga de upload; 60 s bastam para 4 MB a 0,6 Mbps. */
 const BODY_TIMEOUT_MS = 60_000
 
 export function estimateBase64DecodedBytes(base64: string): number {

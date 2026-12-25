@@ -55,7 +55,15 @@ test('foto de perfil é gravada no armazenamento e volta na tela', async ({ page
 	await page.goto('/pt/profile')
 	await page.getByTestId('profile-photo-input').setInputFiles({ name: 'f.png', mimeType: 'image/png', buffer: photo })
 	await page.getByRole('button', { name: t.profile.cropPhotoConfirm }).click()
-	await page.getByRole('button', { name: t.profile.saveProfile }).click()
+
+	const save = page.getByRole('button', { name: t.profile.saveProfile })
+	await page.route('**/photo', (route) =>
+		route.fulfill({ status: 429, json: { success: false, message: 'Busy', code: 'RATE_LIMITED' } })
+	)
+	await save.click()
+	await expect(page.getByText(t.profile.photoUploadBusy)).toBeVisible()
+	await page.unroute('**/photo')
+	await save.click()
 
 	const stored = page.getByTestId('profile-page').locator(`img[src^="${E2E_FAKES_URL}/"]`)
 	await expect(stored).toBeVisible()

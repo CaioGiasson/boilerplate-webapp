@@ -23,6 +23,7 @@ O que muda para quem usa ou opera o app, por versão. Processo: [`docs/operators
 
 ### Corrigido
 
+- Se só a foto do perfil falhar, a mensagem diz isso, em vez de "Nickname inválido". Armazenamento que não responde é abandonado em 15 s por tentativa, em vez de prender o envio para sempre.
 - No celular: o fim da tela não some mais atrás da barra do navegador, tocar num campo não dá zoom no iPhone, e botões e campos têm área de toque de 44 px. Notificações e admin não passam mais da borda da tela.
 - As datas saem no fuso do app (`APP_TIME_ZONE` em `src/constants/app.ts`, padrão `America/Sao_Paulo`), iguais no servidor e no navegador; com o servidor em UTC apareciam 3 h adiantadas. `init-project` aceita `--time-zone`.
 - Select e menu abrem por cima do modal, e no celular a página não trava mais depois de escolher um item do menu da conta. Se o seu projeto tem `z-index` próprio acima de 40, use a escala nova ([`CONTEXT-DS.md`](CONTEXT-DS.md#camadas-z-index)).

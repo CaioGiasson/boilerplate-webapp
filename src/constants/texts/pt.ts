@@ -147,6 +147,8 @@ const pt: AppMessages = {
 		cropPhotoCancel: 'Cancelar',
 		cropPhotoZoom: 'Zoom',
 		cropPhotoFailed: 'Não foi possível preparar a foto. Tente outra imagem.',
+		photoUploadFailed: 'Os outros dados foram salvos, mas a foto não. Tente de novo.',
+		photoUploadBusy: 'Muitos envios ao mesmo tempo. Aguarde alguns segundos e salve a foto de novo.',
 		addPhoto: 'Adicionar foto de perfil',
 		removePhoto: 'Remover foto de perfil',
 		changePhoto: 'Clique para alterar',

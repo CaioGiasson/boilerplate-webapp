@@ -119,6 +119,34 @@ describe('HandleGoogleOAuthCallback', () => {
 		).rejects.toBeInstanceOf(UnauthorizedError)
 	})
 
+	it.each([
+		['Google do vínculo', { googleLinkedAt: new Date(), googleSub: 'google-sub' }, false, '/appeal?token='],
+		[
+			'prazo de exclusão',
+			{ googleLinkedAt: new Date(), googleSub: 'google-sub', deletedAt: new Date() },
+			false,
+			'/appeal?token=',
+		],
+		['outra conta Google', { googleLinkedAt: new Date(), googleSub: 'outro' }, false, '/login/google/link'],
+		['e-mail só pendente', { pendingEmail: 'alice@example.com' }, true, '/login/google/link'],
+	])('conta banida, %s: o link do recurso só sai com a identidade provada', async (_case, extra, isPending, path) => {
+		process.env.JWT_SECRET = 'test-secret-with-at-least-32-characters'
+		const banned = buildUser({ passwordHash: 'hash', bannedAt: new Date(), ...extra })
+		;(UserRepository as unknown as jest.Mock).mockImplementation(() => ({
+			findByEmailIncludingDeleted: jest.fn().mockResolvedValue(isPending ? null : banned),
+			findByPendingEmail: jest.fn().mockResolvedValue(banned),
+		}))
+
+		const result = await new HandleGoogleOAuthCallback(mockGoogle()).run({
+			code: 'code',
+			state: 'state-ok',
+			stateCookie: 'cookie',
+		})
+
+		expect(result.redirectPath.startsWith(path)).toBe(true)
+		expect(result.kind).not.toBe('session')
+	})
+
 	it('conta já vinculada → sessão e alerta de novo login sempre', async () => {
 		const linked = buildUser({
 			googleLinkedAt: new Date(),

@@ -476,6 +476,8 @@ export type AppMessages = {
 		decisionSaved: string
 		decisionFailed: string
 		caseChanged: string
+		adminNotBannable: string
+		moderationDisabled: string
 		ban: string
 		unban: string
 		banTitle: string

@@ -32,6 +32,11 @@ export async function isLoginRestricted(prisma) {
 const countAdmins = (prisma, exceptId) =>
 	prisma.user.count({ where: { role: 'ADMIN', ...ACTIVE, ...(exceptId && { id: { not: exceptId } }) } })
 
+/** Banida, a conta não entraria, e admin não tem o botão de desfazer o banimento. */
+export function assertNotBanned(user) {
+	if (user?.bannedAt) throw new LoginAccessError('Conta banida. Desfaça antes em /admin, aba Moderação.')
+}
+
 /** Inclui a conta no prazo de exclusão: ela ainda entra, para decidir, e pode voltar. */
 const findAccount = (prisma, email) => prisma.user.findUnique({ where: { email } })
 
@@ -59,6 +64,7 @@ async function freeNickname(prisma, email) {
  */
 async function trustedAccount(prisma, email) {
 	const user = await findAccount(prisma, email)
+	assertNotBanned(user)
 	if (user?.emailVerifiedAt) return { user, needsPassword: !user.passwordHash && !user.googleLinkedAt }
 
 	if (user) {

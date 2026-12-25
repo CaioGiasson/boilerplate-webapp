@@ -94,7 +94,7 @@ export default class DecideModeration extends UseCaseMasterPort<Input, Output> {
 			metadata: { caseId: current.id, contentType },
 		})
 
-		const owner = await users.findById(current.ownerId)
+		const owner = await users.findByIdIncludingDeleted(current.ownerId)
 		if (owner && decision !== 'dismiss') {
 			notifyModerationDecision(injectables, {
 				owner,

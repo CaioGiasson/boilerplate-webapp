@@ -2018,7 +2018,7 @@ paths:
                                                       items: { type: object }
                                                   auditEvents:
                                                       type: array
-                                                      description: Ações da trilha de auditoria em que o titular agiu ou foi alvo (sem o id da outra parte)
+                                                      description: Ações da trilha de auditoria em que o titular agiu ou foi alvo (sem o id da outra parte, e com o IP só do que ele mesmo fez)
                                                       items:
                                                           type: object
                                                           properties:

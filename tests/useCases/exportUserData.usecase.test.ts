@@ -75,14 +75,15 @@ describe('ExportUserData', () => {
 			requestId: 'req-12345678',
 			createdAt: new Date('2026-08-23T00:00:00.000Z'),
 		}
-		const adminActed = { ...auditEvent, id: 'a2', actorType: 'admin', actorId: 'admin-9', ip: null }
+		const adminActed = { ...auditEvent, id: 'a2', actorType: 'admin', actorId: 'admin-9', ip: '198.51.100.9' }
+		const dismissed = { ...adminActed, id: 'a3', action: 'admin.moderation_dismissed' }
 
 		mockPrismaRuntime({
 			user: {
 				findFirst: jest.fn(async () => user),
 			},
 			auditEvent: {
-				findMany: jest.fn(async () => [auditEvent, adminActed]),
+				findMany: jest.fn(async () => [auditEvent, adminActed, dismissed]),
 			},
 			file: {
 				findMany: jest.fn(async () => [file]),
@@ -170,7 +171,7 @@ describe('ExportUserData', () => {
 				createdAt: '2026-08-23T00:00:00.000Z',
 			},
 		])
-		expect(JSON.stringify(result)).not.toMatch(/admin-9|nota interna/)
+		expect(JSON.stringify(result)).not.toMatch(/admin-9|198\.51|nota interna|dismissed/)
 		// Denúncia ainda sem decisão não aparece para o denunciado.
 		expect(result.moderation).toEqual([
 			{

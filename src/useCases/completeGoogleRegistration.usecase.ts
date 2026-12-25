@@ -115,12 +115,13 @@ export default class CompleteGoogleRegistration extends UseCaseMasterPort<Input,
 
 		const userRepository = new UserRepository(injectables.prisma)
 		const existing = await userRepository.findByEmail(pending.email)
-		await assertCanSignIn(existing, injectables.prisma)
+		if (!existing) await assertCanSignIn(null, injectables.prisma)
 		if (existing) {
 			// Outra requisição criou a conta: entra nela só se já tem este Google. O vínculo fica com o callback e a tela de senha.
 			if (!existing.googleLinkedAt || existing.googleSub !== pending.googleSub) {
 				throw new ConflictError('Could not complete registration')
 			}
+			await assertCanSignIn(existing, injectables.prisma)
 			const session = await this.mintSession(existing, input, pending.returnUrl, injectables)
 			return { user: existing, isNew: false, session }
 		}

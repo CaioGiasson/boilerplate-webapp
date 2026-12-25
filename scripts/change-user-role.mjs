@@ -13,7 +13,7 @@ import { fileURLToPath } from 'node:url'
 import { PrismaClient } from '@prisma/client'
 import { isProductionEnv, maskEmail } from './lib/operator.mjs'
 import { recordOperatorAudit } from './lib/audit.mjs'
-import { LoginAccessError, assertCanDemote, endSessionsAfterDemotion } from './lib/loginAccess.mjs'
+import { LoginAccessError, assertCanDemote, assertNotBanned, endSessionsAfterDemotion } from './lib/loginAccess.mjs'
 
 const __dirname = dirname(fileURLToPath(import.meta.url))
 loadEnv({ path: resolve(__dirname, '../.env') })
@@ -41,7 +41,7 @@ async function main() {
 		const user = await prisma.user.findFirst({
 			// Rebaixar vale também para conta no prazo de exclusão, que ainda pode voltar.
 			where: { email, ...(role === 'ADMIN' && { OR: [{ deletedAt: null }, { deletedAt: { isSet: false } }] }) },
-			select: { id: true, nickname: true, email: true, role: true },
+			select: { id: true, nickname: true, email: true, role: true, bannedAt: true },
 		})
 		if (!user) {
 			console.error(`User not found: ${maskEmail(email)}`)
@@ -50,6 +50,7 @@ async function main() {
 
 		const previous = user.role ?? 'USER'
 		if (role === 'USER') await assertCanDemote(prisma, user)
+		else assertNotBanned(user)
 		await prisma.user.update({ where: { id: user.id }, data: { role } })
 		if (role === 'USER') await endSessionsAfterDemotion(prisma, user.id)
 		await recordOperatorAudit(prisma, {

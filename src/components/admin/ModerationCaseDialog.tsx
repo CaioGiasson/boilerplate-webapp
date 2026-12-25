@@ -25,6 +25,7 @@ export function ModerationCaseDialog({
 	const [item, setItem] = React.useState<ModerationCaseDetail | null>(null)
 	const [failed, setFailed] = React.useState(false)
 	const [reason, setReason] = React.useState('')
+	const [version, setVersion] = React.useState(0)
 
 	React.useEffect(() => {
 		let cancelled = false
@@ -38,7 +39,7 @@ export function ModerationCaseDialog({
 		return () => {
 			cancelled = true
 		}
-	}, [caseId])
+	}, [caseId, version])
 
 	const options = item
 		? MODERATION_DECISIONS.filter(
@@ -51,7 +52,9 @@ export function ModerationCaseDialog({
 	const submit = async (decision: (typeof options)[number]) => {
 		if (!item) return
 		const { contentType, contentId, updatedAt } = item
-		if (await decide({ contentType, contentId, decision, reason, seenAt: updatedAt })) onDecided()
+		const outcome = await decide({ contentType, contentId, decision, reason, seenAt: updatedAt })
+		if (outcome === 'saved') onDecided()
+		if (outcome === 'changed') setVersion((current) => current + 1)
 	}
 
 	const when = (iso: string) => format.dateTime(new Date(iso), { dateStyle: 'medium', timeStyle: 'short' })

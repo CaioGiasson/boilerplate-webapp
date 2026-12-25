@@ -41,7 +41,10 @@ export function isWriteConflictError(error: unknown): boolean {
 	return false
 }
 
-const CONFLICT_RETRY = { maxAttempts: 5, baseDelayMs: 20, maxDelayMs: 250, shouldRetry: isWriteConflictError }
+/** `ConcurrentWriteError` vem do repository que perdeu a corrida pela chave única: repetir encontra o registro do outro. */
+const shouldRetry = (error: unknown) => error instanceof ConcurrentWriteError || isWriteConflictError(error)
+
+const CONFLICT_RETRY = { maxAttempts: 5, baseDelayMs: 20, maxDelayMs: 250, shouldRetry }
 
 async function rejectConflictAs409<T>(work: () => Promise<T>): Promise<T> {
 	try {

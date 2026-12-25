@@ -27,7 +27,8 @@ export function AccountBanDialog({
 	const onSubmit = async (event: React.FormEvent) => {
 		event.preventDefault()
 		const decision = user.banned ? 'restore' : 'remove'
-		if (await decide({ contentType: 'account', contentId: user.id, decision, reason })) onDecided(!user.banned)
+		const outcome = await decide({ contentType: 'account', contentId: user.id, decision, reason })
+		if (outcome === 'saved') onDecided(!user.banned)
 	}
 
 	return (

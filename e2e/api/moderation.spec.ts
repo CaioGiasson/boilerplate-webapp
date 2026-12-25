@@ -41,6 +41,8 @@ test('denúncia → banimento → recurso → liberação, com aviso e auditoria
 		[1, 2].map(() => post(reporterApi, reporter, '/moderation/reports', { ...target, reason: 'spam' }))
 	)
 	expect(reports.map((response) => response.status()).sort()).toEqual([201, 409])
+	const repeated = reports.find((response) => response.status() === 409)!
+	expect(await json(repeated)).toMatchObject({ code: 'ALREADY_REPORTED' })
 
 	type Case = { id: string; status: string; reportCount: number; updatedAt: string }
 	const found = await prismaClient().moderationCase.findFirstOrThrow({ where: { ownerId: owner.id } })

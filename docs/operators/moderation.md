@@ -34,7 +34,7 @@ O link de recurso vale 180 dias e serve só para ler a decisão e recorrer. Troc
 
 - As sessões caem na hora e a conta não entra por nenhum caminho (senha, Google, link de acesso do admin), nem para pedir a exclusão.
 - Ao tentar entrar com a senha certa ou com o Google, a pessoa vai para a página do recurso, com o motivo. É assim que ela descobre se não tem e-mail confirmado.
-- Admin não pode ser banido: rebaixe antes com `npm run change-user-role`.
+- Admin não pode ser banido: rebaixe antes com `npm run change-user-role`. E conta banida não vira admin nem é liberada no login restrito: desfaça o banimento antes.
 - O banimento é da **conta**. Nada impede a pessoa de criar outra com um e-mail diferente.
 - Enquanto banida, a pessoa não consegue exportar nem excluir os dados pelo app: atenda esses pedidos pelo canal de privacidade.
 
@@ -52,10 +52,10 @@ O caso mostra ao admin o dono, as denúncias e o recurso, não o conteúdo em si
 
 ## Dados pessoais
 
-| Tema       | Regra                                                                                                                                        |
-| ---------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
-| Exportação | O titular recebe as decisões sobre ele, o próprio recurso e as denúncias que fez. **Nunca** quem o denunciou, nem que há denúncia em análise |
-| Retenção   | Caso dispensado e sem mudança vence junto com a auditoria (`AUDIT_LOG_RETENTION_DAYS`, 365 dias). Remoção em vigor fica                      |
-| Exclusão   | Na exclusão definitiva da conta, saem as denúncias que ela fez e os casos sobre ela                                                          |
+| Tema       | Regra                                                                                                                                                         |
+| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Exportação | O titular recebe as decisões sobre ele, o próprio recurso e as denúncias que fez. **Nunca** quem o denunciou, nem que houve denúncia em análise ou dispensada |
+| Retenção   | Caso dispensado e sem mudança vence junto com a auditoria (`AUDIT_LOG_RETENTION_DAYS`, 365 dias). Remoção em vigor fica                                       |
+| Exclusão   | Na exclusão definitiva da conta, saem as denúncias que ela fez e os casos sobre ela, mesmo com recurso à espera: responda antes dos 30 dias                   |
 
 Antes de ligar, diga nos termos o que é proibido e na política de privacidade que denúncias e decisões são guardadas. Material de abuso infantil tem procedimento próprio: [csam.md](csam.md).

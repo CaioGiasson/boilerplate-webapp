@@ -44,8 +44,12 @@ export function AppealPageClient({ token }: { token: string }) {
 		try {
 			await appealModerationRequest({ token, text })
 			setView((current) => current && { ...current, status: 'appealed', appealText: text.trim() })
-		} catch {
+		} catch (cause: unknown) {
 			toast({ variant: 'error', title: t('appealFailed') })
+			// Já recorreu em outra aba, ou a decisão mudou: mostra como ficou.
+			if (cause instanceof ApiClientError && cause.code === 'APPEAL_CLOSED') {
+				await getModerationAppealRequest(token).then(setView, () => undefined)
+			}
 		} finally {
 			setSending(false)
 		}

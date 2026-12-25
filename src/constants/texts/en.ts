@@ -492,6 +492,8 @@ const en: AppMessages = {
 		decisionSaved: 'Decision saved.',
 		decisionFailed: 'Could not save the decision.',
 		caseChanged: 'The case changed while you were reviewing it. Check it again.',
+		adminNotBannable: 'Admins cannot be banned. Demote the account first.',
+		moderationDisabled: 'Moderation is turned off.',
 		ban: 'Ban',
 		unban: 'Undo ban',
 		banTitle: 'Ban {nickname}',

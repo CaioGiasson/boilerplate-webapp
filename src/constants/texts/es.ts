@@ -497,6 +497,8 @@ const es: AppMessages = {
 		decisionSaved: 'Decisión guardada.',
 		decisionFailed: 'No se pudo guardar la decisión.',
 		caseChanged: 'El caso cambió mientras lo revisabas. Compruébalo de nuevo.',
+		adminNotBannable: 'No se puede expulsar a un administrador. Quítale antes ese rol.',
+		moderationDisabled: 'La moderación está desactivada.',
 		ban: 'Suspender',
 		unban: 'Deshacer suspensión',
 		banTitle: 'Suspender a {nickname}',

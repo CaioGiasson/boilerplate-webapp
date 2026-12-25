@@ -493,6 +493,8 @@ const pt: AppMessages = {
 		decisionSaved: 'Decisão salva.',
 		decisionFailed: 'Não foi possível salvar a decisão.',
 		caseChanged: 'O caso mudou enquanto você analisava. Confira de novo.',
+		adminNotBannable: 'Admin não pode ser banido. Rebaixe a conta antes.',
+		moderationDisabled: 'A moderação está desligada.',
 		ban: 'Banir',
 		unban: 'Desfazer banimento',
 		banTitle: 'Banir {nickname}',

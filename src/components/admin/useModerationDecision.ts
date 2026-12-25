@@ -4,22 +4,30 @@ import { useToast } from '@/design-system/Toast'
 import { ApiClientError } from '@/lib/api-error'
 import { decideModerationRequest } from '@/lib/moderation-client'
 
-/** Envia a decisão e avisa no toast. `decide` devolve se ela foi salva. */
+const ERROR_TEXT = {
+	CASE_CHANGED: 'caseChanged',
+	ADMIN_NOT_BANNABLE: 'adminNotBannable',
+	MODERATION_DISABLED: 'moderationDisabled',
+} as const
+
+/** Envia a decisão e avisa no toast. */
 export function useModerationDecision() {
 	const t = useTranslations('moderation')
 	const { toast } = useToast()
 	const [saving, setSaving] = React.useState(false)
 
-	const decide = async (input: Parameters<typeof decideModerationRequest>[0]): Promise<boolean> => {
+	const decide = async (
+		input: Parameters<typeof decideModerationRequest>[0]
+	): Promise<'saved' | 'changed' | 'failed'> => {
 		setSaving(true)
 		try {
 			await decideModerationRequest(input)
 			toast({ variant: 'success', title: t('decisionSaved') })
-			return true
+			return 'saved'
 		} catch (error: unknown) {
-			const changed = error instanceof ApiClientError && error.code === 'CASE_CHANGED'
-			toast({ variant: 'error', title: t(changed ? 'caseChanged' : 'decisionFailed') })
-			return false
+			const code = error instanceof ApiClientError ? error.code : undefined
+			toast({ variant: 'error', title: t(ERROR_TEXT[code as keyof typeof ERROR_TEXT] ?? 'decisionFailed') })
+			return code === 'CASE_CHANGED' ? 'changed' : 'failed'
 		} finally {
 			setSaving(false)
 		}

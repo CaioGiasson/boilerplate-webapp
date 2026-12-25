@@ -103,6 +103,12 @@ describe('decidir', () => {
 		expect(emailService.send.mock.calls[0][0].text).toContain('/appeal?token=')
 	})
 
+	it('avisa também quem está no prazo de exclusão', async () => {
+		fakeDb({ owner: { deletedAt: new Date() } })
+		await decide('remove')
+		expect(emailService.send).toHaveBeenCalledTimes(1)
+	})
+
 	it('desfazer libera a conta e avisa sem link; dispensar não avisa ninguém', async () => {
 		const removed = fakeDb({ record: { status: 'upheld' } })
 		await decide('restore')

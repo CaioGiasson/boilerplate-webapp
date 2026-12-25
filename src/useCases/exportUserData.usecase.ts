@@ -108,14 +108,17 @@ export default class ExportUserData extends UseCaseMasterPort<Input, Output> {
 				sizeBytes: file.sizeBytes,
 				createdAt: file.createdAt.toISOString(),
 			})),
-			auditEvents: auditEvents.map((event) => ({
-				id: event.id,
-				action: event.action,
-				asActor: event.actorId === user.id,
-				asTarget: event.targetUserId === user.id,
-				ip: event.ip,
-				createdAt: event.createdAt.toISOString(),
-			})),
+			// Denúncia dispensada só aparece para quem a dispensou, e o IP só para quem agiu.
+			auditEvents: auditEvents
+				.filter((event) => event.actorId === user.id || event.action !== 'admin.moderation_dismissed')
+				.map((event) => ({
+					id: event.id,
+					action: event.action,
+					asActor: event.actorId === user.id,
+					asTarget: event.targetUserId === user.id,
+					ip: event.actorId === user.id ? event.ip : null,
+					createdAt: event.createdAt.toISOString(),
+				})),
 			notifications: notifications.map((item) => ({
 				id: item.id,
 				type: item.type,

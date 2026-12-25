@@ -129,6 +129,17 @@ async function deleteModerationCases(prisma, where) {
 }
 
 /**
+ * Casos dispensados e parados desde `cutoff`. Remoção em vigor fica: é o registro de por que o conteúdo está fora do ar.
+ * @param {PrismaClient} prisma
+ * @param {Date} cutoff
+ * @param {boolean} dryRun
+ */
+export async function purgeDismissedCases(prisma, cutoff, dryRun) {
+	const where = { status: 'dismissed', updatedAt: { lt: cutoff } }
+	return dryRun ? prisma.moderationCase.count({ where }) : deleteModerationCases(prisma, where)
+}
+
+/**
  * @param {{ dryRun?: boolean, confirm?: boolean }} [flags]
  */
 export async function runRetentionPurge(flags = parseCronArgs()) {
@@ -362,11 +373,7 @@ export async function runRetentionPurge(flags = parseCronArgs()) {
 			console.log(`[retention-purge] deleted AuditEvent=${auditEvents.count} (older than ${auditRetentionDays}d)`)
 		}
 
-		// Remoção em vigor fica: é o registro de por que o conteúdo está fora do ar.
-		const closedCases = { status: 'dismissed', updatedAt: { lt: auditCutoff } }
-		summary.moderationCasesDeleted = flags.dryRun
-			? await prisma.moderationCase.count({ where: closedCases })
-			: await deleteModerationCases(prisma, closedCases)
+		summary.moderationCasesDeleted = await purgeDismissedCases(prisma, auditCutoff, flags.dryRun)
 		console.log(
 			`${flags.dryRun ? '[dry-run] would delete' : '[retention-purge] deleted'} dismissed ModerationCase: ${summary.moderationCasesDeleted} (older than ${auditRetentionDays}d)`
 		)

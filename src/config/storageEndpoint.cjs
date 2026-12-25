@@ -1,0 +1,27 @@
+/**
+ * Endereço do armazenamento de imagens. `SPACES_ENDPOINT` é um host (`nyc3.digitaloceanspaces.com`) ou, no
+ * armazenamento local (MinIO, `npm run demo`), uma origem `http://`.
+ * CommonJS para o app e os scripts usarem o mesmo arquivo (a imagem de produção leva `src/config`).
+ */
+
+/**
+ * @param {string} endpoint
+ * @returns {{ url: string, pathStyle: boolean }} `pathStyle`: a chave vai em `/bucket/chave`, porque o armazenamento
+ * local não tem um subdomínio por bucket.
+ */
+function resolveStorageEndpoint(endpoint) {
+	const local = endpoint.startsWith('http://')
+	return { url: local ? endpoint.replace(/\/$/, '') : `https://${endpoint}`, pathStyle: local }
+}
+
+/**
+ * @param {string} bucket
+ * @param {string} endpoint
+ * @returns {string}
+ */
+function defaultStoragePublicBaseUrl(bucket, endpoint) {
+	const { url, pathStyle } = resolveStorageEndpoint(endpoint)
+	return pathStyle ? `${url}/${bucket}` : `https://${bucket}.${endpoint}`
+}
+
+module.exports = { resolveStorageEndpoint, defaultStoragePublicBaseUrl }

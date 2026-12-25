@@ -1,3 +1,4 @@
+import { defaultStoragePublicBaseUrl } from '@/config/storageEndpoint.cjs'
 import { TWO_FACTOR_KEY_ERROR, parseTwoFactorKey } from '@/utils/twoFactorCrypto'
 
 const REQUIRED_ENV_VARS = [
@@ -141,8 +142,10 @@ export function validateEnv(): void {
 
 	assertJwtSecret(process.env.JWT_SECRET ?? '')
 	assertDatabaseUrl(process.env.DATABASE_URL ?? '', process.env.ENVIRONMENT ?? '')
+	assertStorageEndpoint()
 	assertEmailConfig(getEmailConfig())
 	assertAppBaseUrl()
+	assertGoogleOAuthFakeUrl()
 	getTrustedProxy()
 	getHstsIncludeSubDomains()
 	assertAiConfig(getAiConfig())
@@ -179,7 +182,8 @@ export function getStorageConfig(): StorageConfig {
 	const spacesAccessKeyId = process.env.SPACES_ACCESS_KEY_ID ?? ''
 	const spacesSecretAccessKey = process.env.SPACES_SECRET_ACCESS_KEY ?? ''
 	const environment = process.env.ENVIRONMENT ?? 'dev'
-	const spacesPublicBaseUrl = process.env.SPACES_PUBLIC_BASE_URL || `https://${spacesBucket}.${spacesEndpoint}`
+	const spacesPublicBaseUrl =
+		process.env.SPACES_PUBLIC_BASE_URL || defaultStoragePublicBaseUrl(spacesBucket, spacesEndpoint)
 
 	return {
 		spacesEndpoint,
@@ -188,6 +192,20 @@ export function getStorageConfig(): StorageConfig {
 		spacesSecretAccessKey,
 		spacesPublicBaseUrl,
 		environment,
+	}
+}
+
+/** Storage por `http://` (MinIO, `npm run demo`) manda as credenciais e as fotos sem cifra: nunca em produção. */
+export function assertStorageEndpoint(env: NodeJS.ProcessEnv = process.env): void {
+	const endpoint = env.SPACES_ENDPOINT ?? ''
+	if (!endpoint.includes('://')) return
+	if (!endpoint.startsWith('http://') || !URL.canParse(endpoint)) {
+		throw new Error(
+			'SPACES_ENDPOINT must be a host (nyc3.digitaloceanspaces.com) or, for local storage, an http:// origin'
+		)
+	}
+	if (isProductionEnvironment(env.ENVIRONMENT ?? '')) {
+		throw new Error('SPACES_ENDPOINT must not use http:// when ENVIRONMENT=prod')
 	}
 }
 
@@ -437,6 +455,18 @@ export type GoogleOAuthConfig = {
 	clientSecret: string
 	redirectUri: string
 	timeoutMs: number
+	/** Google simulado (`npm run demo` e E2E). */
+	fakeUrl?: string
+}
+
+/** Quem responde nesse endereço decide quem entra: só vale na própria máquina e fora de produção. */
+export function assertGoogleOAuthFakeUrl(env: NodeJS.ProcessEnv = process.env): void {
+	const raw = env.GOOGLE_OAUTH_FAKE_URL?.trim()
+	if (!raw) return
+	const local = URL.canParse(raw) && LOOPBACK_HOSTNAMES.has(new URL(raw).hostname)
+	if (!local || isProductionEnvironment(env.ENVIRONMENT ?? '')) {
+		throw new Error('GOOGLE_OAUTH_FAKE_URL only works on localhost with ENVIRONMENT other than prod')
+	}
 }
 
 /**
@@ -458,6 +488,7 @@ export function getGoogleOAuthConfig(env: NodeJS.ProcessEnv = process.env): Goog
 		clientSecret: env.GOOGLE_OAUTH_CLIENT_SECRET?.trim() ?? '',
 		redirectUri: env.GOOGLE_OAUTH_REDIRECT_URI?.trim() ?? '',
 		timeoutMs,
+		fakeUrl: env.GOOGLE_OAUTH_FAKE_URL?.trim().replace(/\/$/, '') || undefined,
 	}
 }
 

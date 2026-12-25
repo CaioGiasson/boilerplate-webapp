@@ -1,6 +1,7 @@
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner'
 import type { StoragePort } from '@/services/Storage/storage.port'
 import { getStorageConfig, type StorageConfig } from '@/config/env'
+import { resolveStorageEndpoint } from '@/config/storageEndpoint.cjs'
 import { ServiceError } from '@/errors'
 import LogManager from '@/managers/Log.manager'
 import { spacesCircuitBreaker } from '@/services/resilience/externalBreakers'
@@ -186,14 +187,15 @@ export default class StorageService {
 	private async getClient() {
 		if (!this.client) {
 			const { S3Client } = await this.getS3Module()
+			const endpoint = resolveStorageEndpoint(this.config.spacesEndpoint)
 			this.client = new S3Client({
-				endpoint: `https://${this.config.spacesEndpoint}`,
+				endpoint: endpoint.url,
 				region: 'us-east-1',
 				credentials: {
 					accessKeyId: this.config.spacesAccessKeyId,
 					secretAccessKey: this.config.spacesSecretAccessKey,
 				},
-				forcePathStyle: false,
+				forcePathStyle: endpoint.pathStyle,
 			})
 		}
 		return this.client

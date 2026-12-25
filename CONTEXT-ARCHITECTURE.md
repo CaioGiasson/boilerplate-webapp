@@ -86,6 +86,8 @@ Envelope: `ApiPresenter` (`success` + `message` + `data` / `success: false` + `c
 
 ## Upload e Spaces
 
+`SPACES_ENDPOINT` é um host ou, só fora de produção, uma origem `http://` local (chave em `/bucket/chave`): regra única em `src/config/storageEndpoint.cjs`, usada pelo app e pelos scripts.
+
 `FileManager` → `SharpImageProcessor` → `Storage.service`. Chave `{ownerId}/{categoria}/{hash}.webp` e `.thumb.webp`. Fases storage/Mongo fora da TX (ADR-007). Exclusão e `retention-purge` apagam as duas chaves; arquivo sem `thumbnailKey` é legado e segue funcionando. `npm run files:backfill-thumbnails` gera os que faltam. [`docs/operators/images.md`](docs/operators/images.md).
 
 ## IA

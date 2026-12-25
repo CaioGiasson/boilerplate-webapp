@@ -211,6 +211,8 @@ Arquivos REST Client em `requests/`. Lista completa de rotas v1 (images, session
 ## Scripts
 
 - `npm run dev` — desenvolvimento
+- `npm run demo` — app com dados de exemplo, sem `.env` nem Docker ([`docs/operators/demo.md`](docs/operators/demo.md))
+- `npm run demo:screenshots` — prints das telas em `demo-screenshots/`
 - `npm run build` — build de produção
 - `npm run start` — servidor de produção (após `build`)
 - `npm test` — testes

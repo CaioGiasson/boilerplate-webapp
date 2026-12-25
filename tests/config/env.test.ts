@@ -3,6 +3,9 @@ import {
 	EXAMPLE_MONGO_ROOT_PASSWORD,
 	assertAppBaseUrl,
 	assertDatabaseUrl,
+	assertGoogleOAuthFakeUrl,
+	assertStorageEndpoint,
+	getStorageConfig,
 	assertAiConfig,
 	assertVapidConfig,
 	getPushAllowedHostSuffixes,
@@ -139,6 +142,60 @@ describe('validateEnv', () => {
 			EMAIL_PROVIDER: 'none',
 		})
 		expect(() => validateEnv()).toThrow('EMAIL_PROVIDER=none|disabled')
+	})
+})
+
+describe('armazenamento local (http://)', () => {
+	const env = (values: Record<string, string>) => values as unknown as NodeJS.ProcessEnv
+
+	it('aceita host e, fora de produção, origem http', () => {
+		expect(() =>
+			assertStorageEndpoint(env({ ENVIRONMENT: 'prod', SPACES_ENDPOINT: 'nyc3.example.com' }))
+		).not.toThrow()
+		expect(() =>
+			assertStorageEndpoint(env({ ENVIRONMENT: 'dev', SPACES_ENDPOINT: 'http://127.0.0.1:9000' }))
+		).not.toThrow()
+	})
+
+	it.each([
+		['http em produção', { ENVIRONMENT: 'prod', SPACES_ENDPOINT: 'http://127.0.0.1:9000' }, 'ENVIRONMENT=prod'],
+		[
+			'https:// no lugar do host',
+			{ ENVIRONMENT: 'dev', SPACES_ENDPOINT: 'https://nyc3.example.com' },
+			'must be a host',
+		],
+	])('recusa %s', (_name, values, message) => {
+		expect(() => assertStorageEndpoint(env(values))).toThrow(message)
+	})
+
+	it('a URL pública padrão leva o bucket no caminho', () => {
+		const original = { ...process.env }
+		Object.assign(process.env, {
+			SPACES_ENDPOINT: 'http://127.0.0.1:9000',
+			SPACES_BUCKET: 'app',
+			SPACES_PUBLIC_BASE_URL: '',
+		})
+		expect(getStorageConfig().spacesPublicBaseUrl).toBe('http://127.0.0.1:9000/app')
+		process.env.SPACES_ENDPOINT = 'nyc3.example.com'
+		expect(getStorageConfig().spacesPublicBaseUrl).toBe('https://app.nyc3.example.com')
+		process.env = original
+	})
+})
+
+describe('assertGoogleOAuthFakeUrl', () => {
+	const check = (url: string, environment = 'dev') =>
+		assertGoogleOAuthFakeUrl({
+			ENVIRONMENT: environment,
+			GOOGLE_OAUTH_FAKE_URL: url,
+		} as unknown as NodeJS.ProcessEnv)
+
+	it('só vale na própria máquina e fora de produção', () => {
+		expect(() => check('')).not.toThrow()
+		expect(() => check('http://127.0.0.1:3201/google')).not.toThrow()
+		expect(() => check('http://127.0.0.1:3201/google', 'prod')).toThrow('only works on localhost')
+		expect(() => check('https://google.example.com')).toThrow('only works on localhost')
+		expect(() => check('http://localhost.example.com')).toThrow('only works on localhost')
+		expect(() => check('isto não é url')).toThrow('only works on localhost')
 	})
 })
 

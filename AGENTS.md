@@ -42,6 +42,8 @@ Husky roda **lint-staged** no commit: Prettier em `**/*` (`package.json` → `li
 | `npm run lint`             | ESLint                                                                                                    |
 | `npm run check`            | Prettier (write) + ESLint                                                                                 |
 | `npm run typecheck`        | `tsc --noEmit` (app; ver `tsconfig.typecheck.json`)                                                       |
+| `npm run demo`             | App com dados de exemplo, sem `.env` nem Docker ([`docs/operators/demo.md`](docs/operators/demo.md))      |
+| `npm run demo:screenshots` | Prints das telas da demo (desktop/celular, claro/escuro)                                                  |
 | `npm run e2e`              | Playwright E2E contra o build e um Mongo só dos testes ([`docs/operators/e2e.md`](docs/operators/e2e.md)) |
 | `npm run healthcheck`      | Sondas locais de dependências (ver abaixo)                                                                |
 | `npm run test-environment` | Valida deps + integração real Brevo e Google OAuth                                                        |

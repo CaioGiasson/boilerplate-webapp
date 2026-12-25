@@ -4,6 +4,11 @@ O que muda para quem usa ou opera o app, por versão. Processo: [`docs/operators
 
 ## [Não lançado]
 
+### Adicionado
+
+- `npm run demo`: o app completo com dados de exemplo, sem `.env`, Docker nem contas externas, com caixa de e-mails local. `npm run demo:screenshots` tira prints das telas em desktop e celular, claro e escuro ([`docs/operators/demo.md`](docs/operators/demo.md)).
+- `SPACES_ENDPOINT` aceita um armazenamento local por `http://` (ex.: MinIO), recusado com `ENVIRONMENT=prod`.
+
 ### Alterado
 
 - A CSP completa passa a **bloquear**, antes só relatava. Se o seu projeto carrega script, fonte, imagem ou API de outro domínio, acrescente a origem em `src/config/securityHeaders.ts` antes de atualizar.

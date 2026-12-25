@@ -19,6 +19,7 @@
 /test-results/
 /playwright-report/
 /blob-report/
+/demo-screenshots/
 /playwright/.cache/
 
 # production

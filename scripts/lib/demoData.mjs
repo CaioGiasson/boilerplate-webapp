@@ -1,0 +1,182 @@
+/**
+ * Dados fictícios do `npm run demo`. Para mostrar uma tela nova com conteúdo, acrescente os registros aqui.
+ */
+import { createHash, randomUUID } from 'node:crypto'
+import { PutObjectCommand } from '@aws-sdk/client-s3'
+import { hash } from 'argon2'
+import sharp from 'sharp'
+import legal from './legalVersions.cjs'
+import { createS3Client, defaultStoragePublicBaseUrl } from './s3Client.mjs'
+
+const { LEGAL_VERSIONS } = legal
+
+export const DEMO_PASSWORD = 'Demo#12345'
+export const DEMO_ACCOUNTS = {
+	user: { name: 'Marina Souza', nickname: 'marina', email: 'marina@example.test', role: 'USER', hue: 200 },
+	admin: { name: 'Rafael Lima', nickname: 'rafael', email: 'rafael@example.test', role: 'ADMIN', hue: 270 },
+}
+/** Só aparecem na lista do admin. Uma sem foto e uma sem e-mail confirmado, para as telas mostrarem os dois casos. */
+const OTHER_ACCOUNTS = [
+	{ name: 'Beatriz Alves', nickname: 'beatriz', email: 'beatriz@example.test', role: 'USER', hue: 20 },
+	{ name: 'Tiago Nunes', nickname: 'tiago', email: 'tiago@example.test', role: 'USER' },
+	{
+		name: 'Helena Prado',
+		nickname: 'helena',
+		email: 'helena@example.test',
+		role: 'USER',
+		hue: 330,
+		unverified: true,
+	},
+]
+
+const HOUR_MS = 60 * 60 * 1000
+const ago = (hours) => new Date(Date.now() - hours * HOUR_MS)
+
+function portrait(hue) {
+	return Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="512" height="512">
+<rect width="100" height="100" fill="hsl(${hue} 60% 78%)"/><circle cx="50" cy="40" r="18" fill="hsl(${hue} 45% 35%)"/>
+<path d="M14 100a36 32 0 0 1 72 0z" fill="hsl(${hue} 45% 35%)"/></svg>`)
+}
+
+/** Grava a foto como o app gravaria: o arquivo, a miniatura e o registro `File`. */
+async function addPhoto(prisma, s3, env, user, hue) {
+	const key = `${user.id}/avatar/demo.webp`
+	const thumbnailKey = `${user.id}/avatar/demo_thumb.webp`
+	const photo = await sharp(portrait(hue)).webp().toBuffer()
+	const thumbnail = await sharp(photo).resize(200).webp().toBuffer()
+	for (const [Key, Body] of [
+		[key, photo],
+		[thumbnailKey, thumbnail],
+	]) {
+		await s3.send(new PutObjectCommand({ Bucket: env.SPACES_BUCKET, Key, Body, ContentType: 'image/webp' }))
+	}
+
+	const base = defaultStoragePublicBaseUrl(env.SPACES_BUCKET, env.SPACES_ENDPOINT)
+	const urls = { url: `${base}/${key}`, thumbnailUrl: `${base}/${thumbnailKey}` }
+	await prisma.file.create({
+		data: {
+			...urls,
+			key,
+			thumbnailKey,
+			category: 'avatar',
+			mimeType: 'image/webp',
+			sizeBytes: photo.length + thumbnail.length,
+			status: 'published',
+			ownerId: user.id,
+		},
+	})
+	await prisma.user.update({
+		where: { id: user.id },
+		data: { photoUrl: urls.url, photoThumbnailUrl: urls.thumbnailUrl },
+	})
+}
+
+/** @param {Record<string, string>} env ambiente de `buildDemoEnv` */
+export async function seedDemo(env) {
+	// Num clone novo o Prisma Client só existe depois do `prisma generate` que a própria demo roda.
+	const { PrismaClient } = await import('@prisma/client')
+	const prisma = new PrismaClient({ datasourceUrl: env.DATABASE_URL })
+	const s3 = createS3Client({
+		endpoint: env.SPACES_ENDPOINT,
+		accessKeyId: env.SPACES_ACCESS_KEY_ID,
+		secretAccessKey: env.SPACES_SECRET_ACCESS_KEY,
+	})
+
+	try {
+		const passwordHash = await hash(DEMO_PASSWORD)
+		const users = {}
+		for (const account of [DEMO_ACCOUNTS.user, DEMO_ACCOUNTS.admin, ...OTHER_ACCOUNTS]) {
+			const { hue, unverified, ...data } = account
+			const createdAt = ago(24 * 30)
+			const user = await prisma.user.create({
+				data: {
+					...data,
+					passwordHash,
+					createdAt,
+					acceptedTermsAt: createdAt,
+					acceptedPrivacyAt: createdAt,
+					termsVersion: LEGAL_VERSIONS.terms,
+					privacyVersion: LEGAL_VERSIONS.privacy,
+					dateOfBirth: new Date('1992-04-10T00:00:00.000Z'),
+					ageVerifiedAt: createdAt,
+					emailVerifiedAt: unverified ? null : createdAt,
+				},
+			})
+			users[account.nickname] = user
+			if (hue !== undefined) await addPhoto(prisma, s3, env, user, hue)
+		}
+
+		const { marina, rafael, beatriz } = users
+		await prisma.activeSession.createMany({
+			data: [3, 50].map((hours) => ({
+				userId: marina.id,
+				jtiHash: createHash('sha256').update(randomUUID()).digest('hex'),
+				device: randomUUID(),
+				createdAt: ago(hours),
+				exp: ago(-24 * 5),
+			})),
+		})
+		await prisma.notification.createMany({
+			data: [
+				{
+					title: 'Boas-vindas!',
+					text: 'Sua conta está pronta. Complete o perfil.',
+					link: '/profile',
+					hours: 72,
+					read: true,
+				},
+				{
+					title: 'Senha alterada',
+					text: 'A senha da sua conta foi trocada ontem.',
+					link: '/profile',
+					hours: 26,
+				},
+				{
+					title: 'Novidades',
+					text: 'Agora você pode ativar a verificação em duas etapas.',
+					link: '/config',
+					hours: 2,
+				},
+			].flatMap(({ hours, read, ...notification }) =>
+				[marina, rafael].map((user) => ({
+					...notification,
+					type: 'SYSTEM',
+					userId: user.id,
+					createdAt: ago(hours),
+					readAt: read ? ago(hours - 1) : null,
+				}))
+			),
+		})
+		await prisma.auditEvent.createMany({
+			data: [
+				{
+					action: 'operator.role_changed',
+					actorType: 'operator',
+					targetUserId: rafael.id,
+					metadata: { from: 'USER', to: 'ADMIN' },
+					createdAt: ago(200),
+				},
+				{
+					action: 'user.password_changed',
+					actorType: 'user',
+					actorId: marina.id,
+					targetUserId: marina.id,
+					ip: '203.0.113.10',
+					createdAt: ago(26),
+				},
+				{
+					action: 'user.two_factor_enabled',
+					actorType: 'user',
+					actorId: beatriz.id,
+					targetUserId: beatriz.id,
+					ip: '203.0.113.24',
+					createdAt: ago(5),
+				},
+			],
+		})
+		await prisma.featureFlag.create({ data: { key: 'ai_enabled', value: true } })
+	} finally {
+		await prisma.$disconnect()
+		s3.destroy()
+	}
+}

@@ -70,6 +70,12 @@ jobs:
             - name: Run E2E
               run: npm run e2e
 
+            # Prova que a demo sobe num clone sem `.env`: baixa o MongoDB, cria os dados, entra e fotografa.
+            - name: Demo (npm run demo:screenshots)
+              run: |
+                  test ! -e .env
+                  npm run demo:screenshots -- --screens=home,profile,admin --viewports=desktop --themes=light
+
             - name: Upload report
               if: failure()
               uses: actions/upload-artifact@v4

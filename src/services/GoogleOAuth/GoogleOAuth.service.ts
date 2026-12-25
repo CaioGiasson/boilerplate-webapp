@@ -2,9 +2,11 @@ import { getGoogleOAuthConfig, isGoogleOAuthReady, type GoogleOAuthConfig } from
 import { IntegrationError, ServiceUnavailableError, ValidationError } from '@/errors'
 import type { GoogleOAuthPort, GoogleUserInfo } from '@/services/GoogleOAuth/googleOAuth.port'
 
-const GOOGLE_AUTHORIZE_URL = 'https://accounts.google.com/o/oauth2/v2/auth'
-const GOOGLE_TOKEN_URL = 'https://oauth2.googleapis.com/token'
-const GOOGLE_USERINFO_URL = 'https://openidconnect.googleapis.com/v1/userinfo'
+const GOOGLE_URLS = {
+	authorize: 'https://accounts.google.com/o/oauth2/v2/auth',
+	token: 'https://oauth2.googleapis.com/token',
+	userinfo: 'https://openidconnect.googleapis.com/v1/userinfo',
+}
 const SCOPES = 'openid email profile'
 
 let sharedGoogleOAuthService: GoogleOAuthService | undefined
@@ -27,15 +29,20 @@ type FetchFn = typeof fetch
 export default class GoogleOAuthService implements GoogleOAuthPort {
 	private readonly config: GoogleOAuthConfig
 	private readonly fetchImpl: FetchFn
+	private readonly urls: typeof GOOGLE_URLS
 
 	constructor(config: GoogleOAuthConfig = getGoogleOAuthConfig(), fetchImpl: FetchFn = fetch) {
 		this.config = config
 		this.fetchImpl = fetchImpl
+		const { fakeUrl } = config
+		this.urls = fakeUrl
+			? { authorize: `${fakeUrl}/authorize`, token: `${fakeUrl}/token`, userinfo: `${fakeUrl}/userinfo` }
+			: GOOGLE_URLS
 	}
 
 	buildAuthorizeUrl(state: string): string {
 		const config = this.requireConfig()
-		const url = new URL(GOOGLE_AUTHORIZE_URL)
+		const url = new URL(this.urls.authorize)
 		url.searchParams.set('client_id', config.clientId)
 		url.searchParams.set('redirect_uri', config.redirectUri)
 		url.searchParams.set('response_type', 'code')
@@ -64,7 +71,7 @@ export default class GoogleOAuthService implements GoogleOAuthPort {
 
 		let response: Response
 		try {
-			response = await this.fetchImpl(GOOGLE_TOKEN_URL, {
+			response = await this.fetchImpl(this.urls.token, {
 				method: 'POST',
 				headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
 				body,
@@ -95,7 +102,7 @@ export default class GoogleOAuthService implements GoogleOAuthPort {
 
 		let response: Response
 		try {
-			response = await this.fetchImpl(GOOGLE_USERINFO_URL, {
+			response = await this.fetchImpl(this.urls.userinfo, {
 				method: 'GET',
 				headers: { Authorization: `Bearer ${token}` },
 				signal: AbortSignal.timeout(config.timeoutMs),

@@ -46,6 +46,16 @@ describe('buildContentSecurityPolicy', () => {
 		expect(csp).toContain("object-src 'none'")
 	})
 
+	it('só libera o captcha com ele ligado, e só em script e iframe', () => {
+		const origin = 'https://challenges.cloudflare.com'
+		expect(buildContentSecurityPolicy(production)).not.toContain(origin)
+		const directives = buildContentSecurityPolicy({ ...production, turnstile: true }).split('; ')
+		expect(directives.filter((directive) => directive.includes(origin))).toEqual([
+			`script-src 'self' 'unsafe-inline' ${origin}`,
+			`frame-src 'self' ${origin}`,
+		])
+	})
+
 	it('libera as imagens do armazenamento local', () => {
 		const local = { nodeEnv: 'development', spacesEndpoint: 'http://127.0.0.1:3201', spacesBucket: 'demo' }
 		expect(spacesImageSrcOrigins(local)).toContain('http://127.0.0.1:3201')

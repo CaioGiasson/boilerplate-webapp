@@ -151,6 +151,7 @@ describe('loginRoute rate limit envelope', () => {
 			device: 'device-1',
 		})
 		const loginUserUseCase = { run } as unknown as LoginUser
+		const captchaService = { isEnabled: () => false, verify: jest.fn() }
 		const body = { identifier: 'alice', password: 'secret', device: 'web' }
 
 		for (let i = 0; i < 5; i += 1) {
@@ -160,7 +161,7 @@ describe('loginRoute rate limit envelope', () => {
 					headers: { 'content-type': 'application/json', 'x-forwarded-for': '198.51.100.1' },
 					body: JSON.stringify(body),
 				}),
-				{ loginUserUseCase }
+				{ loginUserUseCase, captchaService }
 			)
 			expect(response.status).not.toBe(429)
 		}
@@ -171,7 +172,7 @@ describe('loginRoute rate limit envelope', () => {
 				headers: { 'content-type': 'application/json', 'x-forwarded-for': '198.51.100.1' },
 				body: JSON.stringify(body),
 			}),
-			{ loginUserUseCase }
+			{ loginUserUseCase, captchaService }
 		)
 		expect(limited.status).toBe(429)
 		expect(limited.headers.get('Retry-After')).toBeTruthy()

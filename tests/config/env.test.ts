@@ -4,6 +4,8 @@ import {
 	assertAppBaseUrl,
 	assertDatabaseUrl,
 	assertGoogleOAuthFakeUrl,
+	assertTurnstileConfig,
+	getTurnstileConfig,
 	assertStorageEndpoint,
 	getStorageConfig,
 	assertAiConfig,
@@ -196,6 +198,30 @@ describe('assertGoogleOAuthFakeUrl', () => {
 		expect(() => check('https://google.example.com')).toThrow('only works on localhost')
 		expect(() => check('http://localhost.example.com')).toThrow('only works on localhost')
 		expect(() => check('isto não é url')).toThrow('only works on localhost')
+	})
+})
+
+describe('Turnstile', () => {
+	const env = (values: Record<string, string>) => values as unknown as NodeJS.ProcessEnv
+	const keys = { TURNSTILE_SITE_KEY: 'site', TURNSTILE_SECRET_KEY: 'segredo' }
+
+	it('só liga com as duas chaves', () => {
+		expect(getTurnstileConfig(env({}))).toBeNull()
+		expect(getTurnstileConfig(env(keys))).toEqual({
+			siteKey: 'site',
+			secretKey: 'segredo',
+			verifyUrl: 'https://challenges.cloudflare.com/turnstile/v0/siteverify',
+		})
+	})
+
+	it('recusa o boot com uma chave só, ou com o siteverify simulado em produção', () => {
+		expect(() => assertTurnstileConfig(env({}))).not.toThrow()
+		expect(() => assertTurnstileConfig(env(keys))).not.toThrow()
+		expect(() => assertTurnstileConfig(env({ TURNSTILE_SITE_KEY: 'site' }))).toThrow('must be set together')
+		expect(() => assertTurnstileConfig(env({ TURNSTILE_SECRET_KEY: 'segredo' }))).toThrow('must be set together')
+		const fake = { ...keys, TURNSTILE_FAKE_URL: 'http://127.0.0.1:3101/turnstile/siteverify' }
+		expect(() => assertTurnstileConfig(env({ ...fake, ENVIRONMENT: 'dev' }))).not.toThrow()
+		expect(() => assertTurnstileConfig(env({ ...fake, ENVIRONMENT: 'prod' }))).toThrow('only works on localhost')
 	})
 })
 

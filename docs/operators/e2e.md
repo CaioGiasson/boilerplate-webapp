@@ -11,27 +11,28 @@ Pré-requisitos: um MongoDB em replica set (o `docker-compose.yaml` do repositó
 ```bash
 npm run build                       # os testes usam o build de produção
 npm run e2e:prepare                 # cria as coleções no banco "e2e" (prisma db push)
-npx playwright install chromium     # uma vez (~150 MB); só o projeto "ui" usa navegador
+npx playwright install chromium     # uma vez (~150 MB); os projetos "ui" e "captcha" usam navegador
 npm run e2e                         # sobe o servidor na porta 3100 e roda tudo
 npx playwright test --project=api   # só a API, sem navegador
 npx playwright show-report          # relatório HTML da última execução
 ```
 
 - **Banco separado:** `E2E_DATABASE_URL`, ou o `DATABASE_URL` com o nome do banco trocado por `e2e`. `e2e:prepare` recusa o mesmo banco do `DATABASE_URL`. Os testes criam contas `e2e_*` e as apagam no fim; **nunca aponte para um banco com dados que importam.**
-- **Porta:** `E2E_PORT` (padrão 3100). Com `reuseExistingServer` fora do CI, um servidor já rodando nessa porta é reaproveitado.
+- **Porta:** `E2E_PORT` (padrão 3100). As duas seguintes ficam com os serviços simulados e com o app de captcha ligado. Com `reuseExistingServer` fora do CI, um servidor já rodando numa delas é reaproveitado.
 
 ## O que cobre
 
-| Projeto | Arquivo                     | Jornada                                                                                                                                                                                                                                                                     |
-| ------- | --------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `api`   | `e2e/api/auth.spec.ts`      | cadastro → verificação → perfil → logout → login; senha errada; e-mail repetido e senha fraca; CSRF (Origin alheia); `x-request-id`                                                                                                                                         |
-| `api`   | `e2e/api/twoFactor.spec.ts` | ativar 2FA (segredo cifrado no banco), login em duas etapas, replay do código, código de recuperação de uso único, desativar                                                                                                                                                |
-| `api`   | `e2e/api/data.spec.ts`      | contra o Mongo real: paginação keyset (busca `q` sem diferenciar caixa, `asc`/`desc`, página final), `limit`/`cursor` inválidos, audit log com filtro por ação, fila de jobs (claim atômico com 5 workers concorrentes, retomada de trava vencida, backoff, payload zerado) |
-| `ui`    | `e2e/ui/login.spec.ts`      | login pelo formulário → home → perfil com a conta; senha errada; servidor fora do ar não desloga; rota protegida sem sessão                                                                                                                                                 |
-| `ui`    | `e2e/ui/onboarding.spec.ts` | cadastro pelo formulário e confirmação pelo link do e-mail; foto de perfil gravada e exibida; entrar com Google com e-mail novo                                                                                                                                             |
-| `ui`    | `e2e/ui/csp.spec.ts`        | login, troca de foto, service worker, página offline e Swagger sem violação de CSP; origem fora da lista bloqueada                                                                                                                                                          |
-| `api`   | `e2e/api/headers.spec.ts`   | uma CSP só por página, com o domínio de imagens lido ao iniciar; HSTS; exceção do Swagger                                                                                                                                                                                   |
-| `api`   | `e2e/api/health.spec.ts`    | `/api/health*` responde a quem está na máquina; 404 através de proxy, de outro endereço e com cabeçalho forjado                                                                                                                                                             |
+| Projeto   | Arquivo                       | Jornada                                                                                                                                                                                                                                                                     |
+| --------- | ----------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `api`     | `e2e/api/auth.spec.ts`        | cadastro → verificação → perfil → logout → login; senha errada; e-mail repetido e senha fraca; CSRF (Origin alheia); `x-request-id`                                                                                                                                         |
+| `api`     | `e2e/api/twoFactor.spec.ts`   | ativar 2FA (segredo cifrado no banco), login em duas etapas, replay do código, código de recuperação de uso único, desativar                                                                                                                                                |
+| `api`     | `e2e/api/data.spec.ts`        | contra o Mongo real: paginação keyset (busca `q` sem diferenciar caixa, `asc`/`desc`, página final), `limit`/`cursor` inválidos, audit log com filtro por ação, fila de jobs (claim atômico com 5 workers concorrentes, retomada de trava vencida, backoff, payload zerado) |
+| `ui`      | `e2e/ui/login.spec.ts`        | login pelo formulário → home → perfil com a conta; senha errada; servidor fora do ar não desloga; rota protegida sem sessão                                                                                                                                                 |
+| `ui`      | `e2e/ui/onboarding.spec.ts`   | cadastro pelo formulário e confirmação pelo link do e-mail; foto de perfil gravada e exibida; entrar com Google com e-mail novo                                                                                                                                             |
+| `ui`      | `e2e/ui/csp.spec.ts`          | login, troca de foto, service worker, página offline e Swagger sem violação de CSP; origem fora da lista bloqueada                                                                                                                                                          |
+| `api`     | `e2e/api/headers.spec.ts`     | uma CSP só por página, com o domínio de imagens lido ao iniciar; HSTS; exceção do Swagger                                                                                                                                                                                   |
+| `api`     | `e2e/api/health.spec.ts`      | `/api/health*` responde a quem está na máquina; 404 através de proxy, de outro endereço e com cabeçalho forjado                                                                                                                                                             |
+| `captcha` | `e2e/captcha/captcha.spec.ts` | num segundo servidor, com o Turnstile ligado: cadastro, login e recuperação sem violar a CSP; script bloqueado; token ausente, inválido, repetido ou de outro formulário                                                                                                    |
 
 O `data.spec.ts` importa o `JobRepository` de `src/` e o roda no banco `e2e`: é a verificação real das consultas que no Jest só são conferidas por mock.
 

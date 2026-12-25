@@ -1,6 +1,6 @@
 /**
  * Serviços externos simulados, em memória, só na própria máquina: e-mail (Brevo) com caixa de entrada, armazenamento de
- * imagens (S3), login do Google e IA (Anthropic e OpenAI). Usado por `npm run demo` e pelos testes E2E. Guia: docs/operators/demo.md.
+ * imagens (S3), login do Google, IA (Anthropic e OpenAI) e captcha (Turnstile). Usado por `npm run demo` e pelos testes E2E. Guia: docs/operators/demo.md.
  */
 const http = require('node:http')
 
@@ -42,6 +42,16 @@ function googlePage(params, accounts) {
 			(buttons && `<form action="/google/choose">${hidden}${buttons}</form>`) +
 			`<form action="/google/choose">${hidden}<label>Outro e-mail <input name="email" type="email" required></label> <button>Continuar</button></form>`
 	)
+}
+
+/** Como o Turnstile: `ok:<ação>:<qualquer coisa>` vale uma vez; o resto é recusado. */
+function siteverify(params, usedTokens) {
+	const token = params.get('response') ?? ''
+	const [status, action] = token.split(':')
+	if (status !== 'ok') return { success: false, 'error-codes': ['invalid-input-response'] }
+	if (usedTokens.has(token)) return { success: false, 'error-codes': ['timeout-or-duplicate'] }
+	usedTokens.add(token)
+	return { success: true, action, 'error-codes': [] }
 }
 
 /** Só devolve o navegador para um app desta máquina. */
@@ -181,6 +191,7 @@ function handleStorage(request, response, url, body, objects) {
 async function startFakeServices({ port = 0, googleAccounts = [] } = {}) {
 	const messages = []
 	const objects = new Map()
+	const usedCaptchaTokens = new Set()
 
 	async function handle(request, response) {
 		const url = new URL(request.url, `http://${HOST}`)
@@ -212,6 +223,8 @@ async function startFakeServices({ port = 0, googleAccounts = [] } = {}) {
 				return send(response, 200, { access_token: new URLSearchParams(body.toString()).get('code') })
 			case 'GET /google/userinfo':
 				return send(response, 200, googleUser(request.headers.authorization))
+			case 'POST /turnstile/siteverify':
+				return send(response, 200, siteverify(new URLSearchParams(body.toString()), usedCaptchaTokens))
 			case 'POST /anthropic/v1/messages': {
 				const payload = JSON.parse(body.toString())
 				return payload.stream

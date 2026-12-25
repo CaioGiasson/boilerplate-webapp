@@ -94,6 +94,8 @@ const es: AppMessages = {
 		newPasswordConfirmation: 'Confirmar nueva contraseña',
 		backToLogin: 'Volver al inicio de sesión',
 		continueWithGoogle: 'Continuar con Google',
+		captchaFailed:
+			'No pudimos confirmar que no eres un robot. Inténtalo de nuevo. Si sigue igual, recarga la página o desactiva el bloqueador de anuncios.',
 		googleLoginRequired: 'Esta cuenta usa Google. Inicia sesión con Continuar con Google.',
 		googleRegisterTitle: 'Completar registro con Google',
 		googleRegisterHint: 'Confirma tu edad y acepta los documentos legales para crear tu cuenta.',

@@ -356,6 +356,21 @@ async function checkWebPush() {
 }
 
 /**
+ * @returns {Promise<CheckResult>}
+ */
+async function checkTurnstile() {
+	const missing = ['TURNSTILE_SITE_KEY', 'TURNSTILE_SECRET_KEY'].filter((key) => !process.env[key]?.trim())
+
+	if (missing.length === 2) {
+		return { name: 'turnstile', ok: true, detail: 'skipped (TURNSTILE_* not set — forms without captcha)' }
+	}
+	if (missing.length === 1) {
+		return { name: 'turnstile', ok: false, detail: `incomplete config: missing ${missing[0]}` }
+	}
+	return { name: 'turnstile', ok: true, detail: 'configured (no remote call)' }
+}
+
+/**
  * @param {CheckResult} result
  */
 function printResult(result) {
@@ -377,6 +392,7 @@ async function main() {
 		checkGoogleOAuth,
 		checkAi,
 		checkWebPush,
+		checkTurnstile,
 	]) {
 		const result = await check()
 		results.push(result)

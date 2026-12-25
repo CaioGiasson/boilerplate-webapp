@@ -1,6 +1,8 @@
 @baseUrl = http://localhost:3000
 @healthcheckToken =
 
+# Com TURNSTILE_* no servidor, Login, Register e Forgot password exigem também "captchaToken" (docs/operators/captcha.md).
+
 ### Login (sets app-session cookie)
 # @name login
 POST {{baseUrl}}/api/v1/auth/login

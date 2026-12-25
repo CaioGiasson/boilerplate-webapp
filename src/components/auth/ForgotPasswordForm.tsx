@@ -3,18 +3,21 @@
 import * as React from 'react'
 import { useLocale, useTranslations } from 'next-intl'
 import { Button, TextInput, Title, useToast } from '@/design-system'
+import { ApiClientError } from '@/lib/api-error'
 import { forgotPasswordRequest } from '@/lib/auth-client'
 import { Link } from '@/i18n/navigation'
 import { LegalLinks } from '@/components/legal/LegalLinks'
 import type { AppLocale } from '@/constants/texts'
 import { cn } from '@/lib/utils'
+import { CAPTCHA_FAILED, useCaptcha, type CaptchaProps } from '@/components/auth/useCaptcha'
 
 type FormFeedback = {
 	variant: 'success' | 'error'
 	message: string
 }
 
-export function ForgotPasswordForm() {
+export function ForgotPasswordForm({ captchaSiteKey }: CaptchaProps) {
+	const captcha = useCaptcha(captchaSiteKey, 'account-recovery')
 	const t = useTranslations('auth')
 	const tValidation = useTranslations('validation')
 	const locale = useLocale()
@@ -28,12 +31,15 @@ export function ForgotPasswordForm() {
 		setLoading(true)
 		setFeedback(null)
 		try {
-			await forgotPasswordRequest({ email, locale: locale as AppLocale })
+			await captcha.withToken((captchaToken) =>
+				forgotPasswordRequest({ email, locale: locale as AppLocale, captchaToken })
+			)
 			const successMessage = t('forgotPasswordSuccess')
 			setFeedback({ variant: 'success', message: successMessage })
 			toast({ variant: 'success', title: successMessage })
-		} catch {
-			const message = t('errorGeneric')
+		} catch (error: unknown) {
+			const isCaptchaFailed = error instanceof ApiClientError && error.code === CAPTCHA_FAILED
+			const message = t(isCaptchaFailed ? 'captchaFailed' : 'errorGeneric')
 			setFeedback({ variant: 'error', message })
 			toast({ variant: 'error', title: message })
 		} finally {
@@ -65,6 +71,7 @@ export function ForgotPasswordForm() {
 					}}
 					data-testid="forgot-password-email"
 				/>
+				{captcha.field}
 				<Button type="submit" disabled={loading} className="w-full" data-testid="forgot-password-submit">
 					{t('forgotPasswordSubmit')}
 				</Button>

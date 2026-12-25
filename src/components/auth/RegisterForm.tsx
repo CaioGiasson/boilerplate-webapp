@@ -14,8 +14,10 @@ import CookiesManager, { COOKIE_KEYS } from '@/managers/Cookies.manager'
 import { SETTINGS_KEYS } from '@/managers/Settings.manager'
 import type { AppLocale } from '@/constants/texts'
 import { validateAdultBirthDate } from '@/utils/ageGate'
+import { CAPTCHA_FAILED, useCaptcha, type CaptchaProps } from '@/components/auth/useCaptcha'
 
-export function RegisterForm() {
+export function RegisterForm({ captchaSiteKey }: CaptchaProps) {
+	const captcha = useCaptcha(captchaSiteKey, 'register')
 	const t = useTranslations('auth')
 	const tValidation = useTranslations('validation')
 	const { toast } = useToast()
@@ -89,6 +91,9 @@ export function RegisterForm() {
 
 	const mapRegisterError = (error: unknown): string => {
 		if (error instanceof ApiClientError) {
+			if (error.code === CAPTCHA_FAILED) {
+				return t('captchaFailed')
+			}
 			const message = error.message.toLowerCase()
 			if (message.includes('18') || message.includes('least 18') || message.includes('maior')) {
 				return t('mustBeAdult')
@@ -130,17 +135,20 @@ export function RegisterForm() {
 					? (languageSetting.value as AppLocale)
 					: (locale as AppLocale)
 
-			const result = await registerRequest({
-				nickname,
-				email,
-				password,
-				passwordConfirmation,
-				birthDate,
-				acceptedTerms,
-				acceptedPrivacy,
-				settings,
-				locale: registerLocale,
-			})
+			const result = await captcha.withToken((captchaToken) =>
+				registerRequest({
+					nickname,
+					email,
+					password,
+					passwordConfirmation,
+					birthDate,
+					acceptedTerms,
+					acceptedPrivacy,
+					settings,
+					locale: registerLocale,
+					captchaToken,
+				})
+			)
 			setUser(result.user)
 			toast({ variant: 'success', title: t('successRegister') })
 			router.push('/')
@@ -299,6 +307,7 @@ export function RegisterForm() {
 					</span>
 				</label>
 				{consentError ? <p className="text-sm text-destructive">{consentError}</p> : null}
+				{captcha.field}
 				<Button type="submit" disabled={loading || !acceptedTerms || !acceptedPrivacy} className="w-full">
 					{t('submitRegister')}
 				</Button>

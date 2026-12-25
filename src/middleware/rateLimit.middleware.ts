@@ -11,8 +11,8 @@ import { extractClientIp, rateLimitIpKey } from '@/utils/clientIp'
  * rely on this alone — enforce rate limits at the **API gateway** (preferred) or
  * swap the store for a shared one. Tracked as ESC-01 in `docs/known-issues/scalability.md`.
  *
- * Phase 2 (not implemented): CAPTCHA (Turnstile/hCaptcha) after repeated
- * lockouts — no provider or credentials in this change.
+ * Sign-up, sign-in and password recovery can also require a CAPTCHA
+ * (`captcha.middleware.ts`), off unless its keys are set.
  *
  * Defaults for auth/nickname routes: 5 requests / 60s per IP+identifier key.
  * Progressive lockout after consecutive limit hits: 60s, then 5min, then 15min.

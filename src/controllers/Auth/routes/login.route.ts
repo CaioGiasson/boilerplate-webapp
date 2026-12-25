@@ -6,12 +6,15 @@ import { ValidationError } from '@/errors'
 import { handleRoute, parseJsonBodyUnknown } from '@/utils/routeHandler'
 import { assertAuthRateLimit, rateLimitKeyPartFromBody } from '@/middleware/rateLimit.middleware'
 import { assertSameOrigin } from '@/utils/csrfOrigin'
+import { assertCaptcha } from '@/middleware/captcha.middleware'
+import type { CaptchaPort } from '@/services/Captcha/captcha.port'
 import { readDeviceCookieValue } from '@/utils/session'
 import { PASSWORD_MAX_LENGTH } from '@/utils/passwordPolicy'
 import { respondWithCompletedLogin } from './loginResponse'
 
 type Dependencies = {
 	loginUserUseCase: LoginUser
+	captchaService: CaptchaPort
 }
 
 const bodySchema = z.object({
@@ -30,6 +33,7 @@ export default async function loginRoute(request: NextRequest, dependencies: Dep
 		if (!parsed.success) {
 			throw new ValidationError(parsed.error.issues[0]?.message ?? 'Invalid body')
 		}
+		await assertCaptcha(dependencies.captchaService, body, 'login')
 
 		const result = await dependencies.loginUserUseCase.run({
 			...parsed.data,

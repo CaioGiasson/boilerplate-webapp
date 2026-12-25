@@ -49,7 +49,7 @@ Validadas no boot por `validateEnv()` (`src/config/env.ts`, chamada em `instrume
 | Retenção     | `AUDIT_LOG_RETENTION_DAYS` (365), `AI_LOG_RETENTION_DAYS`, `NOTIFICATION_RETENTION_DAYS`                                                        |
 | E2E          | `E2E_DATABASE_URL`, `E2E_PORT`                                                                                                                  |
 | Compose      | `COMPOSE_PROJECT_NAME`, `MONGO_PORT`, `MONGO_DATABASE`, `MONGO_ROOT_*` (lidas pelo Docker, não pelo app; o `init-project` preenche por projeto) |
-| Operação     | `HEALTHCHECK_TOKEN`, `SWAGGER_*`, `APP_BASE_URL`, `TRUSTED_PROXY`, `SERVER_PORT`, `LOG_LEVEL`, `LOG_FORMAT`                                     |
+| Operação     | `HEALTHCHECK_TOKEN`, `SWAGGER_*`, `APP_BASE_URL`, `TRUSTED_PROXY`, `HSTS_INCLUDE_SUBDOMAINS`, `SERVER_PORT`, `LOG_LEVEL`, `LOG_FORMAT`          |
 
 ## Rotas HTTP
 

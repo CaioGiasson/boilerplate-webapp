@@ -73,7 +73,7 @@ export default class OpenAIService implements AiVendorPort {
 			model: this.config.models[request.operation],
 			timeoutMs: this.config.timeoutMs,
 			breaker: openAiCircuitBreaker,
-			isConnectionError: (error: unknown) => error instanceof OpenAI.APIConnectionError,
+			isTransientError: (error: unknown) => error instanceof OpenAI.APIError,
 		} as const
 	}
 

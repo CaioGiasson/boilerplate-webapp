@@ -33,8 +33,8 @@ type VendorOptions = {
 	model: string
 	timeoutMs: number
 	breaker: CircuitBreaker
-	/** Queda de conexão, pela classe de erro do SDK. */
-	isConnectionError: (error: unknown) => boolean
+	/** Erro sem status HTTP que vale repetir: conexão que caiu ou sobrecarga avisada no meio da resposta. */
+	isTransientError: (error: unknown) => boolean
 }
 
 type VendorCallOptions<T> = VendorOptions & {
@@ -47,6 +47,8 @@ type VendorStreamOptions<E> = VendorOptions & {
 	/** Tamanho do prompt, para estimar o consumo de uma resposta interrompida. */
 	inputChars: number
 	open: (signal: AbortSignal) => Promise<AsyncIterable<E>>
+	/** O SDK já limita o silêncio depois da abertura, contando os sinais de vida que ele não repassa como evento. */
+	sdkLimitsIdle?: boolean
 	/** Anota o evento em `state` e devolve o trecho de texto que ele traz, se houver. */
 	readEvent: (event: E, state: VendorStreamState) => string | null | undefined
 }
@@ -54,8 +56,8 @@ type VendorStreamOptions<E> = VendorOptions & {
 type Attempt = {
 	run: () => Promise<VendorAnswer>
 	canRetry: () => boolean
-	/** Motivo e consumo quando a falha não é do pedido nem de fornecedor fora do ar. */
-	describeFailure?: () => { failure: AiVendorFailure; tokenCost: number } | undefined
+	/** Consumo já cobrado e, quando a falha não é do pedido nem de fornecedor fora do ar, o motivo. */
+	describeFailure?: () => { failure?: AiVendorFailure; tokenCost: number }
 }
 
 function readStatus(error: unknown): number | undefined {
@@ -66,24 +68,25 @@ function readStatus(error: unknown): number | undefined {
 
 /** Circuit breaker, tentativas e tradução dos erros, com ou sem resposta em partes. */
 async function runVendor(options: VendorOptions, attempt: Attempt): Promise<AiTextResult> {
-	const { vendor, model, breaker, isConnectionError } = options
+	const { vendor, model, breaker, isTransientError } = options
 	const shouldRetry = (error: unknown): boolean => {
 		if (!attempt.canRetry()) return false
 		const status = readStatus(error)
-		return status === undefined ? isConnectionError(error) : isRetryableHttpStatus(status)
+		return status === undefined ? isTransientError(error) : isRetryableHttpStatus(status)
 	}
 
 	const ask = async (): Promise<VendorAnswer> => {
 		try {
 			return await retryWithJitter(attempt.run, { maxAttempts: MAX_ATTEMPTS, shouldRetry })
 		} catch (error: unknown) {
-			const described = attempt.describeFailure?.()
-			if (described) {
-				throw new AiVendorError(vendor, described.failure, { model, tokenCost: described.tokenCost })
-			}
+			const { failure, tokenCost } = attempt.describeFailure?.() ?? {}
 			const status = readStatus(error)
 			const rejected = status !== undefined && REJECTED_REQUEST_STATUSES.has(status)
-			throw new AiVendorError(vendor, rejected ? 'rejected' : 'unavailable', { model, status })
+			throw new AiVendorError(vendor, failure ?? (rejected ? 'rejected' : 'unavailable'), {
+				model,
+				status,
+				tokenCost,
+			})
 		}
 	}
 
@@ -122,32 +125,62 @@ export async function callVendor<T>(options: VendorCallOptions<T>): Promise<AiTe
 export async function streamVendor<E>(options: VendorStreamOptions<E>, stream: AiStream): Promise<AiTextResult> {
 	const deadline = createIdleDeadline(options.timeoutMs)
 	const signal = AbortSignal.any([deadline.signal, stream.signal])
-	let called = false
+	const emptyState = (): VendorStreamState => ({
+		inputTokens: 0,
+		outputTokens: 0,
+		refused: false,
+		truncated: false,
+		finished: false,
+	})
+	let state = emptyState()
+	/** Consumo de uma tentativa que caiu antes do primeiro trecho. */
+	let wastedTokens = 0
+	let accepted = false
 	let text = ''
-	let state: VendorStreamState
+	let consumerError: { cause: unknown } | undefined
+
+	const deliver = (delta: string): void => {
+		text += delta
+		try {
+			stream.onText(delta)
+		} catch (cause: unknown) {
+			consumerError = { cause }
+			throw cause
+		}
+	}
+
+	const open = async (): Promise<AsyncIterable<E>> => {
+		accepted = true
+		try {
+			const events = await options.open(signal)
+			if (options.sdkLimitsIdle) deadline.stop()
+			return events
+		} catch (error: unknown) {
+			// Sem resposta por cancelamento, o fornecedor pode ter começado; com erro dele, não.
+			accepted = signal.aborted
+			throw error
+		}
+	}
+
+	const countTokens = (): number => {
+		if (!accepted) return wastedTokens
+		const input = state.inputTokens || Math.ceil(options.inputChars / CHARS_PER_TOKEN)
+		return wastedTokens + input + Math.max(state.outputTokens, Math.ceil(text.length / CHARS_PER_TOKEN))
+	}
 
 	const run = async (): Promise<VendorAnswer> => {
-		state = { inputTokens: 0, outputTokens: 0, refused: false, truncated: false, finished: false }
+		wastedTokens += state.inputTokens + state.outputTokens
+		state = emptyState()
 		signal.throwIfAborted()
-		called = true
-		for await (const event of await options.open(signal)) {
-			deadline.restart()
+		for await (const event of await open()) {
+			if (!options.sdkLimitsIdle) deadline.restart()
 			const delta = options.readEvent(event, state)
-			if (delta) {
-				text += delta
-				stream.onText(delta)
-			}
+			if (delta) deliver(delta)
 		}
 		// Os SDKs encerram a leitura em silêncio quando o sinal dispara ou o corpo acaba antes da hora.
 		signal.throwIfAborted()
 		if (!state.finished) throw new Error('AI stream ended early')
-		return { ...state, text, tokenCost: state.inputTokens + state.outputTokens }
-	}
-
-	const estimateTokens = (): number => {
-		if (!called) return 0
-		const input = state.inputTokens || Math.ceil(options.inputChars / CHARS_PER_TOKEN)
-		return input + Math.max(state.outputTokens, Math.ceil(text.length / CHARS_PER_TOKEN))
+		return { ...state, text, tokenCost: countTokens() }
 	}
 
 	try {
@@ -155,10 +188,14 @@ export async function streamVendor<E>(options: VendorStreamOptions<E>, stream: A
 			run,
 			canRetry: () => !text && !signal.aborted,
 			describeFailure: () => {
-				if (stream.signal.aborted) return { failure: 'cancelled', tokenCost: estimateTokens() }
-				return text ? { failure: 'interrupted', tokenCost: estimateTokens() } : undefined
+				const tokenCost = countTokens()
+				if (stream.signal.aborted || consumerError) return { failure: 'cancelled', tokenCost }
+				return { failure: text ? 'interrupted' : undefined, tokenCost }
 			},
 		})
+	} catch (error: unknown) {
+		// Defeito de quem recebe os trechos: não é culpa do fornecedor e precisa aparecer como é.
+		throw consumerError ? consumerError.cause : error
 	} finally {
 		deadline.stop()
 	}

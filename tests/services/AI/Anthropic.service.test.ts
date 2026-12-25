@@ -110,6 +110,6 @@ describe('AnthropicService.generateText', () => {
 			.generateText(REQUEST)
 			.catch((reason: Error) => reason)
 
-		expect(error).toMatchObject({ message: 'AI provider anthropic failed: rejected (HTTP 400)', cause: undefined })
+		expect(error).toMatchObject({ message: 'AI request failed: rejected', cause: undefined })
 	})
 })

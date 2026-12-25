@@ -128,14 +128,18 @@ describe('resposta da IA em partes', () => {
 		)
 		const client = new AbortController()
 		const parts: string[] = []
+		const charged: Array<[string, number | undefined]> = []
 		const result = generateWithFallback(vendors, REQUEST, {
-			signal: client.signal,
-			onText: (text) => {
-				parts.push(text)
-				onText?.(text, client)
+			stream: {
+				signal: client.signal,
+				onText: (text) => {
+					parts.push(text)
+					onText?.(text, client)
+				},
 			},
+			onCharged: async (error) => void charged.push([error.vendor, error.tokenCost]),
 		})
-		return { result, parts, client }
+		return { result, parts, client, charged }
 	}
 
 	const orders = [
@@ -220,6 +224,31 @@ describe('resposta da IA em partes', () => {
 			expect(logged).toEqual([['AI call cancelled', expect.objectContaining({ vendor: first })]])
 		})
 
+		it('defeito de quem recebe os trechos aparece como é e não derruba o fornecedor', async () => {
+			reply = (answer) => answer.answer('a', 'b')
+			const bug = new TypeError('bug')
+
+			for (let call = 0; call < 6; call += 1) {
+				const { result } = ask(first, () => {
+					throw bug
+				})
+				await expect(result).rejects.toBe(bug)
+			}
+			expect(calls).toHaveLength(6)
+		})
+
+		it('cancelar enquanto espera a nova tentativa não cobra nem chama ninguém', async () => {
+			reply = (answer) => answer.fail(500)
+
+			const { result, client, charged } = ask(`${first},${second}`)
+			await wait(60)
+			client.abort()
+
+			await expect(result).rejects.toMatchObject({ failure: 'cancelled', tokenCost: 0 })
+			expect(calls).toEqual([first])
+			expect(charged).toEqual([])
+		})
+
 		it('evento corrompido não leva a conversa para o console nem para o log', async () => {
 			const consoles = (['log', 'info', 'warn', 'error', 'debug'] as const).map((level) =>
 				jest.spyOn(console, level).mockImplementation()
@@ -233,6 +262,53 @@ describe('resposta da IA em partes', () => {
 			expect(consoles.flatMap((spy) => spy.mock.calls)).toEqual([])
 			expect(JSON.stringify(logged)).not.toMatch(/sigilosa|regras/)
 		})
+	})
+
+	it('o sinal de vida da Anthropic conta como atividade', async () => {
+		reply = async (answer) => {
+			answer.open()
+			for (let ping = 0; ping < 6; ping += 1) {
+				await wait(TIMEOUT_MS / 3)
+				answer.write({ type: 'ping' })
+			}
+			answer.text('Demorou')
+			answer.close()
+		}
+
+		await expect(ask('anthropic').result).resolves.toMatchObject({ text: 'Demorou' })
+	})
+
+	it('silêncio antes do texto: a entrada já cobrada é registrada, sem nova tentativa', async () => {
+		reply = (answer) => (answer.vendor === 'anthropic' ? answer.open() : answer.answer('reserva'))
+
+		const { result, charged } = ask('anthropic,openai')
+
+		await expect(result).resolves.toMatchObject({ vendor: 'openai', tokenCost: 10 })
+		expect(calls).toEqual(['anthropic', 'openai'])
+		expect(charged).toEqual([['anthropic', 7]])
+	})
+
+	it('sobrecarga avisada por evento, antes do texto, é tentada de novo', async () => {
+		reply = (answer, call) => {
+			if (call > 1) return answer.answer('Agora foi')
+			answer.open()
+			answer.write({ type: 'error', error: { type: 'overloaded_error', message: 'x' } })
+			answer.response.end()
+		}
+
+		await expect(ask('anthropic').result).resolves.toMatchObject({ text: 'Agora foi', tokenCost: 17 })
+		expect(calls).toHaveLength(2)
+	})
+
+	it('sem o evento de consumo, a OpenAI é cobrada pela estimativa', async () => {
+		reply = (answer) => {
+			answer.open()
+			answer.text('12345678')
+			answer.write({ choices: [{ delta: {}, finish_reason: 'stop' }] })
+			answer.response.end()
+		}
+
+		await expect(ask('openai').result).resolves.toMatchObject({ tokenCost: 8 })
 	})
 
 	it('cancelamentos não fecham um circuito que estava prestes a abrir', async () => {

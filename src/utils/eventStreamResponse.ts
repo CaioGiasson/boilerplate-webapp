@@ -34,8 +34,8 @@ function presentError(error: unknown) {
 
 /**
  * Responde em Server-Sent Events: o que `run` mandar por `send`, depois `done` com o que ela devolver, ou `error`
- * com o envelope de erro da API e o `statusCode`. Use dentro de `handleRoute`: falha antes do primeiro evento vira a
- * resposta de erro comum, com o status HTTP dela.
+ * com o envelope de erro da API e o `statusCode`. Use dentro de `handleRoute`: falha antes do primeiro evento, nos
+ * primeiros 15 s, vira a resposta de erro comum, com o status HTTP dela. Depois disso a conexão já foi aberta com 200.
  */
 export async function eventStreamResponse(
 	request: NextRequest,

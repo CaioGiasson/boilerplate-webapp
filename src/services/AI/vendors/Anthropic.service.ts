@@ -46,7 +46,13 @@ export default class AnthropicService implements AiVendorPort {
 		// debug e também quando um evento chega corrompido.
 		this.client =
 			client ??
-			new Anthropic({ apiKey: config.apiKey, timeout: config.timeoutMs, maxRetries: 0, logLevel: 'off' })
+			new Anthropic({
+				apiKey: config.apiKey,
+				timeout: config.timeoutMs,
+				streamIdleTimeout: config.timeoutMs,
+				maxRetries: 0,
+				logLevel: 'off',
+			})
 	}
 
 	async generateText(request: AiTextRequest): Promise<AiTextResult> {
@@ -66,6 +72,10 @@ export default class AnthropicService implements AiVendorPort {
 		return streamVendor(
 			{
 				...this.vendorOptions(request),
+				sdkLimitsIdle: true,
+				// O silêncio já gastou o prazo inteiro: repetir dobraria a espera.
+				isTransientError: (error) =>
+					error instanceof Anthropic.APIError && !(error instanceof Anthropic.APIConnectionTimeoutError),
 				inputChars: (request.instructions?.length ?? 0) + request.input.length,
 				open: (signal) =>
 					this.client.messages.create({ ...this.buildParams(request), stream: true }, { signal }),
@@ -81,7 +91,7 @@ export default class AnthropicService implements AiVendorPort {
 			model: this.config.models[request.operation],
 			timeoutMs: this.config.timeoutMs,
 			breaker: anthropicCircuitBreaker,
-			isConnectionError: (error: unknown) => error instanceof Anthropic.APIConnectionError,
+			isTransientError: (error: unknown) => error instanceof Anthropic.APIError,
 		} as const
 	}
 

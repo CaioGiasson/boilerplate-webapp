@@ -368,8 +368,9 @@ paths:
             summary: Resumir um texto, com a resposta em partes
             description: |
                 Server-Sent Events. `delta` traz `{ text }` a cada trecho, e `done` traz `{ summary }`, que substitui o
-                texto mostrado. Falha antes do primeiro trecho responde com o status HTTP dela; depois, vira o evento
-                `error`, com o envelope de erro e o `statusCode`. Fechar a conexão cancela a geração.
+                texto mostrado. Falha antes do primeiro trecho, nos primeiros 15 s, responde com o status HTTP dela;
+                depois, vira o evento `error`, com o envelope de erro e o `statusCode`. Fechar a conexão cancela a
+                geração.
                 Limites: 10 pedidos por minuto e a cota diária de tokens (`AI_USER_DAILY_TOKENS`), por pessoa.
             security:
                 - SessionCookie: []

@@ -5,6 +5,12 @@ import type { AiStream, AiTextRequest, AiTextResult } from '@/services/AI/ai.typ
 
 export type TimedAiTextResult = AiTextResult & { latencyMs: number }
 
+type FallbackOptions = {
+	stream?: AiStream
+	/** Chamada que falhou e mesmo assim foi cobrada, inclusive a que passou para o fornecedor seguinte. */
+	onCharged?: (error: AiVendorError, latencyMs: number) => Promise<void>
+}
+
 /**
  * Pede o texto ao primeiro fornecedor e passa ao seguinte quando ele está fora do ar.
  * Os logs levam fornecedor, modelo, tokens e tempo; nunca o prompt nem a resposta.
@@ -12,7 +18,7 @@ export type TimedAiTextResult = AiTextResult & { latencyMs: number }
 export async function generateWithFallback(
 	vendors: readonly AiVendorPort[],
 	request: AiTextRequest,
-	stream?: AiStream
+	{ stream, onCharged }: FallbackOptions = {}
 ): Promise<TimedAiTextResult> {
 	for (const [index, vendor] of vendors.entries()) {
 		const startedAt = Date.now()
@@ -31,13 +37,15 @@ export async function generateWithFallback(
 		} catch (error: unknown) {
 			const next = vendors[index + 1]
 			const failure = error instanceof AiVendorError ? error : undefined
+			const latencyMs = Date.now() - startedAt
+			if (failure?.tokenCost) await onCharged?.(failure, latencyMs)
 			if (failure?.failure === 'cancelled') {
 				LogManager.info('AI call cancelled', {
 					operation: request.operation,
 					vendor: vendor.name,
 					model: failure.model,
 					tokenCost: failure.tokenCost,
-					latencyMs: Date.now() - startedAt,
+					latencyMs,
 				})
 				throw error
 			}
@@ -48,7 +56,7 @@ export async function generateWithFallback(
 				failure: failure?.failure ?? 'unexpected',
 				status: failure?.status,
 				tokenCost: failure?.tokenCost,
-				latencyMs: Date.now() - startedAt,
+				latencyMs,
 				fallbackTo: failure?.canFallback ? next?.name : undefined,
 			})
 			if (!failure?.canFallback || !next) throw error

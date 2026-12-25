@@ -52,6 +52,18 @@ describe('AIService', () => {
 		await expect(service.generateText({ input: 'oi' })).resolves.toBe('resposta')
 	})
 
+	it('recusa cobrada entra no AiLog, sem resposta', async () => {
+		const vendor = new FakeAIVendor(() => {
+			throw new AiVendorError('openai', 'refused', { model: 'm', tokenCost: 12 })
+		})
+		const { service, recorder } = build({ vendor })
+
+		await expect(service.generateText({ input: 'oi' }, { userId: 'u1' })).rejects.toMatchObject({
+			message: 'AI request failed: refused',
+		})
+		expect(recorder.entries).toEqual([expect.objectContaining({ userId: 'u1', response: '', tokenCost: 12 })])
+	})
+
 	describe('em partes', () => {
 		const failAfter = (failure: AiVendorFailure, tokenCost?: number) => {
 			const vendor = new FakeAIVendor()

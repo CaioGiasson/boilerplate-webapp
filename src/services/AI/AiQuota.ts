@@ -7,7 +7,7 @@ const DAY_MS = 24 * 60 * 60 * 1000
 
 /**
  * Cota de tokens por pessoa nas últimas 24 horas, somada do `AiLog`. É conferida antes da chamada, que pode
- * ultrapassá-la; pedidos simultâneos também, até o teto do limite de tentativas da rota.
+ * ultrapassá-la, assim como as que estão em andamento: o consumo só é gravado quando cada uma termina.
  */
 export default class AiQuota implements AiQuotaPort {
 	constructor(private readonly dailyTokens: number) {}

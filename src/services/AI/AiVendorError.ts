@@ -25,7 +25,8 @@ export class AiVendorError extends IntegrationError {
 		readonly failure: AiVendorFailure,
 		details: AiVendorErrorDetails
 	) {
-		super(`AI provider ${vendor} failed: ${failure}${details.status ? ` (HTTP ${details.status})` : ''}`)
+		// Vai para o cliente da API: fornecedor e status ficam só no log.
+		super(`AI request failed: ${failure}`)
 		this.name = 'AiVendorError'
 		this.model = details.model
 		this.status = details.status

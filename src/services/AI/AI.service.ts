@@ -133,7 +133,6 @@ export default class AIService implements AiPort {
 				...outcome,
 			})
 
-		const startedAt = Date.now()
 		let delivered = ''
 		const trackedStream = stream && {
 			signal: stream.signal,
@@ -143,16 +142,18 @@ export default class AIService implements AiPort {
 			},
 		}
 		try {
-			const result = await generateWithFallback(this.vendors, { operation, ...prompt }, trackedStream)
+			const result = await generateWithFallback(
+				this.vendors,
+				{ operation, ...prompt },
+				{
+					stream: trackedStream,
+					onCharged: (error, latencyMs) => record({ ...pickOutcome(error), response: delivered, latencyMs }),
+				}
+			)
 			await record({ ...pickOutcome(result), response: result.text, latencyMs: result.latencyMs })
 			return result.text
 		} catch (error: unknown) {
-			if (!stream || !(error instanceof AiVendorError)) throw error
-			// Resposta interrompida também foi cobrada e lida: entra na cota e na auditoria.
-			if (error.tokenCost) {
-				await record({ ...pickOutcome(error), response: delivered, latencyMs: Date.now() - startedAt })
-			}
-			if (error.failure === 'cancelled') return delivered
+			if (error instanceof AiVendorError && error.failure === 'cancelled') return delivered
 			throw error
 		}
 	}

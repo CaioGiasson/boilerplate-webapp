@@ -67,6 +67,7 @@ describe('ListAdminUsers', () => {
 				emailMasked: 'b***@e***.com',
 				role: 'USER',
 				emailVerified: true,
+				banned: false,
 				createdAt: '2026-08-19T00:00:00.000Z',
 			},
 		])

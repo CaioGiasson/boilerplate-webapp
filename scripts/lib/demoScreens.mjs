@@ -14,6 +14,7 @@ export const DEMO_SCREENS = [
 	{ name: 'notifications', path: '/notifications', as: 'user' },
 	{ name: 'config', path: '/config', as: 'user' },
 	{ name: 'admin', path: '/admin', as: 'admin' },
+	{ name: 'admin-moderation', path: '/admin?tab=moderation', as: 'admin' },
 	{ name: 'ds-components', path: '/ds-components' },
 ]
 

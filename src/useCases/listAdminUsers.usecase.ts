@@ -30,6 +30,7 @@ export type AdminUserRow = {
 	emailMasked: string
 	role: UserRoleName
 	emailVerified: boolean
+	banned: boolean
 	createdAt: string
 }
 
@@ -72,6 +73,7 @@ export default class ListAdminUsers extends UseCaseMasterPort<Input, Output> {
 				emailMasked: maskEmail(row.email),
 				role: row.role,
 				emailVerified: Boolean(row.emailVerifiedAt),
+				banned: Boolean(row.bannedAt),
 				createdAt: row.createdAt.toISOString(),
 			})),
 			pageInfo,

@@ -21,6 +21,8 @@ Manual API smoke tests for `src/app/api/**`. Use with the [REST Client](https://
 | `fileId`             | —                       | File id from `POST /files/uploads`                      |
 | `uploadUrl`          | —                       | Signed upload URL from `POST /files/uploads`            |
 | `sessionId`          | —                       | Session id from `GET /users/me/sessions`                |
+| `caseId`             | —                       | Case id from `GET /admin/moderation/cases`              |
+| `appealToken`        | —                       | Signed token of the appeal link                         |
 | `nickname`           | `alice`                 | Nickname to check availability                          |
 
 After login/register, the session cookie (`app-session`) is stored automatically by REST Client when using `@name login`.
@@ -38,6 +40,7 @@ After login/register, the session cookie (`app-session`) is stored automatically
 | [system/version.http](./system/version.http)                           | `GET /api/v1/version`                                                        |
 | [system/ping.http](./system/ping.http)                                 | `GET`/`HEAD /api/ping`                                                       |
 | [admin/admin.http](./admin/admin.http)                                 | Admin users list, audit log, impersonation token, `POST /auth/impersonate`   |
+| [moderation/moderation.http](./moderation/moderation.http)             | Report, moderation queue, decisions, appeal                                  |
 | [ai/ai.http](./ai/ai.http)                                             | `POST /api/v1/ai/summaries` (Server-Sent Events)                             |
 | [images/images.http](./images/images.http)                             | List, create, CRUD, visibility, report, import, tags                         |
 | [files/files.http](./files/files.http)                                 | Direct upload to the storage: ask for the URL, confirm, give up              |
@@ -73,6 +76,12 @@ After login/register, the session cookie (`app-session`) is stored automatically
 | POST   | `/api/v1/auth/2fa/verify`                      | No (challenge token)   | `v1/auth/2fa/verify/route.ts`                      |
 | GET    | `/api/v1/admin/audit-events`                   | Yes (ADMIN)            | `v1/admin/audit-events/route.ts`                   |
 | POST   | `/api/v1/admin/users/[id]/impersonation-token` | Yes (ADMIN)            | `v1/admin/users/[id]/impersonation-token/route.ts` |
+| GET    | `/api/v1/admin/moderation/cases`               | Yes (ADMIN)            | `v1/admin/moderation/cases/route.ts`               |
+| GET    | `/api/v1/admin/moderation/cases/[id]`          | Yes (ADMIN)            | `v1/admin/moderation/cases/[id]/route.ts`          |
+| POST   | `/api/v1/admin/moderation/decisions`           | Yes (ADMIN)            | `v1/admin/moderation/decisions/route.ts`           |
+| POST   | `/api/v1/moderation/reports`                   | Yes                    | `v1/moderation/reports/route.ts`                   |
+| GET    | `/api/v1/moderation/appeal`                    | No (signed link)       | `v1/moderation/appeal/route.ts`                    |
+| POST   | `/api/v1/moderation/appeal`                    | No (signed link)       | `v1/moderation/appeal/route.ts`                    |
 | POST   | `/api/v1/auth/register`                        | No                     | `v1/auth/register/route.ts`                        |
 | POST   | `/api/v1/auth/password/forgot`                 | No                     | `v1/auth/password/forgot/route.ts`                 |
 | POST   | `/api/v1/auth/password/reset`                  | No                     | `v1/auth/password/reset/route.ts`                  |

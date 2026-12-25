@@ -9,7 +9,7 @@ import {
 	verifyTwoFactorLoginRequest,
 	type LoginCompleted,
 } from '@/lib/auth-client'
-import { ApiClientError, resolveApiErrorMessage, isLoginRestrictedError } from '@/lib/api-error'
+import { ApiClientError, appealPathFromError, resolveApiErrorMessage, isLoginRestrictedError } from '@/lib/api-error'
 import { useAuth } from '@/components/auth/AuthProvider'
 import { ContinueWithGoogleButton } from '@/components/auth/ContinueWithGoogleButton'
 import { GoogleOAuthFlagMessages } from '@/components/auth/GoogleOAuthFlagMessages'
@@ -96,6 +96,11 @@ export function LoginForm({ captchaSiteKey }: CaptchaProps) {
 			}
 			finishLogin(result)
 		} catch (error: unknown) {
+			const appealPath = appealPathFromError(error)
+			if (appealPath) {
+				router.replace(appealPath)
+				return
+			}
 			const isCaptchaFailed = error instanceof ApiClientError && error.code === CAPTCHA_FAILED
 			const isGoogleLoginRequired = error instanceof ApiClientError && error.code === 'GOOGLE_LOGIN_REQUIRED'
 			const isUnauthorized =
@@ -139,6 +144,11 @@ export function LoginForm({ captchaSiteKey }: CaptchaProps) {
 			})
 			finishLogin(result)
 		} catch (error: unknown) {
+			const appealPath = appealPathFromError(error)
+			if (appealPath) {
+				router.replace(appealPath)
+				return
+			}
 			const isUnauthorized =
 				error instanceof ApiClientError && (error.code === 'UNAUTHORIZED' || error.kind === 'unauthorized')
 			showError(

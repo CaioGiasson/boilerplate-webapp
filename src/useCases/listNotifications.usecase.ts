@@ -1,12 +1,12 @@
 import UseCaseMasterPort, { Injectables } from '@/masterPorts/UseCase.masterport'
 import { ValidationError } from '@/errors'
+import { isObjectId } from '@/utils/objectId'
 import NotificationRepository, {
 	NOTIFICATIONS_MAX_PAGE_SIZE,
 	NOTIFICATIONS_PAGE_SIZE,
 	type NotificationCursor,
 } from '@/repositories/Notification.repository'
 
-const OBJECT_ID_PATTERN = /^[0-9a-f]{24}$/i
 const CURSOR_SEPARATOR = '_'
 
 /** Cursor opaco para o cliente: `<createdAt ISO>_<id>`. */
@@ -19,7 +19,7 @@ export function parseNotificationCursor(raw: string): NotificationCursor | null 
 	if (separatorIndex < 0) return null
 	const createdAt = new Date(raw.slice(0, separatorIndex))
 	const id = raw.slice(separatorIndex + 1)
-	if (Number.isNaN(createdAt.getTime()) || !OBJECT_ID_PATTERN.test(id)) return null
+	if (Number.isNaN(createdAt.getTime()) || !isObjectId(id)) return null
 	return { createdAt, id }
 }
 

@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { ValidationError } from '@/errors'
+import { isObjectId } from '@/utils/objectId'
 
 /**
  * Paginação por cursor (keyset) sobre `createdAt` + `id`. Estável com inserções durante a leitura e sem
@@ -17,7 +18,6 @@ export const PAGE_MAX_LIMIT = 100
 export const PAGE_QUERY_MAX_LENGTH = 100
 
 const CURSOR_MAX_LENGTH = 200
-const OBJECT_ID_PATTERN = /^[0-9a-f]{24}$/i
 
 export type PageOrder = 'asc' | 'desc'
 
@@ -72,7 +72,7 @@ export function decodeKeysetCursor(raw: string): KeysetCursor | null {
 		const parsed: unknown = JSON.parse(Buffer.from(raw, 'base64url').toString('utf8'))
 		if (!parsed || typeof parsed !== 'object') return null
 		const { t, i } = parsed as { t?: unknown; i?: unknown }
-		if (typeof t !== 'string' || typeof i !== 'string' || !OBJECT_ID_PATTERN.test(i)) return null
+		if (typeof t !== 'string' || typeof i !== 'string' || !isObjectId(i)) return null
 		const createdAt = new Date(t)
 		return Number.isNaN(createdAt.getTime()) ? null : { createdAt, id: i }
 	} catch {

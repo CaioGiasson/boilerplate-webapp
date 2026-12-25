@@ -179,6 +179,13 @@ const fileUploadRateLimiter = new InMemoryRateLimiter({
 	lockoutsMs: [AUTH_RATE_LIMIT_WINDOW_MS],
 })
 
+/** Denúncias por pessoa. */
+export const REPORT_RATE_LIMIT_MAX = 10
+const reportRateLimiter = new InMemoryRateLimiter({
+	max: REPORT_RATE_LIMIT_MAX,
+	lockoutsMs: [AUTH_RATE_LIMIT_WINDOW_MS],
+})
+
 const twoFactorUserRateLimiter = new InMemoryRateLimiter({ max: TWO_FACTOR_USER_RATE_LIMIT_MAX })
 const twoFactorIpRateLimiter = new InMemoryRateLimiter({
 	max: TWO_FACTOR_IP_RATE_LIMIT_MAX,
@@ -195,6 +202,7 @@ const captchaIpRateLimiter = new InMemoryRateLimiter({
 export function resetAuthRateLimitStoreForTests(): void {
 	captchaIpRateLimiter.clear()
 	aiRateLimiter.clear()
+	reportRateLimiter.clear()
 	fileUploadRateLimiter.clear()
 	twoFactorUserRateLimiter.clear()
 	twoFactorIpRateLimiter.clear()
@@ -246,6 +254,10 @@ export function assertTwoFactorUserRateLimit(userId: string): void {
 
 export function assertAiRateLimit(userId: string): void {
 	aiRateLimiter.consume(userId)
+}
+
+export function assertReportRateLimit(userId: string): void {
+	reportRateLimiter.consume(userId)
 }
 
 export function assertFileUploadRateLimit(userId: string): void {

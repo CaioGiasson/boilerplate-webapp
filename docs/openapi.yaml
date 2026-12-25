@@ -24,6 +24,7 @@ tags:
     - name: auth
     - name: users
     - name: admin
+    - name: moderation
     - name: system
     - name: notifications
     - name: push
@@ -920,6 +921,10 @@ paths:
                       type: string
                       enum:
                           - admin.impersonation_token_created
+                          - admin.moderation_removed
+                          - admin.moderation_dismissed
+                          - admin.moderation_restored
+                          - admin.moderation_appeal_denied
                           - auth.impersonation_started
                           - user.password_changed
                           - user.password_reset
@@ -930,6 +935,7 @@ paths:
                           - user.account_deletion_kept
                           - user.google_linked
                           - user.google_unlinked
+                          - user.moderation_appealed
                           - user.two_factor_enabled
                           - user.two_factor_disabled
                           - user.two_factor_recovery_regenerated
@@ -998,6 +1004,354 @@ paths:
                             schema:
                                 $ref: '#/components/schemas/ApiError'
 
+    /api/v1/admin/moderation/cases:
+        get:
+            tags: [admin]
+            summary: Fila de moderação (somente ADMIN)
+            description: |
+                Paginação por cursor, mais recentes primeiro (20 por página, máx. 100). Recusado (403) durante
+                impersonamento e com o módulo desligado (`MODERATION_DISABLED`).
+            security:
+                - SessionCookie: []
+            parameters:
+                - name: queue
+                  in: query
+                  required: false
+                  description: '`pending`: denunciado ou com recurso aberto. `removed`: fora do ar.'
+                  schema: { type: string, enum: [pending, removed, all], default: pending }
+                - name: cursor
+                  in: query
+                  required: false
+                  description: 'Valor de `pageInfo.nextCursor` da página anterior (opaco).'
+                  schema: { type: string, maxLength: 200 }
+                - name: limit
+                  in: query
+                  required: false
+                  schema: { type: integer, minimum: 1, maximum: 100, default: 20 }
+                - name: order
+                  in: query
+                  required: false
+                  schema: { type: string, enum: [asc, desc], default: desc }
+            responses:
+                '200':
+                    description: Página de casos
+                    content:
+                        application/json:
+                            schema:
+                                allOf:
+                                    - $ref: '#/components/schemas/ApiSuccess'
+                                    - type: object
+                                      properties:
+                                          data:
+                                              type: object
+                                              properties:
+                                                  items:
+                                                      type: array
+                                                      items:
+                                                          $ref: '#/components/schemas/ModerationCaseRow'
+                                                  pageInfo:
+                                                      type: object
+                                                      properties:
+                                                          nextCursor: { type: string, nullable: true }
+                                                          hasNext: { type: boolean }
+                                                          limit: { type: integer }
+                '400':
+                    $ref: '#/components/responses/ValidationError'
+                '401':
+                    $ref: '#/components/responses/Unauthorized'
+                '403':
+                    description: Sem papel ADMIN, impersonamento ou módulo desligado
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/ApiError'
+
+    /api/v1/admin/moderation/cases/{id}:
+        get:
+            tags: [admin]
+            summary: Caso com denúncias, recurso e decisões (somente ADMIN)
+            security:
+                - SessionCookie: []
+            parameters:
+                - name: id
+                  in: path
+                  required: true
+                  schema: { type: string }
+            responses:
+                '200':
+                    description: Caso
+                    content:
+                        application/json:
+                            schema:
+                                allOf:
+                                    - $ref: '#/components/schemas/ApiSuccess'
+                                    - type: object
+                                      properties:
+                                          data:
+                                              allOf:
+                                                  - $ref: '#/components/schemas/ModerationCaseRow'
+                                                  - type: object
+                                                    properties:
+                                                        contentId: { type: string }
+                                                        label:
+                                                            {
+                                                                type: string,
+                                                                nullable: true,
+                                                                description: null quando o conteúdo foi apagado,
+                                                            }
+                                                        updatedAt:
+                                                            {
+                                                                type: string,
+                                                                format: date-time,
+                                                                description: Devolva em `seenAt` ao decidir,
+                                                            }
+                                                        appealText: { type: string, nullable: true }
+                                                        appealedAt: { type: string, format: date-time, nullable: true }
+                                                        reports:
+                                                            type: array
+                                                            description: As 50 mais recentes
+                                                            items:
+                                                                type: object
+                                                                properties:
+                                                                    id: { type: string }
+                                                                    reason: { type: string }
+                                                                    details: { type: string, nullable: true }
+                                                                    reporterNickname: { type: string, nullable: true }
+                                                                    createdAt: { type: string, format: date-time }
+                                                        decisions:
+                                                            type: array
+                                                            items:
+                                                                type: object
+                                                                properties:
+                                                                    decision:
+                                                                        {
+                                                                            type: string,
+                                                                            enum: [remove, dismiss, restore, uphold],
+                                                                        }
+                                                                    reason: { type: string }
+                                                                    adminNickname: { type: string, nullable: true }
+                                                                    createdAt: { type: string, format: date-time }
+                '401':
+                    $ref: '#/components/responses/Unauthorized'
+                '403':
+                    description: Sem papel ADMIN, impersonamento ou módulo desligado
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/ApiError'
+                '404':
+                    description: Caso não encontrado
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/ApiError'
+
+    /api/v1/admin/moderation/decisions:
+        post:
+            tags: [admin]
+            summary: Decidir sobre um conteúdo (somente ADMIN)
+            description: |
+                `remove` tira do ar (na conta, bane e derruba as sessões), `dismiss` dispensa as denúncias, `restore`
+                desfaz a remoção e `uphold` nega o recurso. `remove` funciona sem denúncia. O dono é avisado, menos no
+                `dismiss`.
+            security:
+                - SessionCookie: []
+            parameters:
+                - $ref: '#/components/parameters/OriginHeader'
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema:
+                            type: object
+                            required: [contentType, contentId, decision, reason]
+                            properties:
+                                contentType: { type: string, enum: [account] }
+                                contentId: { type: string }
+                                decision: { type: string, enum: [remove, dismiss, restore, uphold] }
+                                reason:
+                                    {
+                                        type: string,
+                                        maxLength: 1000,
+                                        description: 'O dono do conteúdo lê este texto, menos no `dismiss`',
+                                    }
+                                seenAt:
+                                    {
+                                        type: string,
+                                        format: date-time,
+                                        description: '`updatedAt` do caso na tela; recusa se ele mudou',
+                                    }
+            responses:
+                '200':
+                    description: Decisão salva
+                    content:
+                        application/json:
+                            schema:
+                                allOf:
+                                    - $ref: '#/components/schemas/ApiSuccess'
+                                    - type: object
+                                      properties:
+                                          data:
+                                              type: object
+                                              properties:
+                                                  status:
+                                                      {
+                                                          type: string,
+                                                          enum: [open, dismissed, removed, appealed, upheld],
+                                                      }
+                '400':
+                    $ref: '#/components/responses/ValidationError'
+                '401':
+                    $ref: '#/components/responses/Unauthorized'
+                '403':
+                    description: Sem papel ADMIN, impersonamento, módulo desligado ou alvo admin (`ADMIN_NOT_BANNABLE`)
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/ApiError'
+                '404':
+                    description: Conteúdo não encontrado
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/ApiError'
+                '409':
+                    description: O caso mudou ou a decisão não cabe na situação dele (`CASE_CHANGED`)
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/ApiError'
+
+    /api/v1/moderation/reports:
+        post:
+            tags: [moderation]
+            summary: Denunciar um conteúdo
+            description: Uma denúncia por pessoa e conteúdo. Exige e-mail confirmado. Limite de 10 por minuto por pessoa.
+            security:
+                - SessionCookie: []
+            parameters:
+                - $ref: '#/components/parameters/OriginHeader'
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema:
+                            type: object
+                            required: [contentType, contentId, reason]
+                            properties:
+                                contentType: { type: string, enum: [account] }
+                                contentId: { type: string }
+                                reason: { type: string, enum: [spam, harassment, sexual, violence, illegal, other] }
+                                details: { type: string, maxLength: 1000 }
+            responses:
+                '201':
+                    description: Denúncia recebida
+                '400':
+                    $ref: '#/components/responses/ValidationError'
+                '401':
+                    $ref: '#/components/responses/Unauthorized'
+                '403':
+                    description: E-mail não confirmado (`EMAIL_NOT_VERIFIED`), impersonamento ou módulo desligado (`MODERATION_DISABLED`)
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/ApiError'
+                '404':
+                    description: Conteúdo não encontrado
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/ApiError'
+                '409':
+                    description: Já denunciado por esta pessoa (`ALREADY_REPORTED`)
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/ApiError'
+                '429':
+                    $ref: '#/components/responses/RateLimited'
+
+    /api/v1/moderation/appeal:
+        get:
+            tags: [moderation]
+            summary: Decisão em vigor, para o dono do conteúdo
+            description: |
+                Sem sessão: a credencial é o token do link enviado ao dono, ou o `data.appealToken` do 403
+                `ACCOUNT_BANNED` do login. Funciona com o módulo desligado. Nunca informa quem denunciou.
+            security: []
+            parameters:
+                - name: token
+                  in: query
+                  required: true
+                  schema: { type: string }
+            responses:
+                '200':
+                    description: Decisão
+                    content:
+                        application/json:
+                            schema:
+                                allOf:
+                                    - $ref: '#/components/schemas/ApiSuccess'
+                                    - type: object
+                                      properties:
+                                          data:
+                                              type: object
+                                              properties:
+                                                  contentType: { type: string, enum: [account] }
+                                                  status: { type: string, enum: [dismissed, removed, appealed, upheld] }
+                                                  reason: { type: string, nullable: true }
+                                                  decidedAt: { type: string, format: date-time, nullable: true }
+                                                  appealText: { type: string, nullable: true }
+                '400':
+                    $ref: '#/components/responses/ValidationError'
+                '401':
+                    $ref: '#/components/responses/Unauthorized'
+                '404':
+                    description: Caso não encontrado
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/ApiError'
+                '429':
+                    $ref: '#/components/responses/RateLimited'
+        post:
+            tags: [moderation]
+            summary: Recorrer da remoção (um recurso por remoção)
+            security: []
+            parameters:
+                - $ref: '#/components/parameters/OriginHeader'
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema:
+                            type: object
+                            required: [token, text]
+                            properties:
+                                token: { type: string }
+                                text: { type: string, maxLength: 2000 }
+            responses:
+                '201':
+                    description: Recurso recebido
+                '400':
+                    $ref: '#/components/responses/ValidationError'
+                '401':
+                    $ref: '#/components/responses/Unauthorized'
+                '403':
+                    description: Pedido de outro site
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/ApiError'
+                '409':
+                    description: Não há remoção em vigor sem recurso (`APPEAL_CLOSED`)
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/ApiError'
+                '429':
+                    $ref: '#/components/responses/RateLimited'
+
     /api/v1/admin/users:
         get:
             tags: [admin]
@@ -1051,6 +1405,7 @@ paths:
                                                               emailMasked: { type: string, example: 'a***@e***.com' }
                                                               role: { type: string, enum: [USER, ADMIN] }
                                                               emailVerified: { type: boolean }
+                                                              banned: { type: boolean }
                                                               createdAt: { type: string, format: date-time }
                                                   pageInfo:
                                                       type: object
@@ -1663,7 +2018,7 @@ paths:
                                                       items: { type: object }
                                                   auditEvents:
                                                       type: array
-                                                      description: Ações da trilha de auditoria em que o titular agiu ou foi alvo (sem o id da outra parte)
+                                                      description: Ações da trilha de auditoria em que o titular agiu ou foi alvo (sem o id da outra parte, e com o IP só do que ele mesmo fez)
                                                       items:
                                                           type: object
                                                           properties:
@@ -1673,6 +2028,14 @@ paths:
                                                               asTarget: { type: boolean }
                                                               ip: { type: string, nullable: true }
                                                               createdAt: { type: string, format: date-time }
+                                                  moderation:
+                                                      type: array
+                                                      description: Decisões da moderação sobre o titular e o recurso dele, sem quem denunciou
+                                                      items: { type: object }
+                                                  reportsMade:
+                                                      type: array
+                                                      description: Denúncias feitas pelo titular
+                                                      items: { type: object }
                                                   aiLogs:
                                                       type: array
                                                       description: Chamadas de IA do titular dentro da janela de retenção (prompt, resposta, tokens)
@@ -2270,7 +2633,7 @@ components:
 
     responses:
         SignInForbidden:
-            description: Pedido de outro site (`FORBIDDEN`) ou login restrito e pessoa não liberada (`LOGIN_RESTRICTED`)
+            description: Pedido de outro site (`FORBIDDEN`), login restrito e pessoa não liberada (`LOGIN_RESTRICTED`) ou conta banida (`ACCOUNT_BANNED`, com `data.appealToken`)
             content:
                 application/json:
                     schema:
@@ -2304,6 +2667,15 @@ components:
                         $ref: '#/components/schemas/ApiError'
 
     schemas:
+        ModerationCaseRow:
+            type: object
+            properties:
+                id: { type: string }
+                contentType: { type: string, enum: [account] }
+                status: { type: string, enum: [open, dismissed, removed, appealed, upheld] }
+                ownerNickname: { type: string, nullable: true }
+                reportCount: { type: integer }
+                createdAt: { type: string, format: date-time }
         SuccessFileUpload:
             type: object
             properties:

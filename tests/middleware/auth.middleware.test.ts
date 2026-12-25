@@ -46,6 +46,19 @@ describe('auth.middleware e sessão de impersonamento', () => {
 		process.env = { ...originalEnv }
 	})
 
+	it('conta banida não passa em nenhuma leitura de sessão, mesmo sem sessões revogadas', async () => {
+		const banned = { id: 'target-1', sessionsRevokedAt: null, bannedAt: new Date(0) }
+		findById.mockResolvedValue(banned)
+		findByIdIncludingDeleted.mockResolvedValue({ ...banned, deletedAt: new Date() })
+		const { token } = await signSessionToken({ userId: 'target-1', device: 'web' })
+
+		await expect(requireAuth(requestWithToken(token), PRISMA)).rejects.toBeInstanceOf(UnauthorizedError)
+		await expect(requireAuthForDeletionDecision(requestWithToken(token), PRISMA)).rejects.toBeInstanceOf(
+			UnauthorizedError
+		)
+		await expect(tryAuthFromToken(token, PRISMA)).resolves.toBeNull()
+	})
+
 	it('sessão comum ganha ActiveSession (self-heal)', async () => {
 		const signed = await signSessionToken({ userId: 'target-1', device: 'web' })
 

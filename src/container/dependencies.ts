@@ -50,6 +50,12 @@ import MarkAllNotificationsRead from '@/useCases/markAllNotificationsRead.usecas
 import RegisterPushSubscription from '@/useCases/registerPushSubscription.usecase'
 import UnregisterPushSubscription from '@/useCases/unregisterPushSubscription.usecase'
 import SendTestPushNotification from '@/useCases/sendTestPushNotification.usecase'
+import ReportContent from '@/useCases/reportContent.usecase'
+import ListModerationCases from '@/useCases/listModerationCases.usecase'
+import GetModerationCase from '@/useCases/getModerationCase.usecase'
+import DecideModeration from '@/useCases/decideModeration.usecase'
+import GetModerationAppeal from '@/useCases/getModerationAppeal.usecase'
+import AppealModeration from '@/useCases/appealModeration.usecase'
 import { getWebPushService } from '@/services/WebPush/WebPush.service'
 import type { CaptchaPort } from '@/services/Captcha/captcha.port'
 import { getCaptchaService } from '@/services/Captcha/Turnstile.service'
@@ -112,6 +118,12 @@ export type AppDependencies = {
 	registerPushSubscriptionUseCase: RegisterPushSubscription
 	unregisterPushSubscriptionUseCase: UnregisterPushSubscription
 	sendTestPushNotificationUseCase: SendTestPushNotification
+	reportContentUseCase: ReportContent
+	listModerationCasesUseCase: ListModerationCases
+	getModerationCaseUseCase: GetModerationCase
+	decideModerationUseCase: DecideModeration
+	getModerationAppealUseCase: GetModerationAppeal
+	appealModerationUseCase: AppealModeration
 }
 
 let cachedDependencies: AppDependencies | null = null
@@ -176,6 +188,12 @@ export function getDependencies(): AppDependencies {
 	const registerPushSubscriptionUseCase = new RegisterPushSubscription(webPushService)
 	const unregisterPushSubscriptionUseCase = new UnregisterPushSubscription()
 	const sendTestPushNotificationUseCase = new SendTestPushNotification(createNotificationUseCase, webPushService)
+	const reportContentUseCase = new ReportContent()
+	const listModerationCasesUseCase = new ListModerationCases()
+	const getModerationCaseUseCase = new GetModerationCase()
+	const decideModerationUseCase = new DecideModeration(createNotificationUseCase)
+	const getModerationAppealUseCase = new GetModerationAppeal()
+	const appealModerationUseCase = new AppealModeration()
 
 	cachedDependencies = {
 		exampleService,
@@ -233,6 +251,12 @@ export function getDependencies(): AppDependencies {
 		registerPushSubscriptionUseCase,
 		unregisterPushSubscriptionUseCase,
 		sendTestPushNotificationUseCase,
+		reportContentUseCase,
+		listModerationCasesUseCase,
+		getModerationCaseUseCase,
+		decideModerationUseCase,
+		getModerationAppealUseCase,
+		appealModerationUseCase,
 	}
 
 	return cachedDependencies

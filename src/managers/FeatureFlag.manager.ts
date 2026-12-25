@@ -4,6 +4,7 @@ import { jsonValueToBoolean } from '@/utils/jsonValueToBoolean'
 
 export const FEATURE_FLAGS = {
 	AI_ENABLED: 'ai_enabled',
+	MODERATION_ENABLED: 'moderation_enabled',
 } as const
 
 export type FeatureFlagKey = (typeof FEATURE_FLAGS)[keyof typeof FEATURE_FLAGS]

@@ -341,6 +341,7 @@ export type AppMessages = {
 		terms: string
 		admin: string
 		notifications: string
+		appeal: string
 	}
 	admin: {
 		title: string
@@ -389,6 +390,10 @@ export type AppMessages = {
 		auditDeletedAccount: string
 		auditActions: {
 			admin_impersonation_token_created: string
+			admin_moderation_removed: string
+			admin_moderation_dismissed: string
+			admin_moderation_restored: string
+			admin_moderation_appeal_denied: string
 			auth_impersonation_started: string
 			user_password_changed: string
 			user_password_reset: string
@@ -399,6 +404,7 @@ export type AppMessages = {
 			user_account_deletion_kept: string
 			user_google_linked: string
 			user_google_unlinked: string
+			user_moderation_appealed: string
 			user_two_factor_enabled: string
 			user_two_factor_disabled: string
 			user_two_factor_recovery_regenerated: string
@@ -413,6 +419,95 @@ export type AppMessages = {
 			operator_password_changed: string
 			operator_feature_flag_toggled: string
 		}
+	}
+	moderation: {
+		contentTypes: {
+			account: string
+		}
+		reasons: {
+			spam: string
+			harassment: string
+			sexual: string
+			violence: string
+			illegal: string
+			other: string
+		}
+		statuses: {
+			open: string
+			dismissed: string
+			removed: string
+			appealed: string
+			upheld: string
+		}
+		decisions: {
+			remove: string
+			dismiss: string
+			restore: string
+			uphold: string
+		}
+		close: string
+		cancel: string
+		tab: string
+		title: string
+		hint: string
+		queueLabel: string
+		queuePending: string
+		queueRemoved: string
+		queueAll: string
+		columnContent: string
+		columnOwner: string
+		columnStatus: string
+		columnReports: string
+		columnCreated: string
+		review: string
+		deletedAccount: string
+		empty: string
+		loading: string
+		loadError: string
+		paginationLabel: string
+		caseTitle: string
+		contentGone: string
+		appealTitle: string
+		reportsTitle: string
+		historyTitle: string
+		decidedBy: string
+		reasonLabel: string
+		reasonHint: string
+		decisionSaved: string
+		decisionFailed: string
+		caseChanged: string
+		adminNotBannable: string
+		moderationDisabled: string
+		ban: string
+		unban: string
+		banTitle: string
+		unbanTitle: string
+		banDescription: string
+		unbanDescription: string
+		banned: string
+		reportTitle: string
+		reportDescription: string
+		reportReasonLabel: string
+		reportDetailsLabel: string
+		reportSubmit: string
+		reportSent: string
+		reportAlready: string
+		reportEmailNotVerified: string
+		reportFailed: string
+		appealHeading: {
+			account: string
+		}
+		appealReason: string
+		appealDecidedAt: string
+		appealHint: string
+		appealLabel: string
+		appealSubmit: string
+		appealSent: string
+		appealUpheld: string
+		appealNothing: string
+		appealInvalid: string
+		appealLoadError: string
+		appealFailed: string
 	}
 	impersonation: {
 		banner: string

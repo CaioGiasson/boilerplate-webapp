@@ -75,14 +75,15 @@ describe('ExportUserData', () => {
 			requestId: 'req-12345678',
 			createdAt: new Date('2026-08-23T00:00:00.000Z'),
 		}
-		const adminActed = { ...auditEvent, id: 'a2', actorType: 'admin', actorId: 'admin-9', ip: null }
+		const adminActed = { ...auditEvent, id: 'a2', actorType: 'admin', actorId: 'admin-9', ip: '198.51.100.9' }
+		const dismissed = { ...adminActed, id: 'a3', action: 'admin.moderation_dismissed' }
 
 		mockPrismaRuntime({
 			user: {
 				findFirst: jest.fn(async () => user),
 			},
 			auditEvent: {
-				findMany: jest.fn(async () => [auditEvent, adminActed]),
+				findMany: jest.fn(async () => [auditEvent, adminActed, dismissed]),
 			},
 			file: {
 				findMany: jest.fn(async () => [file]),
@@ -95,6 +96,31 @@ describe('ExportUserData', () => {
 			},
 			pushSubscription: {
 				findMany: jest.fn(async () => [pushSubscription]),
+			},
+			moderationCase: {
+				findMany: jest.fn(async () => [
+					{
+						contentType: 'account',
+						status: 'appealed',
+						decisions: [
+							{
+								decision: 'dismiss',
+								reason: 'nota interna',
+								adminId: 'admin-9',
+								createdAt: user.createdAt,
+							},
+							{ decision: 'remove', reason: 'Golpe', adminId: 'admin-9', createdAt: user.createdAt },
+						],
+						appealText: 'Foi engano',
+						createdAt: user.createdAt,
+					},
+					{ contentType: 'account', status: 'open', decisions: [], createdAt: user.createdAt },
+				]),
+			},
+			contentReport: {
+				findMany: jest.fn(async () => [
+					{ id: 'r1', caseId: 'c9', reason: 'spam', details: null, createdAt: user.createdAt },
+				]),
 			},
 		})
 
@@ -145,7 +171,20 @@ describe('ExportUserData', () => {
 				createdAt: '2026-08-23T00:00:00.000Z',
 			},
 		])
-		expect(JSON.stringify(result.auditEvents)).not.toContain('admin-9')
+		expect(JSON.stringify(result)).not.toMatch(/admin-9|198\.51|nota interna|dismissed/)
+		// Denúncia ainda sem decisão não aparece para o denunciado.
+		expect(result.moderation).toEqual([
+			{
+				contentType: 'account',
+				status: 'appealed',
+				decisions: [{ decision: 'remove', reason: 'Golpe', createdAt: '2026-08-19T00:00:00.000Z' }],
+				appealText: 'Foi engano',
+				createdAt: '2026-08-19T00:00:00.000Z',
+			},
+		])
+		expect(result.reportsMade).toEqual([
+			{ id: 'r1', reason: 'spam', details: null, createdAt: '2026-08-19T00:00:00.000Z' },
+		])
 		expect(result.notifications).toEqual([
 			{
 				id: 'n1',

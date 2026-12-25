@@ -41,7 +41,7 @@ export class ConflictError extends ClientError {
 	}
 }
 
-/** Outra requisição alterou os mesmos dados ao mesmo tempo, e as novas tentativas se esgotaram. */
+/** Outra requisição alterou os mesmos dados ao mesmo tempo. Dentro de `runInTransaction`, a transação é repetida antes. */
 export class ConcurrentWriteError extends ConflictError {
 	constructor(message = 'The data was changed by another request. Try again.') {
 		super(message, 'CONCURRENT_WRITE')

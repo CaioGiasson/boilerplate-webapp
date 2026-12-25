@@ -8,6 +8,11 @@ Trilha **append-only** das ações sensíveis: quem fez o quê, em qual conta, q
 | -------------------------------------- | ------------------------------------------------------------------------------ | ----------- |
 | `admin.impersonation_token_created`    | `createImpersonationToken` (`metadata.ttlSeconds`)                             | `admin`     |
 | `auth.impersonation_started`           | `consumeImpersonationToken`                                                    | `admin`     |
+| `admin.moderation_removed`             | `decideModeration` (`metadata.caseId/contentType`): remoção ou banimento       | `admin`     |
+| `admin.moderation_dismissed`           | `decideModeration`: denúncias dispensadas                                      | `admin`     |
+| `admin.moderation_restored`            | `decideModeration`: remoção desfeita                                           | `admin`     |
+| `admin.moderation_appeal_denied`       | `decideModeration`: recurso negado                                             | `admin`     |
+| `user.moderation_appealed`             | `appealModeration`                                                             | `user`      |
 | `user.password_changed`                | `changeUserPassword`                                                           | `user`      |
 | `user.password_reset`                  | `resetPassword`                                                                | `user`      |
 | `user.email_changed`                   | `confirmEmailChallenge` (troca concluída)                                      | `user`      |
@@ -54,12 +59,12 @@ Model novo: rode `npm run prisma:push` (cria a coleção e os índices; ver [`pr
 
 ## LGPD
 
-| Tema       | Regra                                                                                                             |
-| ---------- | ----------------------------------------------------------------------------------------------------------------- |
-| Base legal | Segurança e prevenção a fraude (legítimo interesse); descreva na política de privacidade do sistema derivado.     |
-| Retenção   | **365 dias** (`AUDIT_LOG_RETENTION_DAYS`), aplicada pelo `retention-purge` (passo 7).                             |
-| Exportação | `GET /api/v1/users/me/export` traz `auditEvents` (ação, se agiu/foi alvo, IP, data), **sem** o id da outra parte. |
-| Exclusão   | Na exclusão definitiva da conta o **evento fica** (segurança), mas o `ip` dos eventos do titular é zerado.        |
+| Tema       | Regra                                                                                                                                                                                         |
+| ---------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Base legal | Segurança e prevenção a fraude (legítimo interesse); descreva na política de privacidade do sistema derivado.                                                                                 |
+| Retenção   | **365 dias** (`AUDIT_LOG_RETENTION_DAYS`), aplicada pelo `retention-purge` (passo 7).                                                                                                         |
+| Exportação | `GET /api/v1/users/me/export` traz `auditEvents` (ação, se agiu/foi alvo, data e, no que a pessoa fez, o IP), **sem** o id da outra parte. Denúncia dispensada não aparece para o denunciado. |
+| Exclusão   | Na exclusão definitiva da conta o **evento fica** (segurança), mas o `ip` dos eventos do titular é zerado.                                                                                    |
 
 ## Acrescentar uma ação
 

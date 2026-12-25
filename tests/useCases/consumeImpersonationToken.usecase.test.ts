@@ -130,6 +130,15 @@ describe('ConsumeImpersonationToken', () => {
 		)
 	})
 
+	it('recusa quando o alvo foi banido', async () => {
+		mockDb({ users: { ...USERS, 'target-1': userRow({ id: 'target-1', bannedAt: new Date(0) }) } })
+		const signed = await signImpersonationToken({ userId: 'target-1', adminId: 'admin-1' })
+
+		await expect(new ConsumeImpersonationToken().run({ token: signed.token })).rejects.toBeInstanceOf(
+			UnauthorizedError
+		)
+	})
+
 	it('recusa quando o alvo não existe mais', async () => {
 		mockDb({ users: { 'admin-1': USERS['admin-1'] } })
 		const signed = await signImpersonationToken({ userId: 'target-1', adminId: 'admin-1' })

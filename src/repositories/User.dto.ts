@@ -33,6 +33,8 @@ export type UserEntity = {
 	role: UserRoleName
 	/** Liberada para entrar com o login restrito (`npm run user-allow`). */
 	loginAllowedAt: Date | null
+	/** Banida pela moderação: não abre sessão. */
+	bannedAt: Date | null
 	/** 2FA ativo (app autenticador confirmado). O segredo nunca entra na entidade. */
 	twoFactorEnabledAt: Date | null
 }
@@ -85,6 +87,7 @@ export function mapUser(user: {
 	sessionsRevokedAt: Date | null
 	role?: string | null
 	loginAllowedAt?: Date | null
+	bannedAt?: Date | null
 	twoFactorEnabledAt?: Date | null
 }): UserEntity {
 	const settings = SettingsManager.list({
@@ -121,6 +124,7 @@ export function mapUser(user: {
 		sessionsRevokedAt: user.sessionsRevokedAt ?? null,
 		role: normalizeUserRole(user.role),
 		loginAllowedAt: user.loginAllowedAt ?? null,
+		bannedAt: user.bannedAt ?? null,
 		twoFactorEnabledAt: user.twoFactorEnabledAt ?? null,
 	}
 }

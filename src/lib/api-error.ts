@@ -67,6 +67,13 @@ export function resolveApiErrorMessage(error: unknown, messages: ApiErrorMessage
 export const isLoginRestrictedError = (error: unknown): boolean =>
 	error instanceof ApiClientError && error.code === 'LOGIN_RESTRICTED'
 
+/** 403 de conta banida (`ACCOUNT_BANNED`): a página que explica o motivo e recebe o recurso. `null` para outro erro. */
+export function appealPathFromError(error: unknown): string | null {
+	if (!(error instanceof ApiClientError) || error.code !== 'ACCOUNT_BANNED') return null
+	const token = (error.data as { appealToken?: unknown } | undefined)?.appealToken
+	return typeof token === 'string' ? `/appeal?token=${encodeURIComponent(token)}` : null
+}
+
 export type ApiErrorToastFn = (options: { variant: 'error'; title: string }) => void
 
 export function notifyApiError(

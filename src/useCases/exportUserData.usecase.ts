@@ -5,6 +5,8 @@ import AiLogRepository from '@/repositories/AiLog.repository'
 import NotificationRepository from '@/repositories/Notification.repository'
 import PushSubscriptionRepository from '@/repositories/PushSubscription.repository'
 import AuditEventRepository from '@/repositories/AuditEvent.repository'
+import ContentReportRepository from '@/repositories/ContentReport.repository'
+import ModerationCaseRepository from '@/repositories/ModerationCase.repository'
 import { NotFoundError, ValidationError } from '@/errors'
 
 type Input = {
@@ -44,6 +46,15 @@ type Output = {
 	}>
 	/** Só a data de cada aparelho inscrito: endpoint e chaves identificam/permitem enviar ao aparelho e não saem. */
 	pushSubscriptions: Array<{ id: string; createdAt: string }>
+	/** Decisões da moderação sobre o titular, sem quem denunciou nem quem decidiu. */
+	moderation: Array<{
+		contentType: string
+		status: string
+		decisions: Array<{ decision: string; reason: string; createdAt: string }>
+		appealText: string | null
+		createdAt: string
+	}>
+	reportsMade: Array<{ id: string; reason: string; details: string | null; createdAt: string }>
 	aiLogs: Array<{
 		id: string
 		query: string
@@ -81,6 +92,9 @@ export default class ExportUserData extends UseCaseMasterPort<Input, Output> {
 		const pushSubscriptions = await new PushSubscriptionRepository(injectables.prisma).listByUser(user.id)
 		const auditEvents = await new AuditEventRepository(injectables.prisma).listByUser(user.id)
 
+		const moderation = await new ModerationCaseRepository(injectables.prisma).listByOwner(user.id)
+		const reportsMade = await new ContentReportRepository(injectables.prisma).listByReporter(user.id)
+
 		return {
 			exportedAt: new Date().toISOString(),
 			user: toPublicUser(user),
@@ -94,14 +108,17 @@ export default class ExportUserData extends UseCaseMasterPort<Input, Output> {
 				sizeBytes: file.sizeBytes,
 				createdAt: file.createdAt.toISOString(),
 			})),
-			auditEvents: auditEvents.map((event) => ({
-				id: event.id,
-				action: event.action,
-				asActor: event.actorId === user.id,
-				asTarget: event.targetUserId === user.id,
-				ip: event.ip,
-				createdAt: event.createdAt.toISOString(),
-			})),
+			// Denúncia dispensada só aparece para quem a dispensou, e o IP só para quem agiu.
+			auditEvents: auditEvents
+				.filter((event) => event.actorId === user.id || event.action !== 'admin.moderation_dismissed')
+				.map((event) => ({
+					id: event.id,
+					action: event.action,
+					asActor: event.actorId === user.id,
+					asTarget: event.targetUserId === user.id,
+					ip: event.actorId === user.id ? event.ip : null,
+					createdAt: event.createdAt.toISOString(),
+				})),
 			notifications: notifications.map((item) => ({
 				id: item.id,
 				type: item.type,
@@ -113,6 +130,28 @@ export default class ExportUserData extends UseCaseMasterPort<Input, Output> {
 			})),
 			pushSubscriptions: pushSubscriptions.map((item) => ({
 				id: item.id,
+				createdAt: item.createdAt.toISOString(),
+			})),
+			// Caso sem decisão fica de fora: avisaria da denúncia antes da análise.
+			moderation: moderation
+				.filter((item) => item.decisions.some(({ decision }) => decision !== 'dismiss'))
+				.map((item) => ({
+					contentType: item.contentType,
+					status: item.status === 'open' ? 'dismissed' : item.status,
+					decisions: item.decisions
+						.filter(({ decision }) => decision !== 'dismiss')
+						.map(({ decision, reason, createdAt }) => ({
+							decision,
+							reason,
+							createdAt: createdAt.toISOString(),
+						})),
+					appealText: item.appealText,
+					createdAt: item.createdAt.toISOString(),
+				})),
+			reportsMade: reportsMade.map((item) => ({
+				id: item.id,
+				reason: item.reason,
+				details: item.details,
 				createdAt: item.createdAt.toISOString(),
 			})),
 			aiLogs: aiLogs.map((log) => ({

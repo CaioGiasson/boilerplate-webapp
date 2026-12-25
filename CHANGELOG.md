@@ -6,6 +6,7 @@ O que muda para quem usa ou opera o app, por versão. Processo: [`docs/operators
 
 ### Adicionado
 
+- Moderação, desligada por padrão: denúncia, remoção com motivo, recurso e banimento de contas, com fila em `/admin`. Quem é removido recebe o aviso e pode recorrer sem entrar; toda decisão fica na auditoria. **Ao atualizar**, rode `npm run prisma:push` antes de subir a versão ([`docs/operators/moderation.md`](docs/operators/moderation.md)).
 - Regras para manter os arquivos de contexto (`CONTEXT*.md`, `AGENTS.md`) corretos e curtos, com teste de tamanho, caminhos e inventário, e passo a passo para projetos derivados ([`docs/guidelines/CONTEXT_FILES.md`](docs/guidelines/CONTEXT_FILES.md)). **Ao atualizar** um projeto que já tem arquivos maiores, siga a seção "Projeto que já existe".
 - Desvincular o Google pelo perfil, com a senha e aviso por e-mail. Depois disso, vincular de novo pede a senha.
 - Login restrito, desligado por padrão: `npm run restrict-login -- on` deixa entrar só admins e quem `npm run user-allow` liberou, e fecha o cadastro. `npm run promote-admin` cria o primeiro admin. Vale na hora, sem reiniciar nem mexer no `.env` ([`docs/operators/login-access.md`](docs/operators/login-access.md)).
@@ -27,6 +28,7 @@ O que muda para quem usa ou opera o app, por versão. Processo: [`docs/operators
 
 ### Alterado
 
+- A exportação de dados não traz mais o IP de quem agiu sobre a conta, só o da própria pessoa.
 - Entrar com o Google numa conta com senha vincula os dois sem pedir a senha, quando a conta e o Google já confirmaram o mesmo e-mail. Conta não confirmada, com 2FA ou com troca de e-mail em andamento continua pedindo. O vínculo gera um evento na auditoria e um e-mail de aviso, se a conta tem o e-mail confirmado ([ADR-010](docs/adr/010-google-oauth.md)).
 - No celular, a navegação passa para uma barra de abas no fim da tela, no lugar do cabeçalho com o botão de menu, e os modais abrem como folha inferior, que sobe com o teclado. No computador nada muda. **Ao atualizar**, se o seu projeto tem mais de dois destinos `main` em `src/constants/navigation.ts`, escolha quais vão para a barra: ela comporta 5 itens, e Notificações, Perfil e Menu já ocupam 3.
 - O app instalado ocupa a tela inteira do celular. Elemento seu preso à borda precisa desviar com `env(safe-area-inset-*)` ([`CONTEXT-DS.md`](CONTEXT-DS.md#celular)).

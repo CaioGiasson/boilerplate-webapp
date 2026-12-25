@@ -47,7 +47,7 @@ export default class ConsumeImpersonationToken extends UseCaseMasterPort<Input, 
 		const users = new UserRepository(injectables.prisma)
 		const target = await users.findById(session.userId)
 		if (!target) throw new UnauthorizedError(INVALID_TOKEN_MESSAGE)
-		if (wasIssuedBeforeRevocation(session, target.sessionsRevokedAt)) {
+		if (target.bannedAt || wasIssuedBeforeRevocation(session, target.sessionsRevokedAt)) {
 			throw new UnauthorizedError(INVALID_TOKEN_MESSAGE)
 		}
 

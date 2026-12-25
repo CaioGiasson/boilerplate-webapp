@@ -58,7 +58,7 @@ export async function requireAuth(
 		throw new UnauthorizedError('Authentication required')
 	}
 
-	if (wasIssuedBeforeRevocation(session, user.sessionsRevokedAt)) {
+	if (user.bannedAt || wasIssuedBeforeRevocation(session, user.sessionsRevokedAt)) {
 		throw new UnauthorizedError('Session has been revoked')
 	}
 
@@ -101,7 +101,7 @@ export async function requireAuthForDeletionDecision(
 		throw new UnauthorizedError('Account deletion quarantine has expired', 'ACCOUNT_DELETION_EXPIRED')
 	}
 
-	if (wasIssuedBeforeRevocation(session, user.sessionsRevokedAt)) {
+	if (user.bannedAt || wasIssuedBeforeRevocation(session, user.sessionsRevokedAt)) {
 		throw new UnauthorizedError('Session has been revoked')
 	}
 
@@ -135,7 +135,7 @@ export async function tryAuthFromToken(
 			return null
 		}
 
-		if (wasIssuedBeforeRevocation(session, user.sessionsRevokedAt)) {
+		if (user.bannedAt || wasIssuedBeforeRevocation(session, user.sessionsRevokedAt)) {
 			return null
 		}
 

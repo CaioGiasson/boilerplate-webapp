@@ -31,6 +31,11 @@ describe('runInTransaction', () => {
 		expect(effects).toEqual(['e-mail 3'])
 	})
 
+	it('corrida pela chave única, avisada pelo repository, também repete', async () => {
+		const work = jest.fn().mockRejectedValueOnce(new ConcurrentWriteError()).mockResolvedValue('ok')
+		await expect(runInTransaction(work)).resolves.toBe('ok')
+	})
+
 	it('esgotadas as tentativas, responde 409 CONCURRENT_WRITE sem efeito nenhum', async () => {
 		const effect = jest.fn()
 		const running = runInTransaction(async (_tx, afterCommit) => {

@@ -40,7 +40,7 @@ requests/              .http por área + README (inventário de rotas)
 
 Todos recebem `Prisma.TransactionClient` e lançam `RepositoryError` em falha de banco.
 
-- **`User`**: `create`, `findByEmail`, `findByPendingEmail`, `findByNickname`, `findNicknamesByIds`, `findById`, `listActiveKeyset`, `findByIdIncludingDeleted`, `findByEmailIncludingDeleted`, `findByNicknameIncludingDeleted`, `updateProfile`, `updatePassword`, `updatePasswordClearingEmailChallenge`, `updateLastLoginDevice`, `setEmailChallenge`, `restoreEmailChallenge`, `clearEmailChallenge`, `clearEmailChangeChallenge`, `markEmailVerified`, `clearEmailVerified`, `applyPendingEmail`, `findByEmailTokenHash`, `rememberGoogleSub`, `linkGoogle`, `unlinkGoogle`, `softDeleteQuarantine`, `clearDeletedAt`, `anonymizeAndSoftDelete`, `listIdsWithDeletedAt`, `listIdsDeletedBefore` (+ `User.dto.ts`: `mapUser`, `toPublicUser`; `User.helpers.ts`: `activeWhere`)
+- **`User`**: `create`, `findByEmail`, `findByPendingEmail`, `findByNickname`, `findNicknamesByIds`, `findById`, `listActiveKeyset`, `findByIdIncludingDeleted`, `findByEmailIncludingDeleted`, `findByNicknameIncludingDeleted`, `updateProfile`, `updatePassword`, `updatePasswordClearingEmailChallenge`, `updateLastLoginDevice`, `setEmailChallenge`, `restoreEmailChallenge`, `clearEmailChallenge`, `clearEmailChangeChallenge`, `markEmailVerified`, `clearEmailVerified`, `applyPendingEmail`, `findByEmailTokenHash`, `setBannedAt`, `rememberGoogleSub`, `linkGoogle`, `unlinkGoogle`, `softDeleteQuarantine`, `clearDeletedAt`, `anonymizeAndSoftDelete`, `listIdsWithDeletedAt`, `listIdsDeletedBefore` (+ `User.dto.ts`: `mapUser`, `toPublicUser`; `User.helpers.ts`: `activeWhere`)
 - **`File`**: `findByKey`, `createPending` (aceita `thumbnailKey/Url`), `markPublished`, `finishPending`, `markFailed`, `markOrphanByUrl`, `findById`, `listPublishedByOwner`, `listOwnedForErasure`, `markOrphanById`, `countPublishedByOwner`, `sumPublishedBytesByOwner`, `sumReservedBytesByOwner`
 - **`ActiveSession`**: `create`, `upsertFromClaims`, `listByUserId`, `findByIdForUser`, `deleteById`, `deleteAllForUserExceptJti`, `deleteAllForUser`, `deleteByJti`, `existsForJti`
 - **`SessionEvent`**: `create`, `createFromJtiHash`, `existsForJti`
@@ -48,6 +48,8 @@ Todos recebem `Prisma.TransactionClient` e lançam `RepositoryError` em falha de
 - **`Job`**: `enqueue`, `claimNext` (atômico), `renewLock`, `markSucceeded`, `scheduleRetry`, `postpone`, `markFailed`, `ensurePeriodic`, `scheduleNextRun`, `countByStatus`
 - **`TwoFactor`**: `findState`, `savePendingSecret`, `activate`, `disable`, `consumeStep`, `replaceRecoveryCodes`, `consumeRecoveryCode`, `countRecoveryCodesRemaining` (segredos sempre cifrados)
 - **`AuditEvent`**: `record` (nunca lança), `listPage`, `listByUser`
+- **`ModerationCase`**: `findById`, `findByContent`, `listPage`, `listByOwner`, `create`, `countReport`, `addDecision`, `addAppeal`
+- **`ContentReport`**: `existsForReporter`, `create`, `listByCase`, `listByReporter`
 - **`AiLog`**: `create`, `countByUserSince`, `sumTokensByUserSince`, `listByUser`
 - **`Notification`**: `create`, `listByUser`, `countUnread`, `markRead`, `markAllRead`, `listAllByUser`
 - **`PushSubscription`**: `upsertByEndpoint`, `listByUser`, `countByUser`, `deleteByEndpoint`, `deleteExpiredByEndpoint`
@@ -82,6 +84,7 @@ Todos recebem `Prisma.TransactionClient` e lançam `RepositoryError` em falha de
 - **Sessões**: `listUserSessions`, `revokeUserSession`, `revokeOtherUserSessions`
 - **Exclusão**: `deleteUserAccount`, `getAccountDeletionStatus`, `cancelAccountDeletion`, `keepAccountDeletion`
 - **2FA**: `getTwoFactorStatus`, `beginTwoFactorSetup`, `enableTwoFactor`, `disableTwoFactor`, `regenerateRecoveryCodes`, `verifyTwoFactorLogin` (+ `shared/completeLogin`, `shared/secondFactor`, `shared/loginRestriction`)
+- **Moderação**: `reportContent`, `listModerationCases`, `getModerationCase`, `decideModeration`, `getModerationAppeal`, `appealModeration` (+ `shared/moderatedContent`: registro dos tipos de conteúdo; `shared/notifyModerationDecision`)
 - **Admin**: `listAdminUsers`, `listAuditEvents`, `createImpersonationToken`, `consumeImpersonationToken`
 - **Notificações**: `createNotification` (ponto de entrada interno), `listNotifications`, `markNotificationRead`, `markAllNotificationsRead`
 - **Push**: `registerPushSubscription`, `unregisterPushSubscription`, `sendTestPushNotification`
@@ -90,7 +93,7 @@ Todos recebem `Prisma.TransactionClient` e lançam `RepositoryError` em falha de
 
 ## Utils relevantes
 
-`session.ts` (JWT, cookies, impersonamento), `password.ts` / `passwordPolicy.ts`, `nickname.ts`, `emailCode.ts` / `emailToken.ts`, `emailMessages.ts` (um construtor por e-mail) / `emailTemplate.ts` (modelo HTML e texto, que escapa os valores), `csrfOrigin.ts`, `publicOrigin.ts`, `clientIp.ts`, `safeImageUrl.ts` (`parsePublicHttpUrl`, `isBlockedIp`, `isBlockedHostname`), `safeReturnUrl.ts`, `safeInAppLink.ts`, `adminAccess.ts` (`assertAdmin`), `jsonValueToBoolean.ts`, `parseProbabilityScore.ts`, `maskEmail.ts`, `retryWithJitter.ts`, `circuitBreaker.ts`, `idempotency.ts`, `workUnitPhases.ts`, `routeHandler.ts` (`handleRoute`), `Api.presenter.ts`, `healthAccess.ts`, `swaggerAccess.ts`.
+`session.ts` (JWT, cookies, impersonamento), `password.ts` / `passwordPolicy.ts`, `nickname.ts`, `emailCode.ts` / `emailToken.ts`, `emailMessages.ts` (um construtor por e-mail) / `emailTemplate.ts` (modelo HTML e texto, que escapa os valores), `csrfOrigin.ts`, `publicOrigin.ts`, `clientIp.ts`, `safeImageUrl.ts` (`parsePublicHttpUrl`, `isBlockedIp`, `isBlockedHostname`), `safeReturnUrl.ts`, `safeInAppLink.ts`, `adminAccess.ts` (`assertAdmin`), `objectId.ts` (`isObjectId`), `appealToken.ts`, `jsonValueToBoolean.ts`, `parseProbabilityScore.ts`, `maskEmail.ts`, `retryWithJitter.ts`, `circuitBreaker.ts`, `idempotency.ts`, `workUnitPhases.ts`, `routeHandler.ts` (`handleRoute`), `Api.presenter.ts`, `healthAccess.ts`, `swaggerAccess.ts`.
 
 ## Scripts (`npm run …`)
 

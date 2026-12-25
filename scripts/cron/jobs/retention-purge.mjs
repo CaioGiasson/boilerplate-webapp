@@ -11,6 +11,8 @@
  *    (e os dados de 2FA: segredo cifrado e códigos de recuperação)
  * 8. Job concluído > JOBS_SUCCEEDED_RETENTION_DAYS (7) e falho > JOBS_FAILED_RETENTION_DAYS (30)
  * 7. AuditEvent older than AUDIT_LOG_RETENTION_DAYS (default 365); hard purge zera o IP dos eventos do titular
+ * 9. ModerationCase dispensado sem mudança no mesmo prazo do AuditEvent, com as denúncias; hard purge apaga os casos
+ *    e as denúncias do titular
  *
  * Uso:
  *   npm run cron -- retention-purge --dry-run
@@ -115,6 +117,29 @@ export async function purgePendingUploads(client, bucket, cutoff, dryRun) {
 }
 
 /**
+ * Apaga os casos e as denúncias deles.
+ * @param {PrismaClient} prisma
+ * @param {import('@prisma/client').Prisma.ModerationCaseWhereInput} where
+ */
+async function deleteModerationCases(prisma, where) {
+	const cases = await prisma.moderationCase.findMany({ where, select: { id: true } })
+	const ids = cases.map(({ id }) => id)
+	await prisma.contentReport.deleteMany({ where: { caseId: { in: ids } } })
+	return (await prisma.moderationCase.deleteMany({ where: { id: { in: ids } } })).count
+}
+
+/**
+ * Casos dispensados e parados desde `cutoff`. Remoção em vigor fica: é o registro de por que o conteúdo está fora do ar.
+ * @param {PrismaClient} prisma
+ * @param {Date} cutoff
+ * @param {boolean} dryRun
+ */
+export async function purgeDismissedCases(prisma, cutoff, dryRun) {
+	const where = { status: 'dismissed', updatedAt: { lt: cutoff } }
+	return dryRun ? prisma.moderationCase.count({ where }) : deleteModerationCases(prisma, where)
+}
+
+/**
  * @param {{ dryRun?: boolean, confirm?: boolean }} [flags]
  */
 export async function runRetentionPurge(flags = parseCronArgs()) {
@@ -147,6 +172,7 @@ export async function runRetentionPurge(flags = parseCronArgs()) {
 		aiLogsDeleted: 0,
 		notificationsDeleted: 0,
 		auditEventsDeleted: 0,
+		moderationCasesDeleted: 0,
 		jobsDeleted: 0,
 		dryRun: flags.dryRun,
 	}
@@ -286,6 +312,8 @@ export async function runRetentionPurge(flags = parseCronArgs()) {
 				await prisma.notification.deleteMany({ where: { userId: user.id } })
 				await prisma.pushSubscription.deleteMany({ where: { userId: user.id } })
 				await prisma.twoFactorRecoveryCode.deleteMany({ where: { userId: user.id } })
+				await prisma.contentReport.deleteMany({ where: { reporterId: user.id } })
+				await deleteModerationCases(prisma, { ownerId: user.id })
 				// A trilha de auditoria fica (segurança), mas sem o IP do titular.
 				await prisma.auditEvent.updateMany({
 					where: { OR: [{ actorId: user.id }, { targetUserId: user.id }] },
@@ -344,6 +372,11 @@ export async function runRetentionPurge(flags = parseCronArgs()) {
 			summary.auditEventsDeleted = auditEvents.count
 			console.log(`[retention-purge] deleted AuditEvent=${auditEvents.count} (older than ${auditRetentionDays}d)`)
 		}
+
+		summary.moderationCasesDeleted = await purgeDismissedCases(prisma, auditCutoff, flags.dryRun)
+		console.log(
+			`${flags.dryRun ? '[dry-run] would delete' : '[retention-purge] deleted'} dismissed ModerationCase: ${summary.moderationCasesDeleted} (older than ${auditRetentionDays}d)`
+		)
 
 		const jobFilters = [
 			{ status: 'succeeded', cutoff: new Date(Date.now() - resolveJobsSucceededRetentionDays() * DAY_MS) },

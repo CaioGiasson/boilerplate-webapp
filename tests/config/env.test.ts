@@ -1,6 +1,7 @@
 import {
 	EXAMPLE_JWT_SECRET,
 	EXAMPLE_MONGO_ROOT_PASSWORD,
+	assertAppBaseUrl,
 	assertDatabaseUrl,
 	assertAiConfig,
 	assertVapidConfig,
@@ -136,6 +137,71 @@ describe('validateEnv', () => {
 			EMAIL_PROVIDER: 'none',
 		})
 		expect(() => validateEnv()).toThrow('EMAIL_PROVIDER=none|disabled')
+	})
+})
+
+describe('assertAppBaseUrl', () => {
+	const env = (values: Record<string, string>) => values as unknown as NodeJS.ProcessEnv
+
+	it('dispensa a variável em desenvolvimento', () => {
+		expect(() => assertAppBaseUrl(env({ ENVIRONMENT: 'dev', NODE_ENV: 'development' }))).not.toThrow()
+	})
+
+	it.each([
+		{ ENVIRONMENT: 'prod', NODE_ENV: 'production' },
+		{ ENVIRONMENT: 'dev', NODE_ENV: 'production' },
+		{ ENVIRONMENT: 'prod', NODE_ENV: 'development' },
+	])('exige a variável em %j', (values) => {
+		expect(() => assertAppBaseUrl(env(values))).toThrow('APP_BASE_URL is required')
+	})
+
+	it.each(['app.example.com', 'ftp://app.example.com'])('recusa %s, que não é URL http(s)', (url) => {
+		expect(() => assertAppBaseUrl(env({ ENVIRONMENT: 'dev', APP_BASE_URL: url }))).toThrow('absolute http(s) URL')
+	})
+
+	it.each([
+		'https://app.example.com/app',
+		'https://app.example.com?x=1',
+		'https://app.example.com,https://b.example.com',
+		'https://https://app.example.com',
+		'https:app.example.com',
+		'https://user:pass@app.example.com',
+	])('recusa %s, que não é só a origem', (url) => {
+		expect(() => assertAppBaseUrl(env({ ENVIRONMENT: 'dev', APP_BASE_URL: url }))).toThrow('only the origin')
+	})
+
+	it('aceita barra no fim', () => {
+		const values = { ENVIRONMENT: 'prod', APP_BASE_URL: 'https://app.example.com/' }
+		expect(() => assertAppBaseUrl(env(values))).not.toThrow()
+	})
+
+	it('aceita https em produção', () => {
+		const values = { ENVIRONMENT: 'prod', NODE_ENV: 'production', APP_BASE_URL: 'https://app.example.com' }
+		expect(() => assertAppBaseUrl(env(values))).not.toThrow()
+	})
+
+	it.each([
+		['prod', 'http://app.example.com'],
+		['prod', 'http://localhost:3000'],
+		['dev', 'http://app.example.com'],
+	])('recusa http no build de produção com ENVIRONMENT=%s e %s', (environment, url) => {
+		const values = { ENVIRONMENT: environment, NODE_ENV: 'production', APP_BASE_URL: url }
+		expect(() => assertAppBaseUrl(env(values))).toThrow('must use https')
+	})
+
+	it.each(['http://localhost:3100', 'http://127.0.0.1:3000', 'http://[::1]:3000'])(
+		'aceita %s no build de produção fora do ambiente prod (E2E, npm run start local)',
+		(url) => {
+			const values = { ENVIRONMENT: 'dev', NODE_ENV: 'production', APP_BASE_URL: url }
+			expect(() => assertAppBaseUrl(env(values))).not.toThrow()
+		}
+	)
+
+	it('roda no validateEnv', () => {
+		const originalEnv = { ...process.env }
+		stubRequiredEnv({ APP_BASE_URL: 'sem-esquema' })
+		expect(() => validateEnv()).toThrow('APP_BASE_URL')
+		process.env = originalEnv
 	})
 })
 

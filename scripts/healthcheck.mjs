@@ -102,6 +102,14 @@ async function checkEnv() {
 				detail: 'MONGO_ROOT_PASSWORD must not use the example placeholder when ENVIRONMENT=prod',
 			}
 		}
+
+		if (!process.env.APP_BASE_URL?.trim().startsWith('https://')) {
+			return {
+				name: 'environment',
+				ok: false,
+				detail: 'APP_BASE_URL must be the public https origin when ENVIRONMENT=prod',
+			}
+		}
 	}
 
 	return { name: 'environment', ok: true }

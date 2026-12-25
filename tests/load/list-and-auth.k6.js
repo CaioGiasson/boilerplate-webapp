@@ -7,6 +7,8 @@
  *   k6 run tests/load/list-and-auth.k6.js
  *   BASE_URL=https://staging.example.com k6 run tests/load/list-and-auth.k6.js
  *
+ * BASE_URL must equal the server's APP_BASE_URL: the login checks the Origin header against it.
+ *
  * Thresholds (adjust per environment):
  *   - http_req_failed < 1%
  *   - p95 list < 800ms (local), tighten for staging/prod baselines
@@ -14,7 +16,7 @@
 import http from 'k6/http'
 import { check, sleep } from 'k6'
 
-const BASE_URL = (__ENV.BASE_URL || 'http://127.0.0.1:3000').replace(/\/$/, '')
+const BASE_URL = (__ENV.BASE_URL || 'http://localhost:3000').replace(/\/$/, '')
 const IDENTIFIER = __ENV.K6_IDENTIFIER || ''
 const PASSWORD = __ENV.K6_PASSWORD || ''
 

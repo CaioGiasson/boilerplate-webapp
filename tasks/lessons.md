@@ -196,6 +196,16 @@ Atualize este arquivo após correções que um agente poderia repetir. Processo:
 
 ---
 
+## Origem da request não é a origem pública
+
+**Sintoma:** atrás de um proxy, o login respondia 403 `Invalid origin` e o retorno do Google levava a `0.0.0.0:3000`. Em desenvolvimento tudo funcionava.
+
+**Causa:** `request.nextUrl.origin` é o endereço em que o Node escuta. O `x-forwarded-host` não serve de conserto: o cliente pode forjá-lo.
+
+**Prevenção:** use `getPublicOrigin(request)`, que lê `APP_BASE_URL`. `tests/conventions/publicOrigin.test.ts` recusa outra leitura da origem em `src/`, e o workflow `Image` tenta o login pela imagem com cabeçalhos de proxy.
+
+---
+
 ## Heredoc do shell apaga a contrabarra em `'\\'` ao anexar JS a um arquivo
 
 **Sintoma:** `public/sw.js` quebrou com `SyntaxError: missing ) after argument list`; o lint apontou `Parsing error` numa linha com `link.includes('\')`.

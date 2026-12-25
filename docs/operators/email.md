@@ -17,7 +17,7 @@ BREVO_API_KEY="..."
 # EMAIL_TIMEOUT_MS=10000
 # BREVO_API_BASE_URL="https://api.brevo.com"
 # BREVO_SANDBOX=true   # opcional: não entrega (header X-Sib-Sandbox: drop)
-# APP_BASE_URL="http://localhost:3000"  # origem pública nos links de verificação
+# APP_BASE_URL="http://localhost:3000"  # origem pública nos links; obrigatória e com https em produção
 ```
 
 Em development, `EMAIL_PROVIDER=none` (ou omitido) desliga o envio (noop). Em production-like (`ENVIRONMENT=prod` ou `NODE_ENV=production`), `none`/`disabled` são recusados.

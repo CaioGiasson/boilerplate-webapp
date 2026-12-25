@@ -25,7 +25,7 @@ docker compose -f docker-compose.yaml -f docker-compose.app.yaml up -d --build
 docker compose -f docker-compose.yaml -f docker-compose.app.yaml ps
 ```
 
-O `.env` gerado serve para desenvolvimento. A imagem roda com `NODE_ENV=production` e só sobe com estas variáveis preenchidas: `SPACES_ACCESS_KEY_ID`, `SPACES_SECRET_ACCESS_KEY`, `EMAIL_PROVIDER=brevo`, `EMAIL_FROM` e `BREVO_API_KEY`. Só para ver a imagem no ar, valores falsos bastam; o envio de e-mail e o upload não vão funcionar.
+O `.env` gerado serve para desenvolvimento. A imagem roda com `NODE_ENV=production` e só sobe com estas variáveis preenchidas: `APP_BASE_URL`, `SPACES_ACCESS_KEY_ID`, `SPACES_SECRET_ACCESS_KEY`, `EMAIL_PROVIDER=brevo`, `EMAIL_FROM` e `BREVO_API_KEY`. Só para ver a imagem no ar, valores falsos bastam; o envio de e-mail e o upload não vão funcionar.
 
 No compose, `DATABASE_URL` é sobrescrito para `mongo1:27017` (o `.env` aponta para `localhost:27717`, que só vale no host). A senha do Mongo no `.env` precisa ser segura para URL; a gerada pelo `init-project` já é.
 
@@ -37,11 +37,13 @@ Sincronize o schema (`npm run prisma:push`) **do host**, apontando para a porta 
 npm run smoke:image
 ```
 
-Faz requisições com os cabeçalhos de um proxy HTTPS (`Host`, `X-Forwarded-*`), confere que o redirecionamento da raiz não aponta para o endereço interno e roda um script de operador dentro do container, que lê o banco. É o mesmo passo do CI. Se o container não ficar saudável, veja `docker compose -f docker-compose.yaml -f docker-compose.app.yaml logs app`: o motivo mais comum é variável obrigatória ausente.
+Faz requisições com os cabeçalhos de um proxy HTTPS (`Host`, `X-Forwarded-*`), confere que o redirecionamento da raiz não aponta para o endereço interno, que o login aceita a origem pública e recusa as outras, e roda um script de operador dentro do container, que lê o banco. É o mesmo passo do CI. Se o container não ficar saudável, veja `docker compose -f docker-compose.yaml -f docker-compose.app.yaml logs app`: o motivo mais comum é variável obrigatória ausente.
 
 ## Variáveis em runtime
 
-As mesmas do `.env.example`. Em produção: `ENVIRONMENT=prod`, `EMAIL_PROVIDER=brevo` (+ `BREVO_API_KEY`, `EMAIL_FROM`), `APP_BASE_URL` com a origem pública (HTTPS) e `SPACES_*`. O boot recusa subir sem as de `SPACES_*` e as de e-mail. Ele **não** confere `ENVIRONMENT` nem `APP_BASE_URL`: sem esta, os links dos e-mails apontam para `http://localhost:3000`.
+As mesmas do `.env.example`. Em produção: `ENVIRONMENT=prod`, `EMAIL_PROVIDER=brevo` (+ `BREVO_API_KEY`, `EMAIL_FROM`), `APP_BASE_URL` com a origem pública (HTTPS) e `SPACES_*`. O boot recusa subir sem `APP_BASE_URL`, sem as de `SPACES_*` e sem as de e-mail.
+
+`APP_BASE_URL` é a origem que o navegador vê, sem barra no fim. O app não a deduz da requisição: dentro do container a URL é `http://0.0.0.0:3000`, e o `X-Forwarded-Host` pode ser forjado. Um valor errado faz o login responder 403 (`Invalid origin`). `http` só passa para `localhost`, `127.0.0.1` ou `[::1]`, e só com `ENVIRONMENT` diferente de `prod`.
 
 ## Scripts de operador e cron na imagem
 

@@ -46,3 +46,12 @@ describe('o que roda na imagem de produção', () => {
 		}
 	)
 })
+
+describe('healthcheck do Mongo no compose', () => {
+	// `-p "$SENHA"` quebra quando a senha gerada (base64url) começa com hífen: o mongosh a lê como opção.
+	it('passa a senha colada na opção', () => {
+		const compose = read('docker-compose.yaml')
+		expect(compose).toContain('--password="$$MONGO_INITDB_ROOT_PASSWORD"')
+		expect(compose).not.toMatch(/\s-p\s+"\$\$/)
+	})
+})

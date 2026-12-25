@@ -8,6 +8,7 @@ Validates that two Node processes behind the same origin behave correctly for **
 
 - MongoDB and env configured (see root `README.md`)
 - Production build: `npm run build`
+- `APP_BASE_URL` equal to `BASE_URL_A` (`http://127.0.0.1:3000` below) on both processes: the login checks the `Origin` header against it. `http` requires `ENVIRONMENT` other than `prod`
 - `curl` and `jq` (optional, for JSON)
 
 ## Option A — npm script (two ports)

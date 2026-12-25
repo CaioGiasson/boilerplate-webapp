@@ -9,8 +9,8 @@ npm run demo
 
 O terminal mostra os endereços, as contas (um usuário e um admin) e a senha. `Ctrl+C` encerra.
 
-- **App:** `http://localhost:3200`. Outra porta: `DEMO_PORT=3400 npm run demo` (usa também a seguinte, para os serviços simulados).
-- **E-mails:** `http://127.0.0.1:3201`. Todo e-mail que o app envia aparece ali, com o link de confirmar a conta ou trocar a senha.
+- **App:** `http://localhost:3110`. Outra porta: `DEMO_PORT=3120 npm run demo` (usa também a seguinte, para os serviços simulados).
+- **E-mails:** `http://127.0.0.1:3111`. Todo e-mail que o app envia aparece ali, com o link de confirmar a conta ou trocar a senha.
 - **MongoDB:** na primeira vez, um MongoDB 7 é baixado e guardado em cache. Sem acesso a `fastdl.mongodb.org`, aponte um `mongod` já instalado: `MONGOMS_SYSTEM_BINARY=/caminho/do/mongod npm run demo`.
 - **`npm run dev` ao mesmo tempo:** não dá. O Next aceita um servidor de desenvolvimento por pasta; encerre o outro antes.
 

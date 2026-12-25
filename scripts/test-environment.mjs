@@ -154,7 +154,6 @@ async function checkSpaces() {
 
 	const client = createS3Client({
 		endpoint,
-		region: endpoint.split('.')[0] || 'us-east-1',
 		accessKeyId,
 		secretAccessKey,
 	})

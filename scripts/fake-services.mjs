@@ -9,5 +9,5 @@ import { refuseIfProduction } from './lib/operator.mjs'
 const { startFakeServices } = createRequire(import.meta.url)('./lib/fakeServices.cjs')
 
 refuseIfProduction()
-const { origin } = await startFakeServices({ port: Number(process.argv[2] ?? 3201) })
+const { origin } = await startFakeServices({ port: Number(process.argv[2] ?? 3111) })
 console.log(`Serviços simulados em ${origin}`)

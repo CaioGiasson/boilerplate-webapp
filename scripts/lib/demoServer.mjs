@@ -1,6 +1,7 @@
 /** Sobe a demo inteira: MongoDB em memória, serviços simulados, dados de exemplo e o app em modo dev. */
 import { spawn } from 'node:child_process'
 import { once } from 'node:events'
+import { createServer } from 'node:net'
 import { createRequire } from 'node:module'
 import { dirname, resolve } from 'node:path'
 import { setTimeout as sleep } from 'node:timers/promises'
@@ -34,6 +35,15 @@ async function startMongo() {
 	}
 }
 
+/** Sem isto, outro app já rodando na porta responderia no lugar da demo. */
+async function assertPortFree(port) {
+	const probe = createServer()
+	probe.listen(port, 'localhost')
+	await once(probe, 'listening')
+	probe.close()
+	await once(probe, 'close')
+}
+
 async function waitUntilReady(app, origin) {
 	const deadline = Date.now() + READY_TIMEOUT_MS
 	while (Date.now() < deadline) {
@@ -46,8 +56,8 @@ async function waitUntilReady(app, origin) {
 }
 
 /**
- * @param {{ port: number, log?: (message: string) => void }} options os serviços simulados ficam em `port + 1`
- * @returns {Promise<{ origin: string, mailboxUrl: string, exited: Promise<void>, stop: () => Promise<void> }>}
+ * @param {{ port: number, log?: (message: string) => void }} options os serviços simulados ficam em `port + 1`. Ctrl+C encerra tudo e sai.
+ * @returns {Promise<{ origin: string, mailboxUrl: string, crashed: Promise<void>, stop: () => Promise<void> }>}
  */
 export async function startDemo({ port, log = console.log }) {
 	const cleanups = []
@@ -59,8 +69,16 @@ export async function startDemo({ port, log = console.log }) {
 		})()
 		return stopping
 	}
+	let interrupted = false
+	for (const signal of ['SIGINT', 'SIGTERM']) {
+		process.on(signal, () => {
+			interrupted = true
+			void stop().then(() => process.exit(0))
+		})
+	}
 
 	try {
+		await assertPortFree(port)
 		const fakes = await startFakeServices({
 			port: port + 1,
 			googleAccounts: Object.values(DEMO_ACCOUNTS).map(({ email }) => email),
@@ -95,7 +113,8 @@ export async function startDemo({ port, log = console.log }) {
 			env,
 			stdio: ['ignore', 'ignore', 'inherit'],
 		})
-		const exited = new Promise((done) => app.once('exit', () => done()))
+		const exited = once(app, 'exit')
+		const crashed = new Promise((resolve) => app.once('exit', () => !stopping && resolve()))
 		cleanups.push(() => {
 			app.kill('SIGINT')
 			return exited
@@ -103,18 +122,20 @@ export async function startDemo({ port, log = console.log }) {
 
 		const origin = env.APP_BASE_URL
 		await waitUntilReady(app, origin)
-		return { origin, mailboxUrl: fakes.origin, exited, stop }
+		return { origin, mailboxUrl: fakes.origin, crashed, stop }
 	} catch (error) {
 		await stop()
+		// O encerramento pedido derruba o que ainda subia: não é erro, e o processo já vai sair.
+		if (interrupted) return new Promise(() => {})
 		if (error.code === 'EADDRINUSE') {
-			throw new Error(`A porta ${error.port} está em uso. Escolha outra: DEMO_PORT=3400 (usa também a seguinte).`)
+			throw new Error(`A porta ${error.port} está em uso. Escolha outra: DEMO_PORT=3120 (usa também a seguinte).`)
 		}
 		throw error
 	}
 }
 
 export function demoPort() {
-	const port = Number(process.env.DEMO_PORT?.trim() || 3200)
+	const port = Number(process.env.DEMO_PORT?.trim() || 3110)
 	if (!Number.isInteger(port) || port < 1 || port > 65534)
 		throw new Error('DEMO_PORT deve ser uma porta de 1 a 65534.')
 	return port

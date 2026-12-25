@@ -96,7 +96,12 @@ function rehearse() {
 		expect(mongo('db.User.getIndexes().length > 1'), 'true', 'índices de User')
 	})
 	step('o banco não tem porta na máquina', () => {
-		expect(docker(['compose', 'port', 'mongo1', '27017']), ':0', 'porta do banco')
+		const container = docker(['compose', 'ps', '-q', 'mongo1'])
+		expect(
+			docker(['inspect', '-f', '{{len .HostConfig.PortBindings}}', container]),
+			'0',
+			'portas publicadas do banco'
+		)
 	})
 	step('rollback volta para a versão anterior', () => {
 		publish(image, 'v2')

@@ -4,6 +4,7 @@ import UploadUserPhoto, { PROFILE_PHOTO_MAX_BYTES } from '@/useCases/uploadUserP
 import ApiPresenter from '@/utils/Api.presenter'
 import { ValidationError } from '@/errors'
 import { handleRoute } from '@/utils/routeHandler'
+import { assertSameOrigin } from '@/utils/csrfOrigin'
 import { requireAuth } from '@/middleware/auth.middleware'
 import { readJsonBodyCapped, assertImageDataUrlStringNotTooLarge, parseImageDataUrl } from '@/utils/dataUrl'
 import { withIdempotencyKey } from '@/utils/idempotency'
@@ -19,6 +20,7 @@ export default async function uploadPhotoRoute(
 	userId: string
 ): Promise<NextResponse> {
 	return handleRoute(async () => {
+		assertSameOrigin(request)
 		await requireAuth(request, getPrismaClient(), { userIdParam: userId })
 
 		return withIdempotencyKey(request, `upload-photo:${userId}`, async () => {

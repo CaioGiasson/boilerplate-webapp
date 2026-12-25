@@ -4,6 +4,7 @@ import SetUserSetting from '@/useCases/setUserSetting.usecase'
 import ApiPresenter from '@/utils/Api.presenter'
 import { ValidationError } from '@/errors'
 import { handleRoute } from '@/utils/routeHandler'
+import { assertSameOrigin } from '@/utils/csrfOrigin'
 import { requireAuth } from '@/middleware/auth.middleware'
 import { setSettingBodySchema } from '@/schemas/userSetting.schema'
 
@@ -17,6 +18,7 @@ export default async function setSettingRoute(
 	userId: string
 ): Promise<NextResponse> {
 	return handleRoute(async () => {
+		assertSameOrigin(request)
 		await requireAuth(request, getPrismaClient(), { userIdParam: userId })
 
 		const body = await request.json()

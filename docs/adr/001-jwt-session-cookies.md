@@ -26,7 +26,7 @@ A API precisa autenticar requests stateless (Next.js serverless-friendly) sem ex
 ### Negativas
 
 - Exige TLS correto em produção (`__Host-` prefix).
-- CSRF mitigado com `assertSameOrigin` em mutações auth.
+- CSRF mitigado com `assertSameOrigin` em toda rota que grava.
 
 ## Referências
 

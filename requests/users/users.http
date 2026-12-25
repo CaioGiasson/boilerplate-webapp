@@ -11,6 +11,7 @@ Accept: application/json
 ###
 ### Update profile
 PATCH {{baseUrl}}/api/v1/users/{{userId}}
+Origin: {{baseUrl}}
 Content-Type: application/json
 
 {
@@ -21,6 +22,7 @@ Content-Type: application/json
 ###
 ### Change password
 PATCH {{baseUrl}}/api/v1/users/{{userId}}/password
+Origin: {{baseUrl}}
 Content-Type: application/json
 
 {
@@ -32,6 +34,7 @@ Content-Type: application/json
 ###
 ### Upload profile photo (data URL)
 PATCH {{baseUrl}}/api/v1/users/{{userId}}/photo
+Origin: {{baseUrl}}
 Content-Type: application/json
 
 {
@@ -41,6 +44,7 @@ Content-Type: application/json
 ###
 ### Set user setting
 PATCH {{baseUrl}}/api/v1/users/{{userId}}/settings
+Origin: {{baseUrl}}
 Content-Type: application/json
 
 {
@@ -51,6 +55,7 @@ Content-Type: application/json
 ###
 ### Delete account
 DELETE {{baseUrl}}/api/v1/users/me
+Origin: {{baseUrl}}
 Content-Type: application/json
 
 {
@@ -66,6 +71,7 @@ Accept: application/json
 ###
 ### Cancel account deletion (restore)
 POST {{baseUrl}}/api/v1/users/me/deletion/cancel
+Origin: {{baseUrl}}
 Content-Type: application/json
 Accept: application/json
 
@@ -76,6 +82,7 @@ Accept: application/json
 ###
 ### Keep account deletion
 POST {{baseUrl}}/api/v1/users/me/deletion/keep
+Origin: {{baseUrl}}
 Accept: application/json
 
 ###
@@ -108,10 +115,12 @@ Accept: application/json
 ###
 ### Revoke other sessions
 DELETE {{baseUrl}}/api/v1/users/me/sessions
+Origin: {{baseUrl}}
 
 ###
 ### Revoke one session
 DELETE {{baseUrl}}/api/v1/users/me/sessions/{{sessionId}}
+Origin: {{baseUrl}}
 
 ###
 ### Check nickname availability

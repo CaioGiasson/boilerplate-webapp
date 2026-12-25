@@ -6,7 +6,7 @@ info:
         Contrato HTTP do App (Next.js App Router).
 
         **Auth:** cookie de sessão JWT (`app-session` / `__Host-app-session`).
-        Rotas mutáveis de auth exigem same-origin (`Origin` igual à origem de `APP_BASE_URL`).
+        Toda rota que grava exige same-origin (`Origin` igual à origem de `APP_BASE_URL`): sem isso, 403.
 
         **Envelope v1 (sucesso):** `{ "success": true, "message": "...", "data": { ... } }`
         **Envelope v1 (erro):** `{ "success": false, "message": "...", "code": "..." }`
@@ -177,6 +177,8 @@ paths:
                                                       description: Vale 5 minutos e só serve para `/auth/2fa/verify`.
                 '401':
                     $ref: '#/components/responses/Unauthorized'
+                '403':
+                    $ref: '#/components/responses/InvalidOrigin'
                 '429':
                     $ref: '#/components/responses/RateLimited'
 
@@ -210,6 +212,8 @@ paths:
                     $ref: '#/components/responses/ValidationError'
                 '401':
                     $ref: '#/components/responses/Unauthorized'
+                '403':
+                    $ref: '#/components/responses/InvalidOrigin'
                 '429':
                     $ref: '#/components/responses/RateLimited'
                 '503':
@@ -224,6 +228,8 @@ paths:
             responses:
                 '204':
                     description: Sem corpo
+                '403':
+                    $ref: '#/components/responses/InvalidOrigin'
 
     /api/v1/auth/me:
         get:
@@ -332,6 +338,8 @@ paths:
                                                   updatedCount: { type: integer }
                 '401':
                     $ref: '#/components/responses/Unauthorized'
+                '403':
+                    $ref: '#/components/responses/InvalidOrigin'
 
     /api/v1/notifications/{id}/read:
         post:
@@ -348,6 +356,8 @@ paths:
                     description: Marcada (idempotente)
                 '401':
                     $ref: '#/components/responses/Unauthorized'
+                '403':
+                    $ref: '#/components/responses/InvalidOrigin'
                 '404':
                     description: Notificação não encontrada
 
@@ -542,6 +552,8 @@ paths:
                     $ref: '#/components/responses/ValidationError'
                 '401':
                     $ref: '#/components/responses/Unauthorized'
+                '403':
+                    $ref: '#/components/responses/InvalidOrigin'
                 '409':
                     description: O navegador já tem uma sessão ativa
                 '429':
@@ -583,6 +595,8 @@ paths:
                 vale depois de `/2fa/enable`. Exige conta com senha. 409 se já está ativo; 503 sem a chave de cifra.
             security:
                 - SessionCookie: []
+            parameters:
+                - $ref: '#/components/parameters/OriginHeader'
             responses:
                 '200':
                     description: Segredo para o app autenticador
@@ -616,6 +630,8 @@ paths:
             description: Confere o código com o segredo pendente, ativa e devolve os códigos de recuperação **uma única vez**.
             security:
                 - SessionCookie: []
+            parameters:
+                - $ref: '#/components/parameters/OriginHeader'
             requestBody:
                 required: true
                 content:
@@ -657,6 +673,8 @@ paths:
             description: Exige a senha **e** um código do app ou de recuperação (um dos dois). Apaga o segredo e os códigos de recuperação.
             security:
                 - SessionCookie: []
+            parameters:
+                - $ref: '#/components/parameters/OriginHeader'
             requestBody:
                 required: true
                 content:
@@ -687,6 +705,8 @@ paths:
             description: Exige o código do app (um código de recuperação não serve). Os códigos anteriores deixam de valer; os novos aparecem **uma única vez**.
             security:
                 - SessionCookie: []
+            parameters:
+                - $ref: '#/components/parameters/OriginHeader'
             requestBody:
                 required: true
                 content:
@@ -942,6 +962,8 @@ paths:
             responses:
                 '200':
                     description: Sempre sucesso opaco
+                '403':
+                    $ref: '#/components/responses/InvalidOrigin'
                 '429':
                     $ref: '#/components/responses/RateLimited'
 
@@ -966,6 +988,8 @@ paths:
             responses:
                 '200':
                     description: Senha alterada
+                '403':
+                    $ref: '#/components/responses/InvalidOrigin'
                 '404':
                     description: Token/código inválido
                 '429':
@@ -991,6 +1015,8 @@ paths:
                     description: Enviado ou already verified
                 '401':
                     $ref: '#/components/responses/Unauthorized'
+                '403':
+                    $ref: '#/components/responses/InvalidOrigin'
                 '429':
                     $ref: '#/components/responses/RateLimited'
 
@@ -1017,6 +1043,8 @@ paths:
                         application/json:
                             schema:
                                 $ref: '#/components/schemas/SuccessUser'
+                '403':
+                    $ref: '#/components/responses/InvalidOrigin'
                 '404':
                     description: Token inválido
                 '429':
@@ -1121,6 +1149,8 @@ paths:
                                                   returnUrl: { type: string }
                 '401':
                     $ref: '#/components/responses/Unauthorized'
+                '403':
+                    $ref: '#/components/responses/InvalidOrigin'
                 '429':
                     $ref: '#/components/responses/RateLimited'
 
@@ -1157,6 +1187,8 @@ paths:
                                                   returnUrl: { type: string }
                 '401':
                     $ref: '#/components/responses/Unauthorized'
+                '403':
+                    $ref: '#/components/responses/InvalidOrigin'
                 '429':
                     $ref: '#/components/responses/RateLimited'
 
@@ -1184,6 +1216,8 @@ paths:
             summary: Atualizar perfil (somente self)
             security:
                 - SessionCookie: []
+            parameters:
+                - $ref: '#/components/parameters/OriginHeader'
             requestBody:
                 content:
                     application/json:
@@ -1203,6 +1237,8 @@ paths:
                         application/json:
                             schema:
                                 $ref: '#/components/schemas/SuccessUser'
+                '403':
+                    $ref: '#/components/responses/InvalidOrigin'
                 '409':
                     description: Nickname em uso
 
@@ -1214,6 +1250,8 @@ paths:
             summary: Trocar senha
             security:
                 - SessionCookie: []
+            parameters:
+                - $ref: '#/components/parameters/OriginHeader'
             requestBody:
                 required: true
                 content:
@@ -1233,6 +1271,8 @@ paths:
                     description: OK (+ cookie de sessão renovado)
                 '401':
                     $ref: '#/components/responses/Unauthorized'
+                '403':
+                    $ref: '#/components/responses/InvalidOrigin'
                 '429':
                     $ref: '#/components/responses/RateLimited'
 
@@ -1244,6 +1284,8 @@ paths:
             summary: Upload de foto de perfil (data URL, ≤3MB)
             security:
                 - SessionCookie: []
+            parameters:
+                - $ref: '#/components/parameters/OriginHeader'
             requestBody:
                 required: true
                 content:
@@ -1262,6 +1304,8 @@ paths:
                         application/json:
                             schema:
                                 $ref: '#/components/schemas/SuccessUser'
+                '403':
+                    $ref: '#/components/responses/InvalidOrigin'
 
     /api/v1/users/{id}/settings:
         parameters:
@@ -1271,6 +1315,8 @@ paths:
             summary: Atualizar uma setting
             security:
                 - SessionCookie: []
+            parameters:
+                - $ref: '#/components/parameters/OriginHeader'
             requestBody:
                 required: true
                 content:
@@ -1292,6 +1338,8 @@ paths:
                                               properties:
                                                   user: { $ref: '#/components/schemas/PublicUser' }
                                                   settings: { type: object }
+                '403':
+                    $ref: '#/components/responses/InvalidOrigin'
 
     /api/v1/users/me:
         delete:
@@ -1303,6 +1351,8 @@ paths:
                 conta só-Google autenticada pode omitir a senha.
             security:
                 - SessionCookie: []
+            parameters:
+                - $ref: '#/components/parameters/OriginHeader'
             requestBody:
                 required: true
                 content:
@@ -1315,6 +1365,8 @@ paths:
             responses:
                 '200':
                     description: Conta em quarentena; cookies limpos
+                '403':
+                    $ref: '#/components/responses/InvalidOrigin'
                 '429':
                     $ref: '#/components/responses/RateLimited'
 
@@ -1337,6 +1389,8 @@ paths:
             description: Limpa `deletedAt` e envia e-mail de confirmação do cancelamento (best-effort).
             security:
                 - SessionCookie: []
+            parameters:
+                - $ref: '#/components/parameters/OriginHeader'
             requestBody:
                 required: false
                 content:
@@ -1350,6 +1404,8 @@ paths:
                     description: Conta restaurada
                 '401':
                     description: Quarentena expirada ou sessão inválida
+                '403':
+                    $ref: '#/components/responses/InvalidOrigin'
 
     /api/v1/users/me/deletion/keep:
         post:
@@ -1357,9 +1413,13 @@ paths:
             summary: MANTER exclusão do perfil
             security:
                 - SessionCookie: []
+            parameters:
+                - $ref: '#/components/parameters/OriginHeader'
             responses:
                 '200':
                     description: Quarentena mantida; cookies limpos
+                '403':
+                    $ref: '#/components/responses/InvalidOrigin'
 
     /api/v1/users/me/export:
         get:
@@ -1484,6 +1544,8 @@ paths:
                                               properties:
                                                   user: { $ref: '#/components/schemas/PublicUser' }
                                                   willUnlinkGoogle: { type: boolean }
+                '403':
+                    $ref: '#/components/responses/InvalidOrigin'
                 '429':
                     $ref: '#/components/responses/RateLimited'
 
@@ -1521,9 +1583,13 @@ paths:
             summary: Revogar outras sessões (mantém a atual)
             security:
                 - SessionCookie: []
+            parameters:
+                - $ref: '#/components/parameters/OriginHeader'
             responses:
                 '200':
                     description: Contagem de sessões revogadas
+                '403':
+                    $ref: '#/components/responses/InvalidOrigin'
 
     /api/v1/users/me/sessions/{sessionId}:
         parameters:
@@ -1536,9 +1602,13 @@ paths:
             summary: Revogar uma sessão específica
             security:
                 - SessionCookie: []
+            parameters:
+                - $ref: '#/components/parameters/OriginHeader'
             responses:
                 '200':
                     description: Revogada
+                '403':
+                    $ref: '#/components/responses/InvalidOrigin'
                 '404':
                     description: Sessão não encontrada
 
@@ -1831,7 +1901,7 @@ components:
             in: header
             required: false
             schema: { type: string }
-            description: Obrigatório em rotas CSRF. Precisa ser a origem de `APP_BASE_URL`.
+            description: Obrigatório em toda rota que grava. Precisa ser a origem de `APP_BASE_URL`.
         UserId:
             name: id
             in: path
@@ -1844,6 +1914,8 @@ components:
             schema: { type: string }
 
     responses:
+        InvalidOrigin:
+            description: Pedido de outro site (`Origin` diferente de `APP_BASE_URL`)
         ValidationError:
             description: Validação
             content:

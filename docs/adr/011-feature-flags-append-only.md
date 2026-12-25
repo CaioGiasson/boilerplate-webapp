@@ -5,13 +5,13 @@
 
 ## Contexto
 
-Recursos opcionais (como o AI Service) precisam ser ligados e desligados sem novo deploy, com trilha de quem mudou o quê e quando. O `tribalRPGBot` resolveu isso com uma coleção de flags; este ADR traz o desenho para o boilerplate.
+Recursos opcionais (como o AI Service) precisam ser ligados e desligados sem novo deploy, com trilha de quem mudou o quê e quando. O desenho é uma coleção de flags no banco.
 
 ## Decisão
 
 - Coleção `FeatureFlag` (`key`, `value` Json, `createdAt`) **somente com inserções**. O valor vigente é o registro **mais recente** da chave; o histórico vira auditoria.
 - Chave ausente conta como **desligada**. `jsonValueToBoolean` aceita boolean, número, `"true"`/`"1"` e objeto com `active`/`enabled`/`value`.
-- `FeatureFlag.manager` expõe `isFeatureActive(key)` com **cache em memória de 30 s** por instância (o tribal consulta o banco a cada chamada).
+- `FeatureFlag.manager` expõe `isFeatureActive(key)` com **cache em memória de 30 s** por instância.
 - Alteração por operador: `npm run toggle-feature-flag -- <key> [--confirm]`; em produção exige `--confirm`.
 
 ## Consequências

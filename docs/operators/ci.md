@@ -20,12 +20,12 @@ O mesmo workflow ensaia o deploy na VM (`npm run smoke:vm`, [`vm.md`](vm.md)). D
 
 ## Estado atual
 
-O lockfile do boilerplate **já lista** os binários necessários (verificado). Por isso o workaround do `tribalRPGBot` — `scripts/ci-install-linux-native.sh` instalando os pacotes à mão, `.npmrc` com `supportedArchitectures` e `optionalDependencies` fixas — **não foi portado**. Portar só se a checagem acima passar e o `npm ci` ainda assim não instalar o binário.
+O lockfile do boilerplate **já lista** os binários necessários (verificado). Por isso não há instalação à mão deles no CI. Só faz sentido se a checagem acima passar e o `npm ci` ainda assim não instalar o binário.
 
 ## Se o CI falhar por binário ausente
 
 1. Rode `npm run check:lockfile-native` localmente. Se falhar, regenere o lockfile com `npm install` (a partir de um `package-lock.json` limpo, se preciso) e confira de novo; consulte a documentação do npm sobre dependências opcionais por plataforma.
-2. Se o lockfile estiver completo e o `npm ci` ainda não instalar o binário, adote o workaround do tribal: `scripts/ci-install-linux-native.sh` (instala os pacotes com `npm pack`), `.npmrc` com `supportedArchitectures` e `optionalDependencies` em Linux, e o step `npm ci --include=optional` no workflow. **Recalcule as versões a partir do seu lockfile**: o script do tribal fixa `sharp 0.33.5`, enquanto aqui é `0.34.x`.
+2. Se o lockfile estiver completo e o `npm ci` ainda não instalar o binário, instale à mão: um script que baixa os pacotes com `npm pack`, `.npmrc` com `supportedArchitectures` e `optionalDependencies` em Linux, e o step `npm ci --include=optional` no workflow. Use as versões do seu lockfile.
 
 ## Variáveis do workflow
 

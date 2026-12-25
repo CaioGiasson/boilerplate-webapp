@@ -4,15 +4,15 @@
 
 Este arquivo lista **tudo que o boilerplate já traz**, o estado padrão de cada recurso, o que é configurável e as **perguntas** que decidem o destino de cada um. Fatos detalhados e atualizados estão nos arquivos de contexto — leia-os antes de perguntar:
 
-| Leia                                                                         | Para saber                                                           |
-| ---------------------------------------------------------------------------- | -------------------------------------------------------------------- |
-| [`CONTEXT.md`](CONTEXT.md)                                                   | Produto, papéis, conta, integrações opcionais                        |
-| [`CONTEXT-ARCHITECTURE.md`](CONTEXT-ARCHITECTURE.md)                         | Camadas, env, rotas, segurança, PWA, push, IA                        |
-| [`CONTEXT-ENTITIES.md`](CONTEXT-ENTITIES.md)                                 | Models e invariantes de dados                                        |
-| [`CONTEXT-CODE.md`](CONTEXT-CODE.md)                                         | Inventário de código para reaproveitar                               |
-| [`CONTEXT-DS.md`](CONTEXT-DS.md)                                             | Design system                                                        |
-| [`AGENTS.md`](AGENTS.md)                                                     | Regras do repositório (issue → branch → PR, camadas, i18n, contrato) |
-| [`docs/issues/porte-tribal-backlog.md`](docs/issues/porte-tribal-backlog.md) | O que **não** existe, mas foi avaliado                               |
+| Leia                                                                       | Para saber                                                           |
+| -------------------------------------------------------------------------- | -------------------------------------------------------------------- |
+| [`CONTEXT.md`](CONTEXT.md)                                                 | Produto, papéis, conta, integrações opcionais                        |
+| [`CONTEXT-ARCHITECTURE.md`](CONTEXT-ARCHITECTURE.md)                       | Camadas, env, rotas, segurança, PWA, push, IA                        |
+| [`CONTEXT-ENTITIES.md`](CONTEXT-ENTITIES.md)                               | Models e invariantes de dados                                        |
+| [`CONTEXT-CODE.md`](CONTEXT-CODE.md)                                       | Inventário de código para reaproveitar                               |
+| [`CONTEXT-DS.md`](CONTEXT-DS.md)                                           | Design system                                                        |
+| [`AGENTS.md`](AGENTS.md)                                                   | Regras do repositório (issue → branch → PR, camadas, i18n, contrato) |
+| [`docs/issues/fora-do-boilerplate.md`](docs/issues/fora-do-boilerplate.md) | O que **não** existe, mas foi avaliado                               |
 
 ---
 
@@ -199,7 +199,7 @@ Para cada área: **estado** (o que já funciona), **liga/desliga** (como se conf
 
 ## 5. O que o boilerplate NÃO tem (provável CONSTRUIR)
 
-Avaliado no tribalRPGBot e deixado de fora ([`docs/issues/porte-tribal-backlog.md`](docs/issues/porte-tribal-backlog.md)); pergunte se o sistema precisa de cada um:
+Avaliado e deixado de fora ([`docs/issues/fora-do-boilerplate.md`](docs/issues/fora-do-boilerplate.md)); pergunte se o sistema precisa de cada um:
 
 | Capacidade                                   | Pergunta                                                                       |
 | -------------------------------------------- | ------------------------------------------------------------------------------ |

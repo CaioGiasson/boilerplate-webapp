@@ -6,6 +6,7 @@ O que muda para quem usa ou opera o app, por versão. Processo: [`docs/operators
 
 ### Adicionado
 
+- Deploy numa VM sem repositório, Node nem build: cada commit da `main` publica a imagem no GHCR, e `./app.sh` prepara, atualiza, volta de versão, faz backup e restaura ([`docs/operators/vm.md`](docs/operators/vm.md)).
 - `npm run demo`: o app completo com dados de exemplo, sem `.env`, Docker nem contas externas, com caixa de e-mails local. `npm run demo:screenshots` tira prints das telas em desktop e celular, claro e escuro ([`docs/operators/demo.md`](docs/operators/demo.md)).
 - `npm run db:backup` e `npm run db:restore`: cópia do banco num arquivo e restauração, que só grava com o nome do banco em `--confirm` ([`docs/operators/backup.md`](docs/operators/backup.md)).
 - Armazenamento de imagens local, opcional: `docker compose --profile storage up -d` e `SPACES_ENDPOINT` com `http://`, recusado com `ENVIRONMENT=prod`.

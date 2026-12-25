@@ -79,8 +79,8 @@ function main() {
 	const privacyOfficer = option('--privacy-officer')
 	const privacyEmail = option('--privacy-email')
 	const timeZone = option('--time-zone')
-	if (timeZone !== undefined && !isValidTimeZone(timeZone)) {
-		console.error(`Fuso inválido: "${timeZone}". Use um nome como America/Manaus.`)
+	if (process.argv.includes('--time-zone') && !isValidTimeZone(timeZone ?? '')) {
+		console.error(`Fuso inválido: "${timeZone ?? ''}". Use um nome como America/Manaus.`)
 		process.exit(1)
 	}
 

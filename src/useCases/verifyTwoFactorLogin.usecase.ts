@@ -12,8 +12,7 @@ import {
 	verifyAndConsumeSecondFactor,
 	type SecondFactorInput,
 } from '@/useCases/shared/secondFactor'
-import { wasIssuedBeforeRevocation } from '@/utils/session'
-import { verifyTwoFactorChallenge } from '@/utils/twoFactorChallenge'
+import { revocationStamp, verifyTwoFactorChallenge } from '@/utils/twoFactorChallenge'
 
 type Input = SecondFactorInput & {
 	/** `challengeToken` devolvido por `POST /auth/login` quando a conta tem 2FA. */
@@ -45,7 +44,7 @@ export default class VerifyTwoFactorLogin extends UseCaseMasterPort<Input, Compl
 		}
 
 		// A senha que gerou o desafio não vale mais.
-		if (wasIssuedBeforeRevocation(challenge, user.sessionsRevokedAt)) {
+		if (challenge.revokedAtMs !== revocationStamp(user)) {
 			throw new UnauthorizedError(INVALID_CHALLENGE_MESSAGE)
 		}
 

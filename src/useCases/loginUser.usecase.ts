@@ -77,7 +77,7 @@ export default class LoginUser extends UseCaseMasterPort<Input, Output> {
 				})
 				throw new ServiceUnavailableError('Two-factor authentication is unavailable')
 			}
-			return { kind: 'two_factor_required', challengeToken: await signTwoFactorChallenge(user.id) }
+			return { kind: 'two_factor_required', challengeToken: await signTwoFactorChallenge(user) }
 		}
 
 		return completeLogin({ user, deviceCookie: input.deviceCookie, injectables, emailService: this.emailService })

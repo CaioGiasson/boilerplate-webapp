@@ -33,7 +33,7 @@ export default async function verifyTwoFactorRoute(
 			throw new ValidationError(parsed.error.issues[0]?.message ?? 'Invalid body')
 		}
 
-		// Desafio inválido não gasta o limite de ninguém: o use case responde 401 do mesmo jeito.
+		// Desafio adulterado ou vencido não gasta o limite de ninguém: o use case responde 401 do mesmo jeito.
 		const challenge = await verifyTwoFactorChallenge(parsed.data.challengeToken).catch(() => null)
 		if (challenge) assertTwoFactorUserRateLimit(challenge.userId)
 

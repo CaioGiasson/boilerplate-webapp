@@ -10,7 +10,7 @@ import { ConflictError, ServiceUnavailableError, UnauthorizedError, ValidationEr
 import { hashPassword } from '@/utils/password'
 import { hashRecoveryCode, totpCode, totpStep } from '@/utils/totp'
 import { decryptSecret, encryptSecret, parseTwoFactorKey } from '@/utils/twoFactorCrypto'
-import { signTwoFactorChallenge, verifyTwoFactorChallenge } from '@/utils/twoFactorChallenge'
+import { signTwoFactorChallenge } from '@/utils/twoFactorChallenge'
 import { mockPrismaRuntime } from '../helpers/mockDbCommander'
 
 const completeLogin = jest.fn()
@@ -23,6 +23,7 @@ jest.mock('@/managers/Log.manager', () => ({
 }))
 
 const USER_ID = '507f1f77bcf86cd799439011'
+const ACCOUNT = { id: USER_ID, sessionsRevokedAt: null }
 const PASSWORD = 'Senha#12345'
 const KEY_BASE64 = randomBytes(32).toString('base64')
 const KEY = parseTwoFactorKey(KEY_BASE64) as Buffer
@@ -300,7 +301,7 @@ describe('RegenerateRecoveryCodes', () => {
 describe('VerifyTwoFactorLogin', () => {
 	const run = async (input: { code?: string; recoveryCode?: string; challengeToken?: string }) =>
 		new VerifyTwoFactorLogin({ send: jest.fn() } as never).run({
-			challengeToken: input.challengeToken ?? (await signTwoFactorChallenge(USER_ID)),
+			challengeToken: input.challengeToken ?? (await signTwoFactorChallenge(ACCOUNT)),
 			code: input.code,
 			recoveryCode: input.recoveryCode,
 			deviceCookie: null,
@@ -348,17 +349,16 @@ describe('VerifyTwoFactorLogin', () => {
 		expect(completeLogin).not.toHaveBeenCalled()
 	})
 
-	it('desafio emitido antes da troca de senha é recusado sem gastar o código; depois dela, vale', async () => {
+	it('desafio de antes da troca de senha é recusado sem gastar o código; o de depois vale', async () => {
 		const { user } = enabledUser()
-		const challengeToken = await signTwoFactorChallenge(USER_ID)
-		const { issuedAtMs } = await verifyTwoFactorChallenge(challengeToken)
+		const before = await signTwoFactorChallenge(ACCOUNT)
 
-		user.sessionsRevokedAt = new Date(issuedAtMs + 1)
-		await expect(run({ code: currentCode(), challengeToken })).rejects.toBeInstanceOf(UnauthorizedError)
+		user.sessionsRevokedAt = new Date()
+		await expect(run({ code: currentCode(), challengeToken: before })).rejects.toBeInstanceOf(UnauthorizedError)
 		expect(completeLogin).not.toHaveBeenCalled()
 
-		user.sessionsRevokedAt = new Date(issuedAtMs - 1)
-		await expect(run({ code: currentCode(), challengeToken })).resolves.toMatchObject({ kind: 'session' })
+		const after = await signTwoFactorChallenge({ id: USER_ID, sessionsRevokedAt: user.sessionsRevokedAt as Date })
+		await expect(run({ code: currentCode(), challengeToken: after })).resolves.toMatchObject({ kind: 'session' })
 	})
 
 	it('sem a chave de cifra falha fechado (503) e não abre sessão', async () => {
@@ -395,6 +395,19 @@ describe('LoginUser com 2FA', () => {
 		expect(result).toMatchObject({ kind: 'two_factor_required' })
 		expect(typeof (result as { challengeToken: string }).challengeToken).toBe('string')
 		expect(completeLogin).not.toHaveBeenCalled()
+	})
+
+	it('login que cruza com a troca de senha não gera desafio válido', async () => {
+		const { user } = enabledUser({ passwordHash })
+		const pending = login()
+		// A troca é gravada enquanto o argon2 ainda confere a senha antiga.
+		await new Promise((done) => setImmediate(done))
+		user.sessionsRevokedAt = new Date(Date.now() - 1000)
+		const { challengeToken } = (await pending) as { challengeToken: string }
+
+		await expect(
+			new VerifyTwoFactorLogin({ send: jest.fn() } as never).run({ challengeToken, code: currentCode() })
+		).rejects.toBeInstanceOf(UnauthorizedError)
 	})
 
 	it('conta sem 2FA segue direto para a sessão', async () => {

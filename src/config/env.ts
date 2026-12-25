@@ -434,6 +434,8 @@ export type TurnstileConfig = {
 	siteKey: string
 	secretKey: string
 	verifyUrl: string
+	/** As chaves públicas de teste da Cloudflare aceitam qualquer um. */
+	acceptTestingKeys: boolean
 }
 
 /** Captcha do cadastro, do login e da recuperação de senha. Só liga com as duas chaves; sem elas devolve `null`. */
@@ -441,7 +443,12 @@ export function getTurnstileConfig(env: NodeJS.ProcessEnv = process.env): Turnst
 	const siteKey = env.TURNSTILE_SITE_KEY?.trim()
 	const secretKey = env.TURNSTILE_SECRET_KEY?.trim()
 	if (!siteKey || !secretKey) return null
-	return { siteKey, secretKey, verifyUrl: env.TURNSTILE_FAKE_URL?.trim() || TURNSTILE_VERIFY_URL }
+	return {
+		siteKey,
+		secretKey,
+		verifyUrl: env.TURNSTILE_FAKE_URL?.trim() || TURNSTILE_VERIFY_URL,
+		acceptTestingKeys: !isProductionEnvironment(env.ENVIRONMENT ?? ''),
+	}
 }
 
 /** Com uma chave só, o captcha ficaria desligado sem ninguém notar: recusa o boot. */

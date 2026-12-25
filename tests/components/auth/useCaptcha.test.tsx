@@ -6,7 +6,7 @@ import { useCaptcha } from '@/components/auth/useCaptcha'
 import { loadTurnstile, type TurnstileOptions } from '@/lib/turnstile'
 import { renderInJsdom } from '../../helpers/renderInJsdom'
 
-jest.mock('next-intl', () => ({ useLocale: () => 'pt' }))
+jest.mock('next-intl', () => ({ useLocale: () => 'pt', useTranslations: () => (key: string) => key }))
 jest.mock('@/components/theme-provider', () => ({ useTheme: () => ({ theme: 'dark' }) }))
 jest.mock('@/lib/turnstile', () => ({ loadTurnstile: jest.fn() }))
 
@@ -73,6 +73,36 @@ describe('useCaptcha', () => {
 		await jest.advanceTimersByTimeAsync(30_000)
 		await sent
 		expect(send).not.toHaveBeenCalled()
+		unmount()
+	})
+
+	it('no fim do prazo não recomeça o desafio, e avisa enquanto espera', async () => {
+		const { container, unmount } = await mount('site')
+		const status = () => container.querySelector('[role=status]')!.textContent
+		await act(async () => {
+			captcha.withToken(send).catch(() => undefined)
+		})
+		expect(status()).toBe('captchaWaiting')
+		await act(() => jest.advanceTimersByTimeAsync(30_000))
+		expect(status()).toBe('')
+		expect(api.reset).not.toHaveBeenCalled()
+		unmount()
+	})
+
+	it('quem sai da tela no meio da espera não recebe erro depois', async () => {
+		const { unmount } = await mount('site')
+		const settled = jest.fn()
+		await act(async () => void captcha.withToken(send).then(settled, settled))
+		unmount()
+		await jest.advanceTimersByTimeAsync(60_000)
+		expect(settled).not.toHaveBeenCalled()
+	})
+
+	it('erro do widget antes do envio avisa na hora e recomeça o desafio', async () => {
+		const { unmount } = await mount('site')
+		widget()['error-callback']()
+		await expect(captcha.withToken(send)).rejects.toMatchObject({ code: 'CAPTCHA_FAILED' })
+		expect(api.reset).toHaveBeenCalledTimes(1)
 		unmount()
 	})
 

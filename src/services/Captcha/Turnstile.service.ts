@@ -10,7 +10,12 @@ const TIMEOUT_MS = 5_000
 const MAX_ATTEMPTS = 2
 
 /** O visitante não tem culpa destes: a chave do servidor está errada ou a Cloudflare falhou. */
-const SERVICE_ERROR_CODES = new Set(['missing-input-secret', 'invalid-input-secret', 'internal-error'])
+const SERVICE_ERRORS: Record<string, string> = {
+	// Sem a palavra que o log esconde (`Log.manager.ts`).
+	'missing-input-secret': 'server key rejected',
+	'invalid-input-secret': 'server key rejected',
+	'internal-error': 'internal error',
+}
 
 type SiteverifyResponse = {
 	success?: boolean
@@ -47,8 +52,12 @@ export default class TurnstileService implements CaptchaPort {
 			LogManager.info('Turnstile rejected a token', { action, errorCodes: result['error-codes'] ?? [] })
 			return false
 		}
+		const testing = result.metadata?.result_with_testing_key === true
+		if (testing && !config.acceptTestingKeys) {
+			throw new IntegrationError('Turnstile testing keys do not protect production')
+		}
 		// As chaves de teste da Cloudflare não devolvem a ação do formulário.
-		if (result.action !== action && !result.metadata?.result_with_testing_key) {
+		if (result.action !== action && !testing) {
 			LogManager.warn('Turnstile token came from another form', { action, tokenAction: result.action })
 			return false
 		}
@@ -68,14 +77,16 @@ export default class TurnstileService implements CaptchaPort {
 		// Chave recusada vem com status 4xx e o motivo no corpo.
 		const result = (await response.json().catch(() => null)) as SiteverifyResponse | null
 		const errorCodes = result?.['error-codes'] ?? []
-		const serviceErrors = errorCodes.filter((code) => SERVICE_ERROR_CODES.has(code))
+		const serviceErrors = errorCodes.flatMap((code) => SERVICE_ERRORS[code] ?? [])
 		const refused = response.status >= 400 && response.status < 500 && response.status !== 429
 		if (refused && serviceErrors.length === 0) {
 			// Token malformado. Como falha do serviço, abriria o circuito e barraria o login de todo mundo.
+			if (errorCodes.length === 0)
+				LogManager.warn('Turnstile gave no reason for a refusal', { status: response.status })
 			return { success: false, 'error-codes': [...errorCodes, `http-${response.status}`] }
 		}
 		if (typeof result?.success !== 'boolean' || serviceErrors.length > 0) {
-			throw new IntegrationError(`Turnstile answered ${[response.status, ...serviceErrors].join(' ')}`)
+			throw new IntegrationError(`Turnstile answered ${[response.status, ...serviceErrors].join(': ')}`)
 		}
 		return result
 	}

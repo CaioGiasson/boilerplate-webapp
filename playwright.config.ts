@@ -50,6 +50,10 @@ function appServer(port: number, baseUrl: string, extraEnv: Record<string, strin
 			EMAIL_FROM: 'e2e@example.test',
 			EMAIL_TIMEOUT_MS: '1000',
 			LOG_LEVEL: 'error',
+			// Vazias, e não ausentes: o `.env` de quem desenvolve pode ter as chaves.
+			TURNSTILE_SITE_KEY: '',
+			TURNSTILE_SECRET_KEY: '',
+			TURNSTILE_FAKE_URL: '',
 			...extraEnv,
 		},
 	} as const

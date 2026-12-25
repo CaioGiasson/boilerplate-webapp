@@ -94,6 +94,7 @@ const pt: AppMessages = {
 		continueWithGoogle: 'Continuar com Google',
 		captchaFailed:
 			'Não deu para confirmar que você não é um robô. Tente de novo. Se continuar, recarregue a página ou desative o bloqueador de anúncios.',
+		captchaWaiting: 'Conferindo que você não é um robô. Se aparecer uma caixa acima, marque-a.',
 		googleLoginRequired: 'Esta conta usa o Google. Entre com Continuar com Google.',
 		googleRegisterTitle: 'Concluir cadastro com Google',
 		googleRegisterHint: 'Confirme sua idade e aceite os documentos legais para criar sua conta.',

@@ -33,7 +33,7 @@ export default async function loginRoute(request: NextRequest, dependencies: Dep
 		if (!parsed.success) {
 			throw new ValidationError(parsed.error.issues[0]?.message ?? 'Invalid body')
 		}
-		await assertCaptcha(dependencies.captchaService, body, 'login')
+		await assertCaptcha(request, dependencies.captchaService, body, 'login')
 
 		const result = await dependencies.loginUserUseCase.run({
 			...parsed.data,

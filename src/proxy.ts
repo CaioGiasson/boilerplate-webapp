@@ -10,6 +10,7 @@ export default function proxy(request: NextRequest) {
 	const response = handleLocale(request)
 	const headers = buildPageSecurityHeaders({
 		hstsIncludeSubDomains: getHstsIncludeSubDomains(),
+		// Em toda página: na navegação interna vale a CSP da primeira que abriu.
 		turnstile: getTurnstileConfig() !== null,
 	})
 	for (const { key, value } of headers) {

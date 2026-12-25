@@ -178,7 +178,15 @@ const twoFactorIpRateLimiter = new InMemoryRateLimiter({
 	lockoutsMs: [AUTH_RATE_LIMIT_WINDOW_MS],
 })
 
+/** Só com o captcha ligado: o limite do login é por identificador, e trocá-lo a cada pedido inundaria a Cloudflare. */
+export const CAPTCHA_IP_RATE_LIMIT_MAX = 30
+const captchaIpRateLimiter = new InMemoryRateLimiter({
+	max: CAPTCHA_IP_RATE_LIMIT_MAX,
+	lockoutsMs: [AUTH_RATE_LIMIT_WINDOW_MS],
+})
+
 export function resetAuthRateLimitStoreForTests(): void {
+	captchaIpRateLimiter.clear()
 	aiRateLimiter.clear()
 	twoFactorUserRateLimiter.clear()
 	twoFactorIpRateLimiter.clear()
@@ -218,6 +226,10 @@ export function assertRateLimit(
  */
 export function assertTwoFactorIpRateLimit(request: RateLimitRequest): void {
 	assertRateLimit(request, 'two-factor-verify', '', twoFactorIpRateLimiter)
+}
+
+export function assertCaptchaIpRateLimit(request: RateLimitRequest): void {
+	assertRateLimit(request, 'captcha', '', captchaIpRateLimiter)
 }
 
 export function assertTwoFactorUserRateLimit(userId: string): void {

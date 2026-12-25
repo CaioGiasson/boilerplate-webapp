@@ -50,7 +50,7 @@ export default async function registerRoute(request: NextRequest, dependencies: 
 			if (!parsed.success) {
 				throw new ValidationError(parsed.error.issues[0]?.message ?? 'Invalid body')
 			}
-			await assertCaptcha(dependencies.captchaService, body, 'register')
+			await assertCaptcha(request, dependencies.captchaService, body, 'register')
 
 			const locale = resolveRequestLocale(request, parsed.data.locale)
 			const result = await dependencies.registerUserUseCase.run({ ...parsed.data, locale })

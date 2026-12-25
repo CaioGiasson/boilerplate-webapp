@@ -96,6 +96,7 @@ export type AppMessages = {
 		backToLogin: string
 		continueWithGoogle: string
 		captchaFailed: string
+		captchaWaiting: string
 		googleLoginRequired: string
 		googleRegisterTitle: string
 		googleRegisterHint: string

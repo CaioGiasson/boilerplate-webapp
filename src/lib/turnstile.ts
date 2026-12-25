@@ -10,6 +10,7 @@ export type TurnstileOptions = {
 	'expired-callback': () => void
 	/** Devolver `true` diz ao widget que o erro foi tratado. */
 	'error-callback': () => boolean
+	'unsupported-callback': () => void
 }
 
 export type TurnstileApi = {

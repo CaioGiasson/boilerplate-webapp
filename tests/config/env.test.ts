@@ -211,7 +211,9 @@ describe('Turnstile', () => {
 			siteKey: 'site',
 			secretKey: 'segredo',
 			verifyUrl: 'https://challenges.cloudflare.com/turnstile/v0/siteverify',
+			acceptTestingKeys: true,
 		})
+		expect(getTurnstileConfig(env({ ...keys, ENVIRONMENT: 'prod' }))?.acceptTestingKeys).toBe(false)
 	})
 
 	it('recusa o boot com uma chave só, ou com o siteverify simulado em produção', () => {

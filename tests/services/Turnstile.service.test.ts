@@ -11,7 +11,12 @@ jest.mock('@/utils/retryWithJitter', () => {
 	}
 })
 
-const config = { siteKey: 'site', secretKey: 'segredo', verifyUrl: 'https://verify.example/siteverify' }
+const config = {
+	siteKey: 'site',
+	secretKey: 'segredo',
+	verifyUrl: 'https://verify.example/siteverify',
+	acceptTestingKeys: true,
+}
 const answer = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status })
 
 function serviceWith(...answers: Array<Response | Error>) {
@@ -69,6 +74,21 @@ describe('TurnstileService', () => {
 		const { service, fetchImpl } = serviceWith(build(), build())
 		await expect(service.verify('token', 'login')).rejects.toThrow('Turnstile answered')
 		expect(fetchImpl).toHaveBeenCalledTimes(2)
+	})
+
+	it('chave errada aparece no log, sem ser escondida', async () => {
+		jest.mocked(LogManager.error).mockRestore()
+		const output = jest.spyOn(process.stderr, 'write').mockReturnValue(true)
+		const build = () => answer({ success: false, 'error-codes': ['invalid-input-secret'] }, 400)
+		const { service } = serviceWith(build(), build())
+		LogManager.error('Captcha', await service.verify('token', 'login').catch((error: unknown) => error))
+		expect(output.mock.calls.flat().join(' ')).toContain('Turnstile answered 400: server key rejected')
+	})
+
+	it('chave de teste não vale em produção', async () => {
+		const testing = answer({ success: true, metadata: { result_with_testing_key: true } })
+		const service = new TurnstileService({ ...config, acceptTestingKeys: false }, async () => testing)
+		await expect(service.verify('token', 'login')).rejects.toThrow('testing keys')
 	})
 
 	it('tokens ruins em série não derrubam a verificação dos outros', async () => {

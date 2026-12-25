@@ -34,7 +34,7 @@ export default async function forgotPasswordRoute(
 		if (!parsed.success) {
 			throw new ValidationError(parsed.error.issues[0]?.message ?? 'Invalid body')
 		}
-		await assertCaptcha(dependencies.captchaService, body, 'account-recovery')
+		await assertCaptcha(request, dependencies.captchaService, body, 'account-recovery')
 
 		const locale = resolveRequestLocale(request, parsed.data.locale)
 		await dependencies.forgotPasswordUseCase.run({

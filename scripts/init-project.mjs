@@ -24,6 +24,8 @@ const {
 	buildRules,
 	applyRules,
 	generateEnvFromExample,
+	missingProjectEnv,
+	isValidSlug,
 	portsFor,
 } = require('./lib/initProject.cjs')
 
@@ -56,9 +58,10 @@ function main() {
 		process.exit(1)
 	}
 	const slug = option('--slug') ?? slugify(name)
-	// 63: limite do nome de banco no MongoDB, que também usa o slug.
-	if (!/^[a-z0-9][a-z0-9-]{0,62}$/.test(slug)) {
-		console.error(`Slug inválido: "${slug}". Use até 63 letras minúsculas, dígitos e hífens (ou informe --slug).`)
+	if (!isValidSlug(slug)) {
+		console.error(
+			`Slug inválido: "${slug}". Use até 63 letras minúsculas, dígitos e hífens, exceto admin, config, e2e e local (informe --slug).`
+		)
 		process.exit(1)
 	}
 	const confirm = process.argv.includes('--confirm')
@@ -66,6 +69,11 @@ function main() {
 	const defaults = portsFor(slug)
 	const mongoPort = portOption('--mongo-port') ?? defaults.mongoPort
 	const serverPort = portOption('--port') ?? defaults.serverPort
+	if (mongoPort === serverPort) {
+		console.error('--port e --mongo-port precisam ser diferentes.')
+		process.exit(1)
+	}
+	const project = { slug, mongoPort, serverPort }
 	const privacyOfficer = option('--privacy-officer')
 	const privacyEmail = option('--privacy-email')
 
@@ -90,6 +98,13 @@ function main() {
 		const examplePath = resolve(root, '.env.example')
 		if (existsSync(envPath)) {
 			console.log('  .env já existe: mantido.')
+			const lines = missingProjectEnv(readFileSync(envPath, 'utf8'), project)
+			if (lines.length > 0) {
+				console.warn(
+					`  Para não disputar nomes e portas com outro projeto, acerte no .env:\n    ${lines.join('\n    ')}` +
+						`\n  e use localhost:${mongoPort}/${slug} na DATABASE_URL. Se o banco já tem dados, leia antes docs/mongo-auth-setup.md.`
+				)
+			}
 		} else if (!existsSync(examplePath)) {
 			console.warn('  .env.example ausente: .env não criado.')
 		} else {
@@ -97,7 +112,7 @@ function main() {
 				`  ${confirm ? 'criado' : 'criaria'}: .env (segredos aleatórios, app na porta ${serverPort}, Mongo na ${mongoPort})`
 			)
 			if (confirm) {
-				const env = generateEnvFromExample(readFileSync(examplePath, 'utf8'), { mongoPort, serverPort })
+				const env = generateEnvFromExample(readFileSync(examplePath, 'utf8'), project)
 				writeFileSync(envPath, env, { mode: 0o600 })
 			}
 		}

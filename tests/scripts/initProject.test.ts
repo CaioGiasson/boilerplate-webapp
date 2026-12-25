@@ -5,6 +5,8 @@ const {
 	buildRules,
 	applyRules,
 	generateEnvFromExample,
+	missingProjectEnv,
+	isValidSlug,
 	portsFor,
 } = require('../../scripts/lib/initProject.cjs')
 
@@ -89,7 +91,7 @@ describe('generateEnvFromExample', () => {
 		].join('\n')
 		let calls = 0
 		const random = (bytes: number) => `secret${bytes}-${calls++}`
-		const result = generateEnvFromExample(example, { random })
+		const result = generateEnvFromExample(example, { slug: 'loja', ...portsFor('loja') }, random)
 
 		expect(result).toContain('MONGO_ROOT_PASSWORD="secret24-0"')
 		expect(result).toContain('mongodb://mongo:secret24-0@localhost')
@@ -104,7 +106,7 @@ describe('generateEnvFromExample', () => {
 				(file: string) => (file === '.env.example' ? example : null),
 				buildRules({ name: slug, slug })
 			)
-			return generateEnvFromExample(changed.get('.env.example'), portsFor(slug))
+			return generateEnvFromExample(changed.get('.env.example'), { slug, ...portsFor(slug) })
 		}
 		const loja = envFor('loja')
 		const blog = envFor('blog')
@@ -117,8 +119,50 @@ describe('generateEnvFromExample', () => {
 		expect(blog).toMatch(new RegExp(`^DATABASE_URL=.*@localhost:${mongoPort}/blog\\?`, 'm'))
 		expect(blog).toContain(`SERVER_PORT=${serverPort}`)
 		expect(blog).toContain(`http://localhost:${serverPort}/api/v1/auth/google/callback`)
+		expect(blog).toContain(`\nAPP_BASE_URL="http://localhost:${serverPort}"`)
 		expect(blog).not.toMatch(/localhost:(3000|27717)/)
 		expect(portsFor('loja')).not.toEqual(portsFor('blog'))
+	})
+})
+
+describe('generateEnvFromExample: portas escolhidas', () => {
+	it('uma porta do Mongo que começa com 3000 não é trocada pela do app', () => {
+		const env = generateEnvFromExample(readFileSync('.env.example', 'utf8'), {
+			slug: 'loja',
+			mongoPort: 30001,
+			serverPort: 3210,
+		})
+		expect(env).toContain('@localhost:30001/loja?')
+	})
+})
+
+describe('.env.example copiado à mão', () => {
+	const example = readFileSync('.env.example', 'utf8')
+
+	it('não fixa o nome do projeto: dois clones dividiriam o mesmo volume', () => {
+		expect(example).not.toMatch(/^COMPOSE_PROJECT_NAME=/m)
+	})
+
+	it('o init-project aponta o que falta acertar, e nada num .env que ele mesmo gerou', () => {
+		const project = { slug: 'loja', ...portsFor('loja') }
+		expect(missingProjectEnv(example, project)).toEqual([
+			'COMPOSE_PROJECT_NAME="loja"',
+			`MONGO_PORT=${project.mongoPort}`,
+			'MONGO_DATABASE="loja"',
+			`APP_BASE_URL="http://localhost:${project.serverPort}"`,
+			`SERVER_PORT=${project.serverPort}`,
+		])
+		expect(missingProjectEnv(generateEnvFromExample(example, project), project)).toEqual([])
+	})
+})
+
+describe('isValidSlug', () => {
+	it.each(['loja', 'meu-sistema', '2048', 'a'.repeat(63)])('aceita %s', (slug) => {
+		expect(isValidSlug(slug)).toBe(true)
+	})
+
+	it.each(['', '-loja', 'Loja', 'admin', 'config', 'local', 'e2e', 'a'.repeat(64)])('recusa "%s"', (slug) => {
+		expect(isValidSlug(slug)).toBe(false)
 	})
 })
 

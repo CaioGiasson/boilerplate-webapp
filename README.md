@@ -53,11 +53,18 @@ Diagrama e regras de dependência: [`docs/architecture.md`](docs/architecture.md
 
 ### 1. Variáveis de ambiente
 
+**Projeto novo:** renomeia o boilerplate e cria o `.env` com segredos, nomes e portas próprios. Pule para o passo 2.
+
+```bash
+npm install
+npm run init-project -- --name "Meu Sistema" --env --confirm
+```
+
+**Clone de um projeto que já existe** (ou configuração à mão):
+
 ```bash
 cp .env.example .env
 ```
-
-Num projeto novo, prefira `npm run init-project -- --name "Meu Sistema" --env --confirm`: ele renomeia o boilerplate e cria o `.env` com segredos, nomes e portas próprios.
 
 Gere secrets fortes (nunca use os placeholders do example em runtime):
 
@@ -70,7 +77,7 @@ No `.env`:
 
 - `JWT_SECRET` — mínimo 32 caracteres; o placeholder do example é rejeitado no boot
 - `MONGO_ROOT_USERNAME` / `MONGO_ROOT_PASSWORD` — credenciais do admin do Mongo local (você define)
-- `COMPOSE_PROJECT_NAME`, `MONGO_PORT`, `MONGO_DATABASE` — nome dos containers e volumes, porta no host e banco. Troque os três se tiver outro projeto deste boilerplate na mesma máquina
+- `COMPOSE_PROJECT_NAME`, `MONGO_PORT`, `MONGO_DATABASE` — nome dos containers e volumes, porta no host e banco. Dê valores próprios se tiver outro projeto deste boilerplate na mesma máquina; sem `COMPOSE_PROJECT_NAME`, vale o nome da pasta
 - `DATABASE_URL` — mesma senha, porta (`MONGO_PORT`) e banco do Mongo, com `authSource=admin`
 - `ENVIRONMENT=dev`
 

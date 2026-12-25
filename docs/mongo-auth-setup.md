@@ -25,12 +25,11 @@ openssl rand -base64 24
 No `.env`:
 
 ```env
-COMPOSE_PROJECT_NAME="boilerplate-webapp"
 MONGO_PORT=27717
-MONGO_DATABASE="boilerplate-webapp"
+MONGO_DATABASE="mongo"
 MONGO_ROOT_USERNAME="mongo"
 MONGO_ROOT_PASSWORD="<senha-gerada>"
-DATABASE_URL="mongodb://mongo:<senha-gerada>@localhost:27717/boilerplate-webapp?replicaSet=rs0&directConnection=true&authSource=admin"
+DATABASE_URL="mongodb://mongo:<senha-gerada>@localhost:27717/mongo?replicaSet=rs0&directConnection=true&authSource=admin"
 ```
 
 **URL-encoding:** se a senha tiver `@`, `:`, `/`, `?`, `#`, `[`, `]`, `%` ou espaços, codifique na `DATABASE_URL` (ex.: `@` → `%40`). O valor literal em `MONGO_ROOT_PASSWORD` continua sem encoding.
@@ -82,22 +81,24 @@ npm run dev
 
 ## Dois projetos na mesma máquina
 
-Containers e volumes levam o prefixo `COMPOSE_PROJECT_NAME`, e as portas no host são `MONGO_PORT` e `SERVER_PORT`. `npm run init-project -- --name "..." --env --confirm` preenche tudo a partir do nome do projeto; `--mongo-port` e `--port` escolhem outras. Para trocar depois, mude `MONGO_PORT` junto com a porta da `DATABASE_URL`, e `SERVER_PORT` junto com `APP_BASE_URL` e `GOOGLE_OAUTH_REDIRECT_URI`.
+Containers e volumes levam o prefixo `COMPOSE_PROJECT_NAME`, e as portas no host são `MONGO_PORT` e `SERVER_PORT`. `npm run init-project -- --name "..." --env --confirm` preenche tudo a partir do nome do projeto; `--mongo-port` e `--port` escolhem outras (dois nomes podem, raramente, cair na mesma porta). Num `.env` que já existe, ele não mexe: só lista o que acertar. Para trocar depois, mude `MONGO_PORT` junto com a porta da `DATABASE_URL`, e `SERVER_PORT` junto com `APP_BASE_URL` e `GOOGLE_OAUTH_REDIRECT_URI`.
 
 ## Quem já usava os nomes antigos
 
-Até a versão 0.1.0 o container se chamava `mongo`, o banco `mongo` e a porta era fixa em `27717`. Para atualizar **sem perder dados**, não copie as variáveis novas do `.env.example` às cegas:
+Até a versão 0.1.0 o container se chamava `mongo`, o banco `mongo` e a porta era fixa em `27717`. Sem mexer no `.env`, a atualização mantém o volume, o banco e a porta. Se for definir as variáveis novas:
 
-1. **Não defina `COMPOSE_PROJECT_NAME`**, ou use o prefixo que os seus volumes já têm. `docker volume ls` mostra, por exemplo, `minha-pasta_mongo1_data`: o prefixo é `minha-pasta`. Com outro nome, o Compose cria um volume vazio; o antigo continua lá, intacto.
-2. **Mantenha `/mongo?` na `DATABASE_URL`** e não defina `MONGO_DATABASE` (o padrão continua `mongo`). `MONGO_PORT` também pode ficar de fora.
+1. **`COMPOSE_PROJECT_NAME`** precisa ser o prefixo que os seus volumes já têm (sem ela, vale o nome da pasta). `docker volume ls` mostra, por exemplo, `minha-pasta_mongo1_data`: o prefixo é `minha-pasta`. Com outro nome, o Compose cria um volume vazio; o antigo continua lá, intacto.
+2. **Banco:** mantenha `/mongo?` na `DATABASE_URL` e `MONGO_DATABASE` em `mongo` (ou de fora).
 3. Rode `docker compose up -d`. O container é recriado com o nome novo, sobre o mesmo volume.
 4. Troque `docker exec mongo ...` por `docker compose exec mongo1 ...` nos seus scripts.
 
-Se a tela abrir sem os seus dados, confira o passo 1: basta acertar o nome e subir de novo.
+Se a tela abrir sem os seus dados, eles não foram apagados. Rode `docker compose down` (**sem** `-v`) ainda com o nome errado, para liberar a porta. Depois confira o nome (passo 1) e o banco (passo 2), e suba de novo.
 
 ---
 
 ## Volume existente (sem autenticação)
+
+Não rode `init-project` nem mude `COMPOSE_PROJECT_NAME` e o nome do banco antes de terminar: veja [Quem já usava os nomes antigos](#quem-já-usava-os-nomes-antigos).
 
 Se você já usava o Compose **sem** `--auth` e o volume `mongo1_data` tem dados, `MONGO_INITDB_*` **não** cria o usuário de novo. Siga esta ordem **antes** de subir o compose com auth:
 
@@ -143,7 +144,7 @@ Se você já usava o Compose **sem** `--auth` e o volume `mongo1_data` tem dados
     docker compose up -d --force-recreate
     ```
 
-8. Atualize `DATABASE_URL` no `.env` com usuário e senha (passo 1) e rode `npm run healthcheck`.
+8. Atualize `DATABASE_URL` no `.env` com usuário e senha, mantendo o banco `/mongo?`, e rode `npm run healthcheck`.
 
 ### B. Não apague o volume sem backup
 

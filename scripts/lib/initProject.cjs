@@ -12,9 +12,6 @@ const DEFAULT_PRIVACY_EMAIL = 'cainitech@gmail.com'
 const MONGO_PASSWORD_PLACEHOLDER = 'change-me-generate-with-openssl-rand-base64-24'
 const JWT_SECRET_PLACEHOLDER = 'change-me-in-production-use-a-long-random-string'
 
-const DEFAULT_MONGO_PORT = 27717
-const DEFAULT_SERVER_PORT = 3000
-
 const LOCALES = ['pt', 'en', 'es']
 const LEGAL_MARKDOWN_FILES = ['privacy', 'terms'].flatMap((doc) =>
 	LOCALES.map((locale) => `content/legal/${doc}.${locale}.md`)
@@ -149,26 +146,64 @@ function portsFor(slug) {
 }
 
 /**
- * Gera o conteúdo do `.env` a partir do `.env.example`: segredos aleatórios e as portas do projeto.
- * @param {string} example
- * @param {{ mongoPort?: number, serverPort?: number, random?: (bytes: number) => string }} [options]
- *   `random` devolve base64url de N bytes aleatórios
+ * Variáveis do `.env` que separam este projeto dos outros na mesma máquina.
+ * @param {{ slug: string, mongoPort: number, serverPort: number }} project
+ * @returns {Record<string, string>}
  */
-function generateEnvFromExample(
-	example,
-	{
-		mongoPort = DEFAULT_MONGO_PORT,
-		serverPort = DEFAULT_SERVER_PORT,
-		random = (bytes) => randomBytes(bytes).toString('base64url'),
-	} = {}
-) {
-	return example
+function projectEnv({ slug, mongoPort, serverPort }) {
+	return {
+		COMPOSE_PROJECT_NAME: `"${slug}"`,
+		MONGO_PORT: String(mongoPort),
+		MONGO_DATABASE: `"${slug}"`,
+		APP_BASE_URL: `"http://localhost:${serverPort}"`,
+		SERVER_PORT: String(serverPort),
+	}
+}
+
+/**
+ * Gera o conteúdo do `.env` a partir do `.env.example`: segredos aleatórios, nomes e portas do projeto.
+ * @param {string} example
+ * @param {{ slug: string, mongoPort: number, serverPort: number }} project
+ * @param {(bytes: number) => string} [random] base64url de N bytes aleatórios
+ */
+function generateEnvFromExample(example, project, random = (bytes) => randomBytes(bytes).toString('base64url')) {
+	let env = example
 		.replaceAll(MONGO_PASSWORD_PLACEHOLDER, random(24))
 		.replaceAll(JWT_SECRET_PLACEHOLDER, random(48))
-		.replace(/^MONGO_PORT=.*$/m, `MONGO_PORT=${mongoPort}`)
-		.replaceAll(`localhost:${DEFAULT_MONGO_PORT}`, `localhost:${mongoPort}`)
-		.replace(/^SERVER_PORT=.*$/m, `SERVER_PORT=${serverPort}`)
-		.replaceAll(`localhost:${DEFAULT_SERVER_PORT}`, `localhost:${serverPort}`)
+		.replace(/localhost:3000(?!\d)/g, `localhost:${project.serverPort}`)
+		.replace(/@localhost:27717\/mongo\b/g, `@localhost:${project.mongoPort}/${project.slug}`)
+	for (const [key, value] of Object.entries(projectEnv(project))) {
+		// Aceita a linha comentada: no exemplo, o que é opcional vem com `# `.
+		env = env.replace(new RegExp(`^(# )?${key}=.*$`, 'm'), `${key}=${value}`)
+	}
+	return env
+}
+
+/**
+ * Linhas a acertar num `.env` que já existe (nunca é sobrescrito).
+ * @param {string} env
+ * @param {{ slug: string, mongoPort: number, serverPort: number }} project
+ * @returns {string[]}
+ */
+function missingProjectEnv(env, project) {
+	const unquote = (value) => value.trim().replace(/^(['"])(.*)\1$/, '$2')
+	return Object.entries(projectEnv(project))
+		.filter(([key, value]) => {
+			const current = env.match(new RegExp(`^${key}=(.*)$`, 'm'))
+			return !current || unquote(current[1]) !== unquote(value)
+		})
+		.map(([key, value]) => `${key}=${value}`)
+}
+
+/** `admin`, `config` e `local` são bancos do MongoDB, sem transação; `e2e` é o banco dos testes. */
+const RESERVED_SLUGS = ['admin', 'config', 'e2e', 'local']
+
+/**
+ * O slug também vira nome de banco (até 63 caracteres) e do projeto do Compose.
+ * @param {string} slug
+ */
+function isValidSlug(slug) {
+	return /^[a-z0-9][a-z0-9-]{0,62}$/.test(slug) && !RESERVED_SLUGS.includes(slug)
 }
 
 module.exports = {
@@ -178,5 +213,7 @@ module.exports = {
 	buildRules,
 	applyRules,
 	generateEnvFromExample,
+	missingProjectEnv,
+	isValidSlug,
 	portsFor,
 }

@@ -12,7 +12,7 @@ Manual API smoke tests for `src/app/api/**`. Use with the [REST Client](https://
 
 | Variable             | Default                 | Description                                             |
 | -------------------- | ----------------------- | ------------------------------------------------------- |
-| `baseUrl`            | `http://localhost:3000` | App origin                                              |
+| `baseUrl`            | `http://localhost:3000` | App origin: same port as `SERVER_PORT` in your `.env`   |
 | `healthcheckToken`   | (empty)                 | Optional `HEALTHCHECK_TOKEN` for remote health checks   |
 | `userId`             | —                       | Authenticated user id (from login/register)             |
 | `targetUserId`       | —                       | Target user id for admin routes                         |

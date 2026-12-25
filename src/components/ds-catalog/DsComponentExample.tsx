@@ -1,7 +1,7 @@
 'use client'
 
 import * as React from 'react'
-import { Home, Inbox, Star, Upload } from 'lucide-react'
+import { Home, Inbox, Search, Star, Upload, User } from 'lucide-react'
 import {
 	AccordionGroup,
 	AccordionSection,
@@ -38,6 +38,8 @@ import {
 	SettingsSection,
 	Skeleton,
 	StorageProgressBar,
+	TabBar,
+	TabBarItem,
 	Tabs,
 	TagsInput,
 	TextArea,
@@ -238,6 +240,8 @@ export function DsComponentExample({ componentId }: DsComponentExampleProps) {
 			)
 		case 'Modal':
 			return <ModalDemo />
+		case 'TabBar':
+			return <TabBarDemo />
 		case 'Tabs':
 			return <TabsDemo />
 		case 'Pagination':
@@ -343,6 +347,25 @@ function ImageCropModalDemo() {
 				onConfirm={() => setOpen(false)}
 			/>
 		</>
+	)
+}
+
+function TabBarDemo() {
+	const [active, setActive] = React.useState('home')
+	const items = [
+		{ id: 'home', label: 'Home', icon: Home },
+		{ id: 'search', label: 'Search', icon: Search },
+		{ id: 'account', label: 'Account', icon: User },
+	]
+	return (
+		<TabBar label="Example" className="w-full max-w-sm border border-border">
+			{items.map((item) => (
+				<TabBarItem key={item.id} active={item.id === active} onClick={() => setActive(item.id)}>
+					<Icon icon={item.icon} />
+					{item.label}
+				</TabBarItem>
+			))}
+		</TabBar>
 	)
 }
 

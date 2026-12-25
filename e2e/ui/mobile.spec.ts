@@ -95,6 +95,7 @@ test('telas da conta e do admin: campo sem zoom, toque de 44 px e nada fora da t
 	await expectTouchFriendly(page, '/config', 'settings-page')
 	await expectTouchFriendly(page, '/admin', 'admin-users')
 
+	expect(await touchProblems(page.getByTestId('mobile-tab-bar')), 'barra de abas').toEqual([])
 	await page.getByTestId('mobile-menu-trigger').tap()
 	const sidebar = page.getByRole('dialog')
 	await expect(sidebar).toBeVisible()

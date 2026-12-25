@@ -69,7 +69,7 @@ export function ImpersonationBanner() {
 			ref={ref}
 			role="status"
 			aria-label={t('sessionActive')}
-			className="flex flex-wrap items-center justify-center gap-3 bg-destructive px-4 py-2 text-sm text-white"
+			className="flex flex-wrap items-center justify-center gap-3 bg-destructive px-4 pt-[calc(0.5rem+env(safe-area-inset-top))] pb-2 text-sm text-white"
 			data-testid="impersonation-banner"
 		>
 			<Icon icon={TriangleAlert} className="h-4 w-4" />

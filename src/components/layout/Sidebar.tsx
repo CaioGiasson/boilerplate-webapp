@@ -1,29 +1,29 @@
 'use client'
 
 import { useTranslations } from 'next-intl'
-import { Bell, User } from 'lucide-react'
+import { User } from 'lucide-react'
 import { Link } from '@/i18n/navigation'
 import { AppDropdownMenu, Avatar, Icon, NavIconButton, NavIconLink } from '@/design-system'
 import { NAV_ITEMS } from '@/constants/navigation'
+import { NotificationBell } from '@/components/layout/NotificationBell'
 import { useAuth } from '@/components/auth/AuthProvider'
-import { useUnreadNotificationCount } from '@/hooks/useUnreadNotificationCount'
 import { APP_NAME } from '@/constants/app'
 import { cn } from '@/lib/utils'
 
 const APP_INITIAL = APP_NAME.charAt(0).toUpperCase()
 
 type SidebarProps = {
+	unreadCount: number
 	className?: string
 	onNavigate?: () => void
 }
 
-export function Sidebar({ className, onNavigate }: SidebarProps) {
+export function Sidebar({ unreadCount, className, onNavigate }: SidebarProps) {
 	const t = useTranslations('nav')
 	const tLegal = useTranslations('legal')
 	const tApp = useTranslations('app')
 	const { user, loading, logout } = useAuth()
 	const mainItems = NAV_ITEMS.filter((item) => item.placement === 'main')
-	const { count: unreadCount } = useUnreadNotificationCount(Boolean(user))
 
 	const legalItems = [
 		{
@@ -141,16 +141,8 @@ export function Sidebar({ className, onNavigate }: SidebarProps) {
 						tooltip={t('notifications')}
 						data-testid="nav-notifications"
 					>
-						<Link href="/notifications" onClick={onNavigate} className="relative">
-							<Icon icon={Bell} />
-							{unreadCount > 0 ? (
-								<span
-									className="absolute -top-1 -right-1 flex min-w-4 items-center justify-center rounded-full bg-destructive px-1 text-[10px] leading-4 font-medium text-white"
-									data-testid="nav-notifications-badge"
-								>
-									{unreadCount > 99 ? '99+' : unreadCount}
-								</span>
-							) : null}
+						<Link href="/notifications" onClick={onNavigate}>
+							<NotificationBell unreadCount={unreadCount} testId="nav-notifications-badge" />
 						</Link>
 					</NavIconLink>
 				) : null}

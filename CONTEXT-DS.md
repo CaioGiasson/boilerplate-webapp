@@ -25,7 +25,7 @@ Snapshot: **2026-12-25**.
 | ---------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | actions    | `Button`, `ConfirmActionButton` (confirmação em dois cliques), `ComplexButton` (ícone + título + subtítulo), `IconButton`                                                                                               |
 | inputs     | `TextInput`, `TextArea`, `InputPassword`, `InputTitle`, `InputTextArea`, `CodeInput`, `SearchBar`, `TagsInput`, `FileInput`, `FileDropzone`, `AppSelect`, `AppMultiSelect`, `AppSlider`, `Toggle`, `ColorPalettePicker` |
-| navigation | `NavIconButton`, `NavIconLink` (com tooltip), `AppDropdownMenu`, `Tabs`, `Pagination`                                                                                                                                   |
+| navigation | `NavIconButton`, `NavIconLink` (com tooltip), `AppDropdownMenu`, `TabBar`/`TabBarItem`, `Tabs`, `Pagination`                                                                                                            |
 | feedback   | `Toast`/`ToastProvider`/`useToast`, `HelperBar` (faixa contextual com dispensar), `StorageProgressBar`, `ImageCropModal`, `Tooltip`, `PasswordChecklist`, `Modal`, `Badge`, `Skeleton`, `EmptyState`                    |
 | layout     | `Title`, `SettingsSection`, `AccordionGroup`/`AccordionSection`, `Avatar`, `DataTable`                                                                                                                                  |
 | icons      | `Icon` (Lucide com tamanho padrão), `MultiIcon` (composição de ícones), `GoogleIcon`                                                                                                                                    |
@@ -38,9 +38,10 @@ Snapshot: **2026-12-25**.
 - **`HelperBar`** (`children`, `dismissLabel`, `onDismiss`, `testId`): altura fixa `HELPER_BAR_BLOCK_REM`.
 - **`AppMultiSelect`** (`options`, `values`, `onValuesChange`, `label`, `placeholder`): resume as escolhidas separadas por vírgula.
 - **`Toast`**: `useToast().toast({ variant: 'success' | 'error', title, description? })`; sucesso fecha em 6 s, com barra de progresso que pausa com o ponteiro ou o foco em cima; erro fica até ser fechado. Fecha ao clicar e some ao trocar de rota. Aparece por cima de modais. Sem movimento quando o sistema pede menos animação, mas o tempo continua valendo.
-- **`Modal`** (`open`, `onOpenChange`, `title`, `description?`, `closeLabel`, `footer?`, `size`: `sm`|`md`|`lg`): Radix Dialog; foco preso, Escape e clique fora fecham. Controlado. Sem `description`, o `aria-describedby` é omitido. `ImageCropModal` é anterior e tem implementação própria.
+- **`Modal`** (`open`, `onOpenChange`, `title`, `description?`, `closeLabel`, `footer?`, `size`: `sm`|`md`|`lg`): Radix Dialog; foco preso, Escape e clique fora fecham. Controlado. Sem `description`, o `aria-describedby` é omitido. A moldura (`DialogFrame`, uso interno) é a mesma do `ImageCropModal`: no centro da tela e, abaixo de 640 px, em folha inferior.
 - **`DataTable<T>`** (`caption`, `columns`, `rows`, `getRowId`, `loading?`, `skeletonRows?`, `emptyState?`, `sort?`, `onSortChange?`): `caption` é só para leitor de tela. Coluna `sortable` vira botão com `aria-sort`; o clique pede `asc`→`desc` por `onSortChange`, **a tabela não reordena** (quem tem os dados, ou a API, ordena). `loading` troca as linhas por `Skeleton`; `emptyState` (use `EmptyState`) só aparece sem linhas e sem `loading`. Rola na horizontal em tela estreita.
 - **`Pagination`** (`navLabel`, `previousLabel`, `nextLabel`, `hasPrevious`, `hasNext`, `onPrevious`, `onNext`, `summary?`, `disabled?`): anterior/próxima, sem total de páginas — feito para paginação por cursor.
+- **`TabBar`** (`label`) e **`TabBarItem`** (`active?`, `asChild?`): navegação do celular, até 5 itens. Com `asChild` o filho é um `Link`; sem ele, um botão, para o que abre algo. Fica depois do conteúdo, nunca por cima. Não confundir com `Tabs`, que troca painéis na mesma página.
 - **`Tabs`** (`items`, `value`, `onValueChange`, `label`, `children`): controlado, ativação automática (← → Home End pulam abas `disabled`); um painel só, com o conteúdo da aba ativa.
 - **`Badge`** (`variant`: `neutral`|`success`|`warning`|`danger`|`info`), **`Skeleton`** (tamanho por `className`, `aria-hidden`) e **`EmptyState`** (`title`, `description?`, `icon?`, `action?`).
 - **`NavIconLink`/`NavIconButton`**: ícone sem fundo, tooltip sem atraso à direita (`side`).
@@ -55,14 +56,16 @@ Escala única em `src/app/globals.css`: `z-overlay` (modal, menu lateral) < `z-m
 - Com ponteiro de toque (`pointer-coarse:`), campo tem 16 px de fonte, senão o iPhone dá zoom ao focar, e 44 px de altura.
 - Controle desenhado com menos de 44 px leva `touch-target relative`: a área de toque cresce e o desenho não muda. `Button`, `IconButton` e `NavIconLink` já têm. Controles empilhados bem juntos usam `pointer-coarse:min-h-11`, para as áreas não se sobreporem.
 - `e2e/ui/mobile.spec.ts` mede campos e área de toque nas telas principais e no catálogo, e confere que nada passa da borda em 320 px; tela nova entra na lista dele.
+- Teclado virtual: a página não muda de tamanho quando ele abre. O que fica preso ao fim da tela usa `useKeyboardInset`, como a moldura dos modais.
+- O app ocupa a tela inteira (`viewport-fit=cover`). O que encosta na borda desvia do recorte da câmera e da barra do sistema com `env(safe-area-inset-*)`; `AppShell`, `TabBar`, modais, toast e menu lateral já desviam.
 
 ## Layout
 
-`AppShell` (`src/components/layout/`): `Sidebar` à esquerda (64 px; menu em `Sheet` no mobile), `PageTransition`, faixa de impersonamento no topo (altura publicada em `--app-banner-h`; o shell usa `h-[calc(100dvh-var(--app-banner-h,0px))]`), `PwaInstallBanner` e `CookieNotice` no rodapé do `main`. Itens de navegação em `src/constants/navigation.ts`; sino de notificações e atalho de admin são montados na `Sidebar` conforme sessão/papel.
+`AppShell` (`src/components/layout/`): `Sidebar` à esquerda (64 px) no computador; abaixo de 768 px, `MobileTabBar` no fim da tela: destinos `main` de `navigation.ts`, notificações e perfil (ou Entrar) e o botão Menu, que abre a `Sidebar` em `Sheet`. Depois vêm, `PageTransition`, faixa de impersonamento no topo (altura publicada em `--app-banner-h`; o shell usa `h-[calc(100dvh-var(--app-banner-h,0px))]`), `PwaInstallBanner` e `CookieNotice` no rodapé do `main`. Itens de navegação em `src/constants/navigation.ts`; sino de notificações e atalho de admin são montados na `Sidebar` conforme sessão/papel; a contagem de não lidas é consultada uma vez, no `AppShell`.
 
 ## Hooks de UI
 
-`useMediaQuery(query)` (`false` no servidor), `useUnreadNotificationCount(enabled)` (polling de 60 s e ao voltar para a aba).
+`useMediaQuery(query)` (`false` no servidor), `useKeyboardInset(enabled)` (px cobertos pelo teclado virtual), `useUnreadNotificationCount(enabled)` (polling de 60 s e ao voltar para a aba).
 
 ## Como manter este arquivo
 

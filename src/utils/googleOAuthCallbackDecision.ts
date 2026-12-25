@@ -12,6 +12,8 @@ export type GoogleCallbackDecision =
 	| { action: 'pending_link' }
 	| { action: 'pending_register' }
 	| { action: 'deletion_decision' }
+	/** Conta em exclusão que o Google sozinho não abre: a decisão fica para o login com senha (e 2FA). */
+	| { action: 'password_login' }
 
 export function hasPendingEmailChange(user: UserEntity): boolean {
 	if (user.pendingEmail) {
@@ -57,7 +59,10 @@ export function decideGoogleOAuthCallback(input: {
 	}
 
 	if (user.deletedAt) {
-		return { decision: { action: 'deletion_decision' }, flags }
+		const opensWithGoogle =
+			input.matchedBy !== 'pendingEmail' &&
+			(Boolean(user.googleLinkedAt) || canLinkWithoutPassword(user, input.google.emailVerified))
+		return { decision: { action: opensWithGoogle ? 'deletion_decision' : 'password_login' }, flags }
 	}
 
 	if (hasPendingEmailChange(user)) {

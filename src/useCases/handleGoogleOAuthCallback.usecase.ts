@@ -71,10 +71,16 @@ export type GoogleOAuthCallbackDeletionDecisionResult = {
 	flags: GoogleCallbackFlags
 }
 
+export type GoogleOAuthCallbackPasswordLoginResult = {
+	kind: 'password_login'
+	redirectPath: string
+}
+
 type Output =
 	| GoogleOAuthCallbackSessionResult
 	| GoogleOAuthCallbackPendingResult
 	| GoogleOAuthCallbackDeletionDecisionResult
+	| GoogleOAuthCallbackPasswordLoginResult
 
 export default class HandleGoogleOAuthCallback extends UseCaseMasterPort<Input, Output> {
 	constructor(
@@ -132,9 +138,12 @@ export default class HandleGoogleOAuthCallback extends UseCaseMasterPort<Input, 
 			matchedBy: resolved?.matchedBy,
 		})
 
-		if (decision.action === 'deletion_decision') {
+		if (decision.action === 'deletion_decision' || decision.action === 'password_login') {
 			if (!user?.deletedAt || !isWithinAccountDeletionQuarantine(user.deletedAt)) {
 				throw new UnauthorizedError('Invalid credentials')
+			}
+			if (decision.action === 'password_login') {
+				return { kind: 'password_login', redirectPath: '/login?googlePasswordRequired=1' }
 			}
 			return this.deletionDecisionResult(user, input, flags, injectables)
 		}

@@ -106,6 +106,7 @@ const es: AppMessages = {
 			'Ya existe una cuenta App con este correo y contraseña. Introduce tu contraseña actual para vincular Google.',
 		googleLinkSubmit: 'Vincular e iniciar sesión',
 		googleLinkSuccess: 'Google vinculado correctamente',
+		googlePasswordRequiredMessage: 'Para entrar en esta cuenta, usa su contraseña.',
 		emailChangeCancelledMessage:
 			'Continuar con Google cancela cualquier cambio de correo pendiente en esta cuenta.',
 		googleEmailUnverifiedMessage:

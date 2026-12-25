@@ -217,6 +217,28 @@ describe('HandleGoogleOAuthCallback', () => {
 		)
 	})
 
+	it('conta em exclusão com 2FA → login com senha, sem abrir sessão', async () => {
+		const user = buildUser({
+			deletedAt: new Date(),
+			googleLinkedAt: null,
+			passwordHash: 'hash',
+			emailVerifiedAt: new Date(),
+			twoFactorEnabledAt: new Date(),
+		})
+		;(UserRepository as unknown as jest.Mock).mockImplementation(() => ({
+			findByEmailIncludingDeleted: jest.fn().mockResolvedValue(user),
+		}))
+
+		const result = await new HandleGoogleOAuthCallback(mockGoogle()).run({
+			code: 'code',
+			state: 'state-ok',
+			stateCookie: 'cookie',
+		})
+
+		expect(result).toEqual({ kind: 'password_login', redirectPath: '/login?googlePasswordRequired=1' })
+		expect(ActiveSessionRepository).not.toHaveBeenCalled()
+	})
+
 	it('sem usuário → pending register', async () => {
 		;(UserRepository as unknown as jest.Mock).mockImplementation(() => ({
 			findByEmailIncludingDeleted: jest.fn().mockResolvedValue(null),

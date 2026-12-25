@@ -15,7 +15,6 @@ import { verifyGoogleOAuthPendingToken, type GoogleOAuthPendingClaims } from '@/
 import { toPublicUserWithSignedPhoto } from '@/utils/publicUserAccess'
 import { validateAdultBirthDate } from '@/utils/ageGate'
 import { resolveSessionDeviceId, signSessionToken } from '@/utils/session'
-import { linkGoogle } from '@/useCases/shared/linkGoogle'
 import { safeReturnUrl } from '@/utils/safeReturnUrl'
 import { runTransactionThenStorage, type RootPrismaClient } from '@/utils/workUnitPhases'
 
@@ -116,13 +115,12 @@ export default class CompleteGoogleRegistration extends UseCaseMasterPort<Input,
 		const userRepository = new UserRepository(injectables.prisma)
 		const existing = await userRepository.findByEmail(pending.email)
 		if (existing) {
-			// Race: another request created the account — treat as login if already Google-linked or passwordless.
-			if (!existing.googleLinkedAt && (existing.passwordHash || !pending.emailVerified)) {
+			// Outra requisição criou a conta: entra nela só se já tem o Google. O vínculo fica com o callback e a tela de senha.
+			if (!existing.googleLinkedAt) {
 				throw new ConflictError('Could not complete registration')
 			}
-			const user = existing.googleLinkedAt ? existing : await linkGoogle(existing, 'automatic', injectables)
-			const session = await this.mintSession(user, input, pending.returnUrl, injectables)
-			return { user, isNew: false, session }
+			const session = await this.mintSession(existing, input, pending.returnUrl, injectables)
+			return { user: existing, isNew: false, session }
 		}
 
 		const nickname = await allocateGoogleNickname(pending.email, async (candidate) => {

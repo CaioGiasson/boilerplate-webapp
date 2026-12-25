@@ -12,6 +12,7 @@ import {
 import { ApiClientError, resolveApiErrorMessage } from '@/lib/api-error'
 import { useAuth } from '@/components/auth/AuthProvider'
 import { ContinueWithGoogleButton } from '@/components/auth/ContinueWithGoogleButton'
+import { GoogleOAuthFlagMessages } from '@/components/auth/GoogleOAuthFlagMessages'
 import { useRouter, Link } from '@/i18n/navigation'
 import { useTheme } from '@/components/theme-provider'
 import { LegalLinks } from '@/components/legal/LegalLinks'
@@ -231,6 +232,7 @@ export function LoginForm({ captchaSiteKey }: CaptchaProps) {
 	return (
 		<div className="mx-auto w-full max-w-md space-y-6 p-4 sm:p-6" data-testid="login-page">
 			<Title as="h1">{t('loginTitle')}</Title>
+			<GoogleOAuthFlagMessages />
 			<form className="space-y-4" onSubmit={onSubmit}>
 				<TextInput
 					label={t('identifier')}

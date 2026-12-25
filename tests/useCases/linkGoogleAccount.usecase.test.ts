@@ -192,6 +192,9 @@ describe('LinkGoogleAccount', () => {
 
 		expect(clearEmailVerified).toHaveBeenCalledWith('user-1')
 		expect(email.send).toHaveBeenCalledTimes(1)
+		expect(email.send).toHaveBeenCalledWith(
+			expect.objectContaining({ subject: EMAIL_TEXTS.en.googleLinked.subject })
+		)
 	})
 
 	it('rejeita senha inválida sem mutar a conta', async () => {

@@ -105,6 +105,7 @@ export type AppMessages = {
 		googleLinkMessage: string
 		googleLinkSubmit: string
 		googleLinkSuccess: string
+		googlePasswordRequiredMessage: string
 		emailChangeCancelledMessage: string
 		googleEmailUnverifiedMessage: string
 		twoFactorTitle: string

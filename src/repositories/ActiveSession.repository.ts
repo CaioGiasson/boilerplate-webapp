@@ -23,7 +23,7 @@ export default class ActiveSessionRepository {
 		userId: string
 		jti: string
 		device: string
-		deviceName?: string | null
+		deviceName: string | null | undefined
 		exp: number
 	}): Promise<ActiveSessionRecord> {
 		try {

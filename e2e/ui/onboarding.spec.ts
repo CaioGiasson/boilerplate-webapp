@@ -2,7 +2,7 @@ import { expect, test, type APIRequestContext, type Page } from '@playwright/tes
 import sharp from 'sharp'
 import { EMAIL_TEXTS } from '../../src/constants/emailTexts'
 import { messagesByLocale } from '../../src/constants/texts'
-import { deleteE2eUsers, disconnectDb, markEmailVerified } from '../support/db'
+import { deleteE2eUsers, disconnectDb, markDeleted, markEmailVerified } from '../support/db'
 import { newUser, register } from '../support/api'
 import { E2E_FAKES_URL } from '../support/env'
 
@@ -137,4 +137,15 @@ test('Google na conta com senha: só vincula sozinho com o e-mail confirmado', a
 	await expect(page.getByTestId('active-session-item').filter({ hasText: t.profile.sessionCurrent })).toContainText(
 		/Chrome · \S+/
 	)
+})
+
+test('Google em conta em exclusão e não confirmada volta ao login com senha', async ({ page, request }) => {
+	const user = newUser()
+	await register(request, user)
+	await markDeleted(user.email)
+
+	await signInWithGoogle(page, user.email)
+
+	await expect(page.getByTestId('login-page').getByText(t.auth.googlePasswordRequiredMessage)).toBeVisible()
+	expect((await page.context().cookies()).filter(({ name }) => name.includes('session'))).toEqual([])
 })

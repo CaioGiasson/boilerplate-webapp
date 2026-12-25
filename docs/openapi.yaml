@@ -1255,7 +1255,8 @@ paths:
                 '302':
                     description: >-
                         Sessão (cookie) ou pending register/link + redirect UI. Conta com o e-mail confirmado dos dois
-                        lados vincula o Google na hora; as demais com senha vão para a tela de vínculo
+                        lados vincula o Google na hora; as demais com senha vão para a tela de vínculo, ou para o login se
+                        estão em exclusão
                 '400':
                     $ref: '#/components/responses/ValidationError'
                 '401':

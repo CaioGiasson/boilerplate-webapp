@@ -45,7 +45,7 @@ export async function completeLogin(input: {
 	user: UserEntity
 	deviceCookie?: string | null
 	/** Navegador e sistema, para a lista de sessões (`describeDevice`). */
-	deviceName?: string | null
+	deviceName: string | null | undefined
 	locale?: AppLocale
 	injectables: Injectables
 	emailService: EmailPort

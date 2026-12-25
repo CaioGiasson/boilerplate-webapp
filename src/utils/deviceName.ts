@@ -22,7 +22,8 @@ const firstMatch = (list: [RegExp, string][], value: string) => list.find(([patt
 
 /**
  * Nome curto do aparelho para a lista de sessões, como `Chrome · Windows`. Só marcas conhecidas saem daqui,
- * então nada do que o cliente escreve no cabeçalho é guardado. Serve para reconhecer, não para identificar.
+ * então nada do que o cliente escreve no cabeçalho é guardado. Serve para reconhecer, não para identificar:
+ * o Safari do iPad, por exemplo, se apresenta como Mac.
  */
 export function describeDevice(userAgent: string | null | undefined): string | null {
 	if (!userAgent) return null

@@ -13,6 +13,7 @@ const push = jest.fn()
 const replace = jest.fn()
 const toast = jest.fn()
 
+jest.mock('next/navigation', () => ({ useSearchParams: () => new URLSearchParams() }))
 jest.mock('next-intl', () => ({
 	useLocale: () => 'pt',
 	useTranslations: () => (key: string) => key,

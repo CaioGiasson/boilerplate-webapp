@@ -9,10 +9,11 @@ A API precisa autenticar requests stateless (Next.js serverless-friendly) sem ex
 
 ## Decisão
 
-- Emitir JWT (via `jose`) com claims mínimas: `userId`, `device`, `jti`.
+- Emitir JWT (via `jose`) com claims mínimas: `userId`, `device`, `jti`, `iatMs`.
 - Armazenar em cookie **HTTP-only**, `SameSite=Lax`, `Secure` em produção.
 - Nome do cookie: `app-session` (dev) / `__Host-app-session` (prod, exige HTTPS).
 - Cookie auxiliar `app-device` (UUID) para alerta de novo login.
+- Horário de emissão também em milissegundos (`iatMs`), comparado com `User.sessionsRevokedAt` em `wasIssuedBeforeRevocation`: o `iat` do JWT só tem segundos, e o login logo depois da revogação nasceria revogado. Token sem `iatMs` usa `iat`.
 - TTL configurável via env; hash de `jti` persistido para revogação.
 
 ## Consequências

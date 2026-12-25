@@ -1,11 +1,17 @@
 import { ForbiddenError, UnauthorizedError } from '@/errors'
-import { assertNotImpersonation, requireAuth, tryAuthFromToken } from '@/middleware/auth.middleware'
+import {
+	assertNotImpersonation,
+	requireAuth,
+	requireAuthForDeletionDecision,
+	tryAuthFromToken,
+} from '@/middleware/auth.middleware'
 import { signImpersonationToken, signSessionToken } from '@/utils/session'
 
 const existsForJti = jest.fn()
 const upsertFromClaims = jest.fn()
 const sessionEventExists = jest.fn()
 const findById = jest.fn()
+const findByIdIncludingDeleted = jest.fn()
 
 jest.mock('@/repositories/ActiveSession.repository', () => {
 	return jest.fn().mockImplementation(() => ({ existsForJti, upsertFromClaims }))
@@ -14,7 +20,7 @@ jest.mock('@/repositories/SessionEvent.repository', () => {
 	return jest.fn().mockImplementation(() => ({ existsForJti: sessionEventExists }))
 })
 jest.mock('@/repositories/User.repository', () => {
-	return jest.fn().mockImplementation(() => ({ findById }))
+	return jest.fn().mockImplementation(() => ({ findById, findByIdIncludingDeleted }))
 })
 
 const STRONG_SECRET = 'test-jwt-secret-must-be-32-chars!'
@@ -72,6 +78,45 @@ describe('auth.middleware e sessão de impersonamento', () => {
 
 		await expect(requireAuth(requestWithToken(signed.token), PRISMA)).rejects.toBeInstanceOf(UnauthorizedError)
 		await expect(tryAuthFromToken(signed.token, PRISMA)).resolves.toBeNull()
+	})
+
+	describe('revogação em massa (sessionsRevokedAt)', () => {
+		const REVOKED_AT = new Date('2026-10-26T12:00:00.500Z')
+		const signAt = async (iso: string) => {
+			jest.setSystemTime(new Date(iso))
+			return signSessionToken({ userId: 'target-1', device: 'web' })
+		}
+
+		beforeEach(() => {
+			jest.useFakeTimers({ doNotFake: ['nextTick', 'setImmediate', 'queueMicrotask'] })
+			findById.mockResolvedValue({ id: 'target-1', sessionsRevokedAt: REVOKED_AT })
+			findByIdIncludingDeleted.mockResolvedValue({
+				id: 'target-1',
+				sessionsRevokedAt: REVOKED_AT,
+				deletedAt: REVOKED_AT,
+			})
+		})
+		afterEach(() => {
+			jest.useRealTimers()
+		})
+
+		it('aceita a sessão aberta no mesmo segundo, depois da revogação', async () => {
+			const { token } = await signAt('2026-10-26T12:00:00.501Z')
+
+			await expect(requireAuth(requestWithToken(token), PRISMA)).resolves.toBeDefined()
+			await expect(requireAuthForDeletionDecision(requestWithToken(token), PRISMA)).resolves.toBeDefined()
+			await expect(tryAuthFromToken(token, PRISMA)).resolves.not.toBeNull()
+		})
+
+		it('recusa a sessão aberta no mesmo segundo, antes da revogação', async () => {
+			const { token } = await signAt('2026-10-26T12:00:00.499Z')
+
+			await expect(requireAuth(requestWithToken(token), PRISMA)).rejects.toBeInstanceOf(UnauthorizedError)
+			await expect(requireAuthForDeletionDecision(requestWithToken(token), PRISMA)).rejects.toBeInstanceOf(
+				UnauthorizedError
+			)
+			await expect(tryAuthFromToken(token, PRISMA)).resolves.toBeNull()
+		})
 	})
 
 	describe('assertNotImpersonation', () => {

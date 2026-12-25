@@ -32,6 +32,7 @@ const impersonationSession = {
 	jti: 'jti-1',
 	exp: 9_999_999_999,
 	iat: 1,
+	issuedAtMs: 1000,
 	sessionType: 'IMPERSONATION' as const,
 	impersonatedBy: 'admin-1',
 }

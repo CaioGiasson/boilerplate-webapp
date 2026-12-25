@@ -49,6 +49,26 @@ test.describe('jornada de conta (API)', () => {
 		expect((await me(request, user)).status()).toBe(200)
 	})
 
+	test('trocar a senha mantém quem trocou e derruba a sessão anterior', async ({ request, playwright, baseURL }) => {
+		const user = newUser()
+		const { data } = await json<SessionBody>(await register(request, user))
+		const other = await playwright.request.newContext({ baseURL })
+		expect((await login(other, user)).status()).toBe(200)
+
+		const newPassword = 'Outra#Senha456'
+		const changed = await request.patch(`/api/v1/users/${data.user.id}/password`, {
+			headers: headersFor(user),
+			data: { currentPassword: user.password, newPassword, newPasswordConfirmation: newPassword },
+		})
+		expect(changed.status()).toBe(200)
+
+		expect((await me(request, user)).status()).toBe(200)
+		expect((await me(other, user)).status()).toBe(401)
+		expect((await login(other, user, newPassword)).status()).toBe(200)
+		expect((await me(other, user)).status()).toBe(200)
+		await other.dispose()
+	})
+
 	test('senha errada é 401 e não abre sessão', async ({ request }) => {
 		const user = newUser()
 		await register(request, user)

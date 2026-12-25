@@ -4,7 +4,12 @@ import SessionEventRepository from '@/repositories/SessionEvent.repository'
 import AuditEventRepository from '@/repositories/AuditEvent.repository'
 import UserRepository from '@/repositories/User.repository'
 import { isAdminRole } from '@/constants/userRole'
-import { isImpersonationSession, verifySessionToken, type VerifiedSession } from '@/utils/session'
+import {
+	isImpersonationSession,
+	verifySessionToken,
+	wasIssuedBeforeRevocation,
+	type VerifiedSession,
+} from '@/utils/session'
 
 type Input = {
 	token: string
@@ -42,7 +47,7 @@ export default class ConsumeImpersonationToken extends UseCaseMasterPort<Input, 
 		const users = new UserRepository(injectables.prisma)
 		const target = await users.findById(session.userId)
 		if (!target) throw new UnauthorizedError(INVALID_TOKEN_MESSAGE)
-		if (target.sessionsRevokedAt && session.iat * 1000 < target.sessionsRevokedAt.getTime()) {
+		if (wasIssuedBeforeRevocation(session, target.sessionsRevokedAt)) {
 			throw new UnauthorizedError(INVALID_TOKEN_MESSAGE)
 		}
 

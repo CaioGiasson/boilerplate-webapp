@@ -94,6 +94,10 @@ Detalhes operacionais: [`docs/issue-workflow.md`](docs/issue-workflow.md#review-
 | Texto de UI        | `src/constants/texts/{pt,en,es}.ts`             |
 | Script operacional | `scripts/` + entrada em `scripts/README.md`     |
 
+## Changelog e versão
+
+Mudança que o usuário ou operador percebe entra em `## [Não lançado]` do [`CHANGELOG.md`](CHANGELOG.md). Não altere a versão na sua PR: ela sobe em PR própria ([`docs/operators/release.md`](docs/operators/release.md)).
+
 ## Lições aprendidas
 
 Bug não óbvio corrigido? Registre em [`tasks/lessons.md`](tasks/lessons.md) e, se der para conferir por código, acrescente um teste na mesma PR (regra do repositório em `tests/conventions/`, comportamento junto do módulo).

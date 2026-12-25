@@ -114,10 +114,11 @@ Guidelines do time: [`docs/guidelines/`](docs/guidelines/).
 | Endpoint novo/alterado sem `requests/*.http` + `docs/openapi.yaml`                              | Contrato HTTP obrigatório                 |
 | `--no-verify` / pular hooks sem pedido                                                          | Pre-commit formata e valida               |
 | Alterar `git config` do ambiente                                                                | Política do projeto                       |
+| Alterar `version` fora da PR de versão                                                          | Recarrega todos os clientes abertos       |
 | Implementar sem issue no board (tarefa ad-hoc)                                                  | Sempre issue → branch → PR                |
 | Review de PR só com Bugbot/ferramenta externa                                                   | Usar `.cursor/rules/pr-review.mdc`        |
 
-Regras Cursor: [`.cursor/rules/issue-workflow.mdc`](.cursor/rules/issue-workflow.mdc), [`.cursor/rules/git-workflow.mdc`](.cursor/rules/git-workflow.mdc), [`.cursor/rules/api-contracts.mdc`](.cursor/rules/api-contracts.mdc), [`.cursor/rules/pr-review.mdc`](.cursor/rules/pr-review.mdc), [`.cursor/rules/task-approval.mdc`](.cursor/rules/task-approval.mdc), [`.cursor/rules/use-cases.mdc`](.cursor/rules/use-cases.mdc), [`.cursor/rules/lessons.mdc`](.cursor/rules/lessons.mdc), [`.cursor/rules/repositories.mdc`](.cursor/rules/repositories.mdc).
+Regras Cursor: [`.cursor/rules/issue-workflow.mdc`](.cursor/rules/issue-workflow.mdc), [`.cursor/rules/git-workflow.mdc`](.cursor/rules/git-workflow.mdc), [`.cursor/rules/api-contracts.mdc`](.cursor/rules/api-contracts.mdc), [`.cursor/rules/pr-review.mdc`](.cursor/rules/pr-review.mdc), [`.cursor/rules/task-approval.mdc`](.cursor/rules/task-approval.mdc), [`.cursor/rules/use-cases.mdc`](.cursor/rules/use-cases.mdc), [`.cursor/rules/lessons.mdc`](.cursor/rules/lessons.mdc), [`.cursor/rules/release.mdc`](.cursor/rules/release.mdc), [`.cursor/rules/repositories.mdc`](.cursor/rules/repositories.mdc).
 
 ## DTO / bordas de API
 
@@ -175,6 +176,10 @@ Antes de refinar uma issue, leia o arquivo de contexto da **área** (o índice �
 Após corrigir bug **não óbvio** ou incidente operacional, adicione entrada curta em [`tasks/lessons.md`](tasks/lessons.md) (sintoma → causa → prevenção). Não duplicar README.
 
 **Lição que dá para conferir por código vira teste** na mesma PR: regra do repositório em `tests/conventions/`, regressão de comportamento junto do módulo. Confirme que ele falha com a regra quebrada. Regra Cursor: [`.cursor/rules/lessons.mdc`](.cursor/rules/lessons.mdc).
+
+## Changelog e versão
+
+PR com efeito percebido pelo usuário ou operador acrescenta uma linha em `## [Não lançado]` do [`CHANGELOG.md`](CHANGELOG.md). A `version` do `package.json` muda **só na PR de versão**. Processo: [`docs/operators/release.md`](docs/operators/release.md); regra Cursor: [`.cursor/rules/release.mdc`](.cursor/rules/release.mdc).
 
 ## Assessments e reports
 

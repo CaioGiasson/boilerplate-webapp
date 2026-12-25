@@ -1,0 +1,11 @@
+---
+description: Changelog em toda PR com efeito visível; versão muda só na PR de versão
+alwaysApply: true
+---
+
+# Changelog e versão
+
+- PR que muda algo percebido pelo usuário ou operador: linha em `## [Não lançado]` do `CHANGELOG.md`, descrevendo o efeito.
+- **Nunca** altere `version` em PR de feature, correção ou refatoração: cada mudança recarrega os clientes abertos.
+- A versão sobe só em PR própria (`Versão x.y.z`), seguindo `docs/operators/release.md`.
+- `tests/conventions/release.test.ts` confere changelog, `package.json`, `package-lock.json` e `CONTEXT.md`.

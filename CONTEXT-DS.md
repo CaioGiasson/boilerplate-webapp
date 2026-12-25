@@ -46,7 +46,7 @@ Snapshot: **2026-10-26**.
 
 ## Camadas (`z-index`)
 
-Escala única em `src/app/globals.css`: `z-overlay` (modal, menu lateral) < `z-menu` (select, dropdown) < `z-tooltip` < `z-toast` < `z-app-update` < `z-app-error`. O conteúdo da página usa até `z-40`. Entre dois da mesma camada vence o que abriu por último. Os pacotes `@radix-ui/*` compartilham uma só cópia de `react-dismissable-layer`: atualize todos juntos, senão a página fica sem responder ao toque depois de fechar um menu. `tests/conventions/layers.test.ts` confere os dois.
+Escala única em `src/app/globals.css`: `z-overlay` (modal, menu lateral) < `z-menu` (select, dropdown) < `z-tooltip` < `z-toast` < `z-app-update` < `z-app-error`. O conteúdo da página usa até `z-40`. Entre dois da mesma camada vence o que abriu por último (menos o `ImageCropModal`, que não usa portal). Camada nova entra também em `src/lib/utils.ts`, para o `cn` resolver o conflito. Os pacotes `@radix-ui/*` compartilham uma só cópia de `react-dismissable-layer`: atualize todos juntos, senão a página fica sem responder ao toque depois de fechar um menu. `tests/conventions/layers.test.ts` confere os dois.
 
 ## Layout
 

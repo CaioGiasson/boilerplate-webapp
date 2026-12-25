@@ -10,14 +10,14 @@
 /** @type {ExtraIndex[]} */
 const EXTRA_INDEXES = []
 
-/** O que fazer em cada falha. A mensagem do Mongo fica de fora porque traz o valor repetido, que pode ser pessoal. */
-function explainFailure(error, { collection, name }) {
+/** O que fazer em cada falha. O detalhe da mensagem do Mongo pode trazer o documento inteiro, com dado pessoal: fica de fora. */
+function explainFailure(error, collection) {
 	const message = String(error?.message ?? error)
 	if (/Error code (85|86)\b/.test(message))
-		return `já existe um índice diferente com essa chave ou esse nome. Veja db.${collection}.getIndexes(), apague o antigo com db.${collection}.dropIndex('${name}') e rode de novo.`
+		return `já existe outro índice com essa chave ou esse nome. Ache-o com db.${collection}.getIndexes(). Se ele vem do schema (@@index ou @unique), tire-o de lá e rode npm run prisma:push; se não, apague-o com dropIndex e rode de novo.`
 	if (/Error code 11000\b/.test(message))
 		return 'a coleção tem valores repetidos, e o índice é único. Corrija os dados e rode de novo.'
-	return message
+	return message.split(':: caused by ::')[0].trim()
 }
 
 /**
@@ -39,7 +39,7 @@ async function ensureIndexes(prisma, indexes = EXTRA_INDEXES) {
 			})
 			result[numIndexesAfter > numIndexesBefore ? 'created' : 'existing'].push(label)
 		} catch (error) {
-			result.failed.push({ index: label, reason: explainFailure(error, { collection, name: index.name }) })
+			result.failed.push({ index: label, reason: explainFailure(error, collection) })
 		}
 	}
 	return result

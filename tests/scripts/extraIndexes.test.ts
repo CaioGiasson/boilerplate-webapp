@@ -1,3 +1,4 @@
+import { globSync, readFileSync } from 'node:fs'
 import { EXTRA_INDEXES, ensureIndexes } from '../../scripts/lib/extraIndexes.cjs'
 
 const ttl = { collection: 'Coupon', name: 'Coupon_ttl', key: { expiresAt: 1 as const }, expireAfterSeconds: 0 }
@@ -32,6 +33,21 @@ describe('ensureIndexes', () => {
 		])
 		expect(failed[0].reason).not.toContain('123')
 	})
+})
+
+it('mensagem de outro erro sai sem o detalhe, que pode trazer o documento', async () => {
+	const error = new Error('Error code 16755 (X): Index build failed :: caused by :: { d: "segredo" }')
+	const { failed } = await ensureIndexes({ $runCommandRaw: jest.fn().mockRejectedValue(error) }, [ttl])
+	expect(failed[0].reason).toBe('Error code 16755 (X): Index build failed')
+})
+
+it('cada índice extra é de uma coleção que existe: nome errado criaria uma coleção vazia', () => {
+	const models = globSync('prisma/models/*.prisma').map((path) => readFileSync(path, 'utf8'))
+	const collections = [...models.join('\n').matchAll(/^model (\w+) \{([\s\S]*?)^\}/gm)].map(
+		([, name, body]) => body.match(/@@map\("(.+?)"\)/)?.[1] ?? name
+	)
+	expect(collections).toContain('User')
+	expect(EXTRA_INDEXES.filter(({ collection }) => !collections.includes(collection))).toEqual([])
 })
 
 it('cada índice extra tem nome próprio na coleção', () => {

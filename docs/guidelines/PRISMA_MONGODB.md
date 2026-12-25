@@ -22,7 +22,9 @@ where: {
 }
 ```
 
-O teste acusa o `null` sem o par. Os casos de `not: 'a'` e `notIn` ele não acusa: se o documento sem o campo deve entrar, acrescente `{ campo: { isSet: false } }` num `OR`.
+O teste acusa o `null` sem o par nos `where`, no que é tipado como `Prisma.…WhereInput` e nas constantes usadas neles. Ele não vê o filtro alterado depois de criado (`where.campo = null`), o guardado dentro de outro objeto (`FILTROS.ativo`) nem `NOT: { campo: { not: null } }`, que também deixa de fora o campo ausente.
+
+Os casos de `not: 'a'` e `notIn` ele também não acusa: se o documento sem o campo deve entrar, acrescente `{ campo: { isSet: false } }` num `OR`.
 
 ## `groupBy`
 

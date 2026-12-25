@@ -101,11 +101,14 @@ start_database() {
 	compose "${1:-}" up -d --wait --wait-timeout 180 mongo1
 }
 
-# O `db push` apaga os índices TTL por não estarem no schema, e o script os recria. Versão antiga pode não ter o script.
+# O `db push` apaga os índices TTL por não estarem no schema, mesmo quando falha: o script os recria nos dois casos.
+# Versão antiga pode não ter o script.
 sync_schema() {
-	compose "$1" run --rm --no-deps -T app sh -ec '
-		node_modules/.bin/prisma db push --skip-generate
-		[ ! -f scripts/ensure-indexes.mjs ] || node scripts/ensure-indexes.mjs
+	compose "$1" run --rm --no-deps -T app sh -c '
+		status=0
+		node_modules/.bin/prisma db push --skip-generate || status=1
+		[ ! -f scripts/ensure-indexes.mjs ] || node scripts/ensure-indexes.mjs || status=1
+		exit $status
 	'
 }
 

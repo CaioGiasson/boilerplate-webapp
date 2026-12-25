@@ -449,7 +449,7 @@ test.describe('índices que o Prisma não declara, no Mongo real', () => {
 
 		const changed = await ensureIndexes(prismaClient(), [{ ...ttl, expireAfterSeconds: 60 }])
 		expect(changed.failed).toEqual([
-			{ index: labels[0], reason: expect.stringContaining(`db.${collection}.dropIndex('ttl')`) },
+			{ index: labels[0], reason: expect.stringContaining(`db.${collection}.getIndexes()`) },
 		])
 	})
 

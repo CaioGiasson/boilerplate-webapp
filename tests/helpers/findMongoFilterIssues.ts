@@ -29,7 +29,11 @@ export function collectFilterConstants(file: ts.SourceFile, constants: FilterCon
 	walk(file, (node) => {
 		if (!ts.isVariableDeclaration(node) || !node.initializer || !ts.isIdentifier(node.name)) return
 		const value = unwrap(node.initializer)
-		if (ts.isObjectLiteralExpression(value) || ts.isArrayLiteralExpression(value))
+		if (
+			ts.isObjectLiteralExpression(value) ||
+			ts.isArrayLiteralExpression(value) ||
+			ts.isConditionalExpression(value)
+		)
 			constants.set(node.name.text, value)
 	})
 	return constants
@@ -53,68 +57,86 @@ function property(node: ts.Expression, name: string): ts.Expression | undefined 
 	return found && ts.isPropertyAssignment(found) ? unwrap(found.initializer) : undefined
 }
 
-/** `null` ou `{ equals: null }`. */
+/** `null`, `{ equals: null }` ou `valor ?? null`. */
 function matchesNull(value: ts.Expression | undefined): boolean {
-	return !!value && (value.kind === ts.SyntaxKind.NullKeyword || matchesNull(property(value, 'equals')))
+	if (!value) return false
+	if (value.kind === ts.SyntaxKind.NullKeyword) return true
+	if (ts.isBinaryExpression(value) && value.operatorToken.kind === ts.SyntaxKind.QuestionQuestionToken)
+		return matchesNull(unwrap(value.right))
+	return matchesNull(property(value, 'equals'))
+}
+
+/** Campo de `{ campo: { isSet: false } }`. */
+function absentField(node: ts.Expression): string[] {
+	if (!ts.isObjectLiteralExpression(node) || node.properties.length !== 1) return []
+	const [only] = node.properties
+	if (!ts.isPropertyAssignment(only)) return []
+	return property(unwrap(only.initializer), 'isSet')?.kind === ts.SyntaxKind.FalseKeyword ? [keyOf(only)] : []
 }
 
 /**
  * Filtros `{ campo: null }` sem o par `{ campo: { isSet: false } }` no mesmo `OR`: no MongoDB, o Prisma deixa de fora
- * os documentos que não têm o campo. Olha os `where`, os objetos `Prisma.…WhereInput` e as constantes usadas neles.
- * Devolve `linha: campo`.
+ * os documentos que não têm o campo. Olha os `where`, o que é tipado como `Prisma.…WhereInput` e as constantes usadas
+ * neles. Devolve `linha: campo`.
  */
 export function findNullFilters(file: ts.SourceFile, constants = collectFilterConstants(file)): string[] {
 	const found = new Set<string>()
-	const seen = new Set<ts.Node>()
+	const entered = new Set<ts.Node>()
+
+	const resolve = (node: ts.Expression): ts.Expression => {
+		const value = unwrap(node)
+		return (ts.isIdentifier(value) && constants.get(value.text)) || value
+	}
+
+	const report = (node: ts.Node, field: string): void => {
+		const source = node.getSourceFile()
+		const line = source.getLineAndCharacterOfPosition(node.getStart(source)).line + 1
+		found.add(`${source === file ? '' : `${source.fileName}:`}${line}: ${field}`)
+	}
 
 	const inspect = (node: ts.Node, covered: ReadonlySet<string>): void => {
-		if (ts.isIdentifier(node)) {
-			const constant = constants.get(node.text)
-			if (constant && !seen.has(constant)) {
-				seen.add(constant)
-				inspect(constant, new Set())
-			}
-			return
-		}
 		if (ts.isShorthandPropertyAssignment(node)) return inspect(node.name, covered)
 		if (ts.isPropertyAccessExpression(node)) return
+		if (ts.isIdentifier(node)) {
+			const constant = constants.get(node.text)
+			if (!constant || entered.has(constant)) return
+			// Só evita a recursão: o mesmo filtro pode ter o par num uso e não ter no outro.
+			entered.add(constant)
+			inspect(constant, covered)
+			entered.delete(constant)
+			return
+		}
 		if (ts.isPropertyAssignment(node)) {
 			const key = keyOf(node)
-			const value = unwrap(node.initializer)
 			// Negado, `null` só deixa passar quem tem valor: o campo ausente fica de fora, como se espera.
 			if (key === 'NOT' || key === 'not') return
-			if (matchesNull(value)) {
-				if (covered.has(key)) return
-				const source = node.getSourceFile()
-				const line = source.getLineAndCharacterOfPosition(node.getStart(source)).line + 1
-				found.add(`${source === file ? '' : `${source.fileName}:`}${line}: ${key}`)
+			if (matchesNull(unwrap(node.initializer))) {
+				if (!covered.has(key)) report(node, key)
 				return
 			}
+			const value = resolve(node.initializer)
 			if (key === 'OR' && ts.isArrayLiteralExpression(value)) {
-				const absent = value.elements.flatMap((element) =>
-					ts.isObjectLiteralExpression(element) && element.properties.length === 1
-						? element.properties
-								.filter(
-									(item) =>
-										ts.isPropertyAssignment(item) &&
-										property(unwrap(item.initializer), 'isSet')?.kind === ts.SyntaxKind.FalseKeyword
-								)
-								.map(keyOf)
-						: []
-				)
-				const both = new Set([...covered, ...absent])
+				const both = new Set([
+					...covered,
+					...value.elements.flatMap((element) => absentField(resolve(element))),
+				])
 				return value.elements.forEach((element) => inspect(element, both))
 			}
-			return inspect(value, covered)
+			return inspect(node.initializer, covered)
 		}
 		ts.forEachChild(node, (child) => inspect(child, covered))
 	}
 
+	const isFilterType = (type: ts.TypeNode | undefined) => /WhereInput\b/.test(type?.getText(file) ?? '')
+	const none = new Set<string>()
 	walk(file, (node) => {
-		if (ts.isPropertyAssignment(node) && keyOf(node) === 'where') inspect(node.initializer, new Set())
-		if (ts.isShorthandPropertyAssignment(node) && node.name.text === 'where') inspect(node.name, new Set())
-		if (ts.isVariableDeclaration(node) && node.initializer && /WhereInput\b/.test(node.type?.getText(file) ?? ''))
-			inspect(node.initializer, new Set())
+		if (ts.isPropertyAssignment(node) && keyOf(node) === 'where') inspect(node.initializer, none)
+		if (ts.isShorthandPropertyAssignment(node) && node.name.text === 'where') inspect(node.name, none)
+		if (ts.isVariableDeclaration(node) && node.initializer && isFilterType(node.type))
+			inspect(node.initializer, none)
+		if (ts.isSatisfiesExpression(node) && isFilterType(node.type)) inspect(node.expression, none)
+		if (ts.isFunctionLike(node) && 'body' in node && node.body && isFilterType(node.type))
+			inspect(node.body as ts.Node, none)
 	})
 	return [...found]
 }

@@ -51,5 +51,5 @@ After horizontal scale-out, **divide** the budget by `N`. Re-run the smoke check
 ## Related
 
 - [multi-instance-smoke.md](./multi-instance-smoke.md) — SCALE-04 smoke with 2 processes
-- [prisma-indexes.md](./prisma-indexes.md) — index migrations (DATA-02)
+- [prisma-indexes.md](./prisma-indexes.md) — índices do MongoDB
 - [`docs/known-issues/scalability.md`](../known-issues/scalability.md) — limitações conhecidas com N réplicas (rate limit, idempotência, etc.)

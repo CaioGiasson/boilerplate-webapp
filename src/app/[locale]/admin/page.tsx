@@ -2,9 +2,11 @@ import type { Metadata } from 'next'
 import { setRequestLocale } from 'next-intl/server'
 import { AdminPageClient } from '@/components/admin/AdminPageClient'
 import { buildDocumentMetadata } from '@/lib/build-document-metadata'
+import { FEATURE_FLAGS, isFeatureActive } from '@/managers/FeatureFlag.manager'
 
 type AdminPageProps = {
 	params: Promise<{ locale: string }>
+	searchParams: Promise<{ tab?: string | string[] }>
 }
 
 export async function generateMetadata({ params }: AdminPageProps): Promise<Metadata> {
@@ -12,9 +14,13 @@ export async function generateMetadata({ params }: AdminPageProps): Promise<Meta
 	return buildDocumentMetadata(locale, 'admin')
 }
 
-export default async function AdminPage({ params }: AdminPageProps) {
+export default async function AdminPage({ params, searchParams }: AdminPageProps) {
 	const { locale } = await params
 	setRequestLocale(locale)
+	const { tab } = await searchParams
+	const moderationEnabled = await isFeatureActive(FEATURE_FLAGS.MODERATION_ENABLED)
 
-	return <AdminPageClient />
+	return (
+		<AdminPageClient moderationEnabled={moderationEnabled} initialTab={typeof tab === 'string' ? tab : undefined} />
+	)
 }

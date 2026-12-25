@@ -438,6 +438,18 @@ export default class UserRepository {
 		}
 	}
 
+	/** Bane ou desfaz o banimento. Vale também para conta no prazo de exclusão. Banir derruba todas as sessões. */
+	async setBannedAt(id: string, bannedAt: Date | null): Promise<void> {
+		try {
+			await this.prisma.user.update({
+				where: { id },
+				data: { bannedAt, ...(bannedAt ? { sessionsRevokedAt: bannedAt } : {}) },
+			})
+		} catch (error: unknown) {
+			throw new RepositoryError('Failed to update account ban', error)
+		}
+	}
+
 	async unlinkGoogle(id: string): Promise<UserEntity> {
 		try {
 			await this.requireActiveUser(id)

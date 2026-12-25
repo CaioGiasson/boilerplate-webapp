@@ -22,7 +22,7 @@ Um **starter** Next.js 16 (App Router) com autenticação completa, perfil, conf
 
 - **Visitante** — sem sessão: landing, cadastro, login, recuperação de senha, termos/privacidade.
 - **Usuário (`User.role = USER`)** — conta ativa. Conta anterior ao campo `role` (ausente) conta como `USER`.
-- **Admin (`User.role = ADMIN`)** — acessa `/admin` (abas **Usuários**, com e-mail mascarado e busca por apelido, e **Auditoria**, somente leitura) e gera link de acesso (impersonamento) para um usuário comum. Ações sensíveis de conta, admin e operador ficam na trilha `AuditEvent` ([`docs/operators/audit-log.md`](docs/operators/audit-log.md)). **Admin só nasce por comando:** `npm run promote-admin -- <email>`, que cria a conta se faltar, ou `npm run change-user-role` (`--confirm` em produção). Não pode impersonar a si mesmo nem outro admin. Detalhes: [ADR-013](docs/adr/013-admin-role-and-impersonation.md), [`docs/operators/admin.md`](docs/operators/admin.md).
+- **Admin (`User.role = ADMIN`)** — acessa `/admin` (abas **Usuários**, com e-mail mascarado e busca por apelido, **Auditoria**, somente leitura, e **Moderação**, se ligada) e gera link de acesso (impersonamento) para um usuário comum. Ações sensíveis de conta, admin e operador ficam na trilha `AuditEvent` ([`docs/operators/audit-log.md`](docs/operators/audit-log.md)). **Admin só nasce por comando:** `npm run promote-admin -- <email>`, que cria a conta se faltar, ou `npm run change-user-role` (`--confirm` em produção). Não pode impersonar a si mesmo nem outro admin. Detalhes: [ADR-013](docs/adr/013-admin-role-and-impersonation.md), [`docs/operators/admin.md`](docs/operators/admin.md).
 
 ## Conta
 
@@ -36,6 +36,7 @@ Um **starter** Next.js 16 (App Router) com autenticação completa, perfil, conf
 - **Captcha (Turnstile, opcional):** com as chaves, cadastro, login e recuperação de senha exigem `captchaToken`; sem resposta da Cloudflare, 503. [`docs/operators/captcha.md`](docs/operators/captcha.md).
 - **Login restrito (opcional, desligado):** `npm run restrict-login -- on` grava a flag `login_restricted`, lida sem cache a cada login. Só entram admins e contas com `User.loginAllowedAt` (`npm run user-allow` / `user-revoke`), o cadastro fecha e as sessões dos demais acabam. A regra é `canSignIn` (`useCases/shared/loginRestriction.ts`); fluxo novo que abre sessão precisa chamá-la. [`docs/operators/login-access.md`](docs/operators/login-access.md).
 - **Sessão de impersonamento:** 10 minutos, sem renovação, nunca vira `ActiveSession`; rotas destrutivas/de conta respondem 403 (`assertNotImpersonation`). Faixa vermelha no topo com o alvo e o tempo restante.
+- **Conta banida (`User.bannedAt`):** não entra por nenhum caminho; quem prova a identidade vai para `/appeal`, com o motivo e o recurso. Vale mesmo com a moderação desligada.
 - **Exclusão de conta:** quarentena de **30 dias** (`ACCOUNT_DELETION_QUARANTINE_DAYS`), com cancelar/manter ao entrar; depois o `retention-purge` anonimiza e apaga os objetos. [`docs/operators/account-deletion.md`](docs/operators/account-deletion.md).
 - **Exportação LGPD:** `GET /api/v1/users/me/export` devolve perfil público, arquivos, notificações, **contagem/data** dos aparelhos de push (nunca endpoint ou chaves) e as chamadas de IA do titular.
 
@@ -63,7 +64,9 @@ Bucket DigitalOcean Spaces **privado**; leitura por URL assinada (ADR-002).
 | Captcha          | `TURNSTILE_SITE_KEY` + `TURNSTILE_SECRET_KEY` (as duas)                                               | Cadastro, login e recuperação de senha só com limite de tentativas |
 | Swagger UI       | `SWAGGER_ENABLED=true` + `SWAGGER_USER`/`SWAGGER_PASSWORD`                                            | `/api/docs` responde 404                                           |
 
-Feature flags (`ai_enabled`): coleção append-only, valor vigente = registro mais recente, cache de 30 s por instância. `npm run toggle-feature-flag -- <key>`. ADR-011.
+**Moderação** (flag `moderation_enabled`, desligada): denúncia, remoção, recurso e banimento, por tipo de conteúdo. O único tipo pronto é `account` (remover é banir); o projeto derivado registra os seus. Só admin remove, sempre com motivo; o dono é avisado e recorre uma vez por remoção. Nunca revele ao dono quem denunciou nem que há denúncia em análise. [`docs/operators/moderation.md`](docs/operators/moderation.md).
+
+Feature flags (`ai_enabled`, `moderation_enabled`, `login_restricted`): coleção append-only, valor vigente = registro mais recente, cache de 30 s por instância. `npm run toggle-feature-flag -- <key>`. ADR-011.
 
 ## Notificações e PWA
 
@@ -75,7 +78,7 @@ Tudo que fala com a API. Não há modo offline de dados. Sem rede o app mostra `
 
 ## O que está em aberto
 
-O boilerplate **não** tem, e não deve ganhar por inferência: planos e cobrança, moderação de conteúdo, canal de suporte, uso offline com dados, tempo real (WebSocket), páginas de produto (landing, sobre). A avaliação antiga de alguns deles está em [`docs/issues/porte-tribal-backlog.md`](docs/issues/porte-tribal-backlog.md); o `ROADMAP.md` é do projeto de origem. O app roda bem em **uma** instância; o que muda com várias: [`docs/known-issues/scalability.md`](docs/known-issues/scalability.md).
+O boilerplate **não** tem, e não deve ganhar por inferência: planos e cobrança, canal de suporte, uso offline com dados, tempo real (WebSocket), páginas de produto (landing, sobre). A avaliação antiga de alguns deles está em [`docs/issues/porte-tribal-backlog.md`](docs/issues/porte-tribal-backlog.md); o `ROADMAP.md` é do projeto de origem. O app roda bem em **uma** instância; o que muda com várias: [`docs/known-issues/scalability.md`](docs/known-issues/scalability.md).
 
 ## Como manter estes arquivos
 

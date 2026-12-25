@@ -3,8 +3,7 @@ import { NotFoundError } from '@/errors'
 import FileManager from '@/services/Storage/File.manager'
 import { getStorageUrlService } from '@/services/Storage/StorageUrl.service'
 import { getRootPrismaClient } from '@/utils/workUnitPhases'
-
-const OBJECT_ID_PATTERN = /^[0-9a-f]{24}$/i
+import { isObjectId } from '@/utils/objectId'
 
 type Input = {
 	userId: string
@@ -25,7 +24,7 @@ export default class CompleteFileUpload extends UseCaseMasterPort<Input, Uploade
 	}
 
 	async validate(input: Input): Promise<void> {
-		if (!OBJECT_ID_PATTERN.test(input.fileId)) {
+		if (!isObjectId(input.fileId)) {
 			throw new NotFoundError('Upload not found')
 		}
 	}

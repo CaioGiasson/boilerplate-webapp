@@ -471,6 +471,7 @@ export type AdminUserRow = {
 	emailMasked: string
 	role: 'USER' | 'ADMIN'
 	emailVerified: boolean
+	banned: boolean
 	createdAt: string
 }
 

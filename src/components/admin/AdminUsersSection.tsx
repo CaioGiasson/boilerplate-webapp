@@ -2,7 +2,8 @@
 
 import * as React from 'react'
 import { useFormatter, useTranslations } from 'next-intl'
-import { UsersRound } from 'lucide-react'
+import { Ban, RotateCcw, UsersRound } from 'lucide-react'
+import { AccountBanDialog } from '@/components/admin/AccountBanDialog'
 import { Badge } from '@/design-system/Badge'
 import { DataTable, type DataTableColumn, type DataTableSort } from '@/design-system/DataTable'
 import { EmptyState } from '@/design-system/EmptyState'
@@ -25,8 +26,9 @@ export function buildImpersonationLink(origin: string, token: string): string {
 	return `${origin}/?${IMPERSONATE_QUERY_PARAM}=${encodeURIComponent(token)}`
 }
 
-export function AdminUsersSection() {
+export function AdminUsersSection({ moderationEnabled = false }: { moderationEnabled?: boolean }) {
 	const t = useTranslations('admin')
+	const tModeration = useTranslations('moderation')
 	const format = useFormatter()
 	const { toast } = useToast()
 	const [searchInput, setSearchInput] = React.useState('')
@@ -38,6 +40,7 @@ export function AdminUsersSection() {
 	const [loading, setLoading] = React.useState(true)
 	const [failed, setFailed] = React.useState(false)
 	const [busyUserId, setBusyUserId] = React.useState<string | null>(null)
+	const [banTarget, setBanTarget] = React.useState<AdminUserRow | null>(null)
 
 	const appliedQuery = React.useRef('')
 	const cursor = cursors[cursors.length - 1]
@@ -93,7 +96,12 @@ export function AdminUsersSection() {
 			{
 				id: 'nickname',
 				header: t('columnNickname'),
-				cell: (item) => <span className="font-medium">{item.nickname}</span>,
+				cell: (item) => (
+					<span className="flex flex-wrap items-center gap-2 font-medium">
+						{item.nickname}
+						{item.banned ? <Badge variant="danger">{tModeration('banned')}</Badge> : null}
+					</span>
+				),
 			},
 			{ id: 'email', header: t('columnEmail'), className: 'tabular-nums', cell: (item) => item.emailMasked },
 			{
@@ -126,17 +134,29 @@ export function AdminUsersSection() {
 				align: 'right',
 				cell: (item) =>
 					item.role === 'ADMIN' ? null : (
-						<IconButton
-							label={t('impersonate')}
-							disabled={busyUserId === item.id}
-							onClick={() => void copyImpersonationLink(item.id)}
-						>
-							<Icon icon={UsersRound} />
-						</IconButton>
+						<span className="inline-flex gap-1">
+							{item.banned ? null : (
+								<IconButton
+									label={t('impersonate')}
+									disabled={busyUserId === item.id}
+									onClick={() => void copyImpersonationLink(item.id)}
+								>
+									<Icon icon={UsersRound} />
+								</IconButton>
+							)}
+							{moderationEnabled ? (
+								<IconButton
+									label={tModeration(item.banned ? 'unban' : 'ban')}
+									onClick={() => setBanTarget(item)}
+								>
+									<Icon icon={item.banned ? RotateCcw : Ban} />
+								</IconButton>
+							) : null}
+						</span>
 					),
 			},
 		],
-		[t, format, busyUserId, copyImpersonationLink]
+		[t, tModeration, format, busyUserId, copyImpersonationLink, moderationEnabled]
 	)
 
 	const onSortChange = (sort: DataTableSort) => {
@@ -187,6 +207,24 @@ export function AdminUsersSection() {
 					if (next) setCursors((stack) => [...stack, next])
 				}}
 			/>
+
+			{banTarget ? (
+				<AccountBanDialog
+					user={banTarget}
+					onClose={() => setBanTarget(null)}
+					onDecided={(banned) => {
+						const { id } = banTarget
+						setData(
+							(page) =>
+								page && {
+									...page,
+									items: page.items.map((item) => (item.id === id ? { ...item, banned } : item)),
+								}
+						)
+						setBanTarget(null)
+					}}
+				/>
+			) : null}
 		</section>
 	)
 }

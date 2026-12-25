@@ -4,7 +4,7 @@ import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { Button, InputPassword, TextInput, Title, useToast } from '@/design-system'
 import { applyCloudSettingsToLocal, linkGoogleAccountRequest, ApiClientError } from '@/lib/auth-client'
-import { resolveApiErrorMessage, isLoginRestrictedError } from '@/lib/api-error'
+import { appealPathFromError, resolveApiErrorMessage, isLoginRestrictedError } from '@/lib/api-error'
 import { useAuth } from '@/components/auth/AuthProvider'
 import { GoogleOAuthFlagMessages } from '@/components/auth/GoogleOAuthFlagMessages'
 import { LegalLinks } from '@/components/legal/LegalLinks'
@@ -55,6 +55,11 @@ export function GoogleLinkAccountForm() {
 				}
 			}, 400)
 		} catch (error: unknown) {
+			const appealPath = appealPathFromError(error)
+			if (appealPath) {
+				router.replace(appealPath)
+				return
+			}
 			if (error instanceof ApiClientError && error.code === 'TWO_FACTOR_REQUIRED') {
 				setAskSecondFactor(true)
 				setLoading(false)

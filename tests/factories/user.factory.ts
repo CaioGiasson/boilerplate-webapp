@@ -21,6 +21,7 @@ export function buildUser(overrides: UserFactoryOverrides = {}): UserEntity {
 		googleSub: null,
 		googleUnlinkedAt: null,
 		loginAllowedAt: null,
+		bannedAt: null,
 		settings: [],
 		acceptedTermsAt: null,
 		acceptedPrivacyAt: null,

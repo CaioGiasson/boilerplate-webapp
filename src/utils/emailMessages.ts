@@ -1,4 +1,5 @@
 import { EMAIL_TEXTS } from '@/constants/emailTexts'
+import type { ModeratedContentType } from '@/constants/moderation'
 import type { AppLocale } from '@/constants/texts'
 import { renderEmail, type RenderedEmail } from '@/utils/emailTemplate'
 import type { EmailTokenPurpose } from '@/utils/emailToken'
@@ -76,6 +77,38 @@ function buildAccessNotice(input: MailInput, texts: (typeof EMAIL_TEXTS)[AppLoca
 			{ type: 'text', value: texts.body },
 			{ type: 'text', value: texts.note },
 			{ type: 'action', label: texts.action, url: pageUrl(input, 'profile') },
+		],
+	})
+}
+
+/** Decisão da moderação, para o dono do conteúdo. `appealToken` só vem quando ainda cabe recurso. */
+export function buildModerationMail(
+	input: MailInput & {
+		notice: 'moderationRemoved' | 'moderationRestored' | 'moderationUpheld'
+		contentType: ModeratedContentType
+		reason: string
+		appealToken?: string
+	}
+): RenderedEmail {
+	const texts = EMAIL_TEXTS[input.locale][input.notice]
+	const { howToAppeal, action } = EMAIL_TEXTS[input.locale].moderationRemoved
+	return renderEmail({
+		...input,
+		subject: texts.subject,
+		title: texts.title[input.contentType],
+		blocks: [
+			{ type: 'text', value: texts.body[input.contentType] },
+			{ type: 'text', value: `${texts.reason} ${input.reason}` },
+			...(input.appealToken
+				? ([
+						{ type: 'text', value: howToAppeal },
+						{
+							type: 'action',
+							label: action,
+							url: `${pageUrl(input, 'appeal')}?token=${encodeURIComponent(input.appealToken)}`,
+						},
+					] as const)
+				: []),
 		],
 	})
 }

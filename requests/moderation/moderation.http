@@ -1,0 +1,50 @@
+@baseUrl = http://localhost:3000
+@targetUserId =
+@caseId =
+@appealToken =
+
+### Needs the module on: npm run toggle-feature-flag -- moderation_enabled
+
+### Report an account (verified e-mail, once per person)
+POST {{baseUrl}}/api/v1/moderation/reports
+Content-Type: application/json
+Origin: {{baseUrl}}
+
+{
+  "contentType": "account",
+  "contentId": "{{targetUserId}}",
+  "reason": "spam",
+  "details": "Optional text"
+}
+
+### Queue (ADMIN). queue: pending | removed | all; also cursor, limit, order
+GET {{baseUrl}}/api/v1/admin/moderation/cases?queue=pending&limit=20
+
+### One case, with reports, appeal and decisions (ADMIN)
+GET {{baseUrl}}/api/v1/admin/moderation/cases/{{caseId}}
+
+### Decide (ADMIN): remove (ban), dismiss, restore, uphold.
+### Send `seenAt` (the case `updatedAt`) to be refused with 409 if the case changed meanwhile.
+POST {{baseUrl}}/api/v1/admin/moderation/decisions
+Content-Type: application/json
+Origin: {{baseUrl}}
+
+{
+  "contentType": "account",
+  "contentId": "{{targetUserId}}",
+  "decision": "remove",
+  "reason": "Repeated spam"
+}
+
+### Appeal page data. The token comes in the e-mail, or in the 403 ACCOUNT_BANNED of the login (`data.appealToken`)
+GET {{baseUrl}}/api/v1/moderation/appeal?token={{appealToken}}
+
+### Send the appeal (one per removal)
+POST {{baseUrl}}/api/v1/moderation/appeal
+Content-Type: application/json
+Origin: {{baseUrl}}
+
+{
+  "token": "{{appealToken}}",
+  "text": "Why the decision should be reviewed"
+}

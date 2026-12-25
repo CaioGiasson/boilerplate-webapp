@@ -4,6 +4,10 @@
  */
 export const AUDIT_ACTIONS = [
 	'admin.impersonation_token_created',
+	'admin.moderation_removed',
+	'admin.moderation_dismissed',
+	'admin.moderation_restored',
+	'admin.moderation_appeal_denied',
 	'auth.impersonation_started',
 	'user.password_changed',
 	'user.password_reset',
@@ -14,6 +18,7 @@ export const AUDIT_ACTIONS = [
 	'user.account_deletion_kept',
 	'user.google_linked',
 	'user.google_unlinked',
+	'user.moderation_appealed',
 	'user.two_factor_enabled',
 	'user.two_factor_disabled',
 	'user.two_factor_recovery_regenerated',

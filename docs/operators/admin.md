@@ -4,10 +4,10 @@ Decisão: [ADR-013](../adr/013-admin-role-and-impersonation.md).
 
 ## Papéis
 
-| Papel   | Acesso                                                                     |
-| ------- | -------------------------------------------------------------------------- |
-| `USER`  | Padrão. Conta sem o campo `role` também conta como `USER`                  |
-| `ADMIN` | `/admin` (lista de usuários) e geração de links de acesso (impersonamento) |
+| Papel   | Acesso                                                                                                   |
+| ------- | -------------------------------------------------------------------------------------------------------- |
+| `USER`  | Padrão. Conta sem o campo `role` também conta como `USER`                                                |
+| `ADMIN` | `/admin`: usuários, auditoria e [moderação](moderation.md) (se ligada); links de acesso (impersonamento) |
 
 ## Criar ou remover um admin
 
@@ -40,9 +40,8 @@ Boas práticas: não cole o link em canais compartilhados; use só com o consent
 
 ## Investigar uso indevido
 
-A emissão é registrada em log de aplicação (`Impersonation token issued`, com `adminId` e `targetUserId`; nunca o token). Procure essa linha no agregador de logs. O consumo não gera registro próprio: a sessão aparece só como requisições do alvo dentro da janela de 10 minutos. Veja também [incident-response.md](incident-response.md).
+Emissão e uso do link ficam na [auditoria](audit-log.md): `admin.impersonation_token_created` e `auth.impersonation_started`, com quem emitiu, o alvo e o IP, nunca o token. Veja também [incident-response.md](incident-response.md).
 
 ## Limites conhecidos
 
-- Não há revogação individual do link antes de 10 minutos, exceto: o alvo trocar a senha, o admin ser rebaixado ou o logout.
-- A auditoria não é persistida em banco (ADR-013).
+- Não há revogação individual do link antes de 10 minutos, exceto: o alvo trocar a senha ou ser banido, o admin ser rebaixado ou o logout.

@@ -1,9 +1,18 @@
 import { EMAIL_BRAND } from '@/constants/emailBrand'
+import type { ModeratedContentType } from '@/constants/moderation'
 import type { AppLocale } from '@/constants/texts'
 
 const app = EMAIL_BRAND.name
 
 type ChallengeTexts = { subject: string; title: string; intro: string; action: string; note: string }
+
+/** Um texto por tipo de conteúdo. O título e o corpo também vão para o sino. */
+type ModerationTexts = {
+	subject: string
+	title: Record<ModeratedContentType, string>
+	body: Record<ModeratedContentType, string>
+	reason: string
+}
 
 /** Textos dos e-mails. Ficam fora do catálogo da interface, que vai inteiro para o navegador. */
 export type EmailTexts = {
@@ -18,6 +27,9 @@ export type EmailTexts = {
 	newLogin: { subject: string; title: string; body: string; action: string; note: string }
 	googleLinked: { subject: string; title: string; body: string; action: string; note: string }
 	googleUnlinked: { subject: string; title: string; body: string; action: string; note: string }
+	moderationRemoved: ModerationTexts & { howToAppeal: string; action: string }
+	moderationRestored: ModerationTexts
+	moderationUpheld: ModerationTexts
 	deletionRequested: {
 		subject: string
 		title: string
@@ -99,6 +111,27 @@ export const EMAIL_TEXTS: Record<AppLocale, EmailTexts> = {
 			body: 'O Google não abre mais a sua conta. Para entrar, use a sua senha. Se foi você, não precisa fazer nada.',
 			action: 'Ver meu perfil',
 			note: 'Se não foi você, troque sua senha o quanto antes e encerre as sessões que não reconhecer.',
+		},
+		moderationRemoved: {
+			subject: `Decisão da moderação sobre a sua conta no ${app}`,
+			title: { account: 'Sua conta foi banida' },
+			body: { account: 'A administração baniu a sua conta, e você não consegue mais entrar.' },
+			reason: 'Motivo:',
+			howToAppeal:
+				'Se você acha que houve um engano, pode recorrer uma vez. Escreva o que a administração precisa saber.',
+			action: 'Ver a decisão e recorrer',
+		},
+		moderationRestored: {
+			subject: `Decisão da moderação revista no ${app}`,
+			title: { account: 'Sua conta foi liberada' },
+			body: { account: 'A administração reviu a decisão. Você já pode entrar de novo.' },
+			reason: 'Motivo:',
+		},
+		moderationUpheld: {
+			subject: `Resposta ao seu recurso no ${app}`,
+			title: { account: 'Seu recurso foi negado' },
+			body: { account: 'A administração leu o seu recurso e manteve o banimento da conta.' },
+			reason: 'Motivo:',
 		},
 		deletionRequested: {
 			subject: `Pedido de exclusão da sua conta no ${app}: 30 dias para desistir`,
@@ -182,6 +215,27 @@ export const EMAIL_TEXTS: Record<AppLocale, EmailTexts> = {
 			action: 'View my profile',
 			note: 'If this was not you, change your password as soon as possible and end any session you do not recognize.',
 		},
+		moderationRemoved: {
+			subject: `Moderation decision about your ${app} account`,
+			title: { account: 'Your account was banned' },
+			body: { account: 'The administrators banned your account, and you can no longer sign in.' },
+			reason: 'Reason:',
+			howToAppeal:
+				'If you think this is a mistake, you can appeal once. Write what the administrators need to know.',
+			action: 'See the decision and appeal',
+		},
+		moderationRestored: {
+			subject: `Moderation decision reviewed on ${app}`,
+			title: { account: 'Your account was reinstated' },
+			body: { account: 'The administrators reviewed the decision. You can sign in again.' },
+			reason: 'Reason:',
+		},
+		moderationUpheld: {
+			subject: `Answer to your appeal on ${app}`,
+			title: { account: 'Your appeal was denied' },
+			body: { account: 'The administrators read your appeal and kept the account ban.' },
+			reason: 'Reason:',
+		},
 		deletionRequested: {
 			subject: `Request to delete your ${app} account: 30 days to change your mind`,
 			title: 'We received the request to delete your account',
@@ -263,6 +317,27 @@ export const EMAIL_TEXTS: Record<AppLocale, EmailTexts> = {
 			body: 'Google ya no abre tu cuenta. Para entrar, usa tu contraseña. Si fuiste tú, no tienes que hacer nada.',
 			action: 'Ver mi perfil',
 			note: 'Si no fuiste tú, cambia tu contraseña cuanto antes y cierra las sesiones que no reconozcas.',
+		},
+		moderationRemoved: {
+			subject: `Decisión de moderación sobre tu cuenta en ${app}`,
+			title: { account: 'Tu cuenta fue suspendida' },
+			body: { account: 'La administración suspendió tu cuenta y ya no puedes entrar.' },
+			reason: 'Motivo:',
+			howToAppeal:
+				'Si crees que es un error, puedes apelar una vez. Escribe lo que la administración necesita saber.',
+			action: 'Ver la decisión y apelar',
+		},
+		moderationRestored: {
+			subject: `Decisión de moderación revisada en ${app}`,
+			title: { account: 'Tu cuenta fue restablecida' },
+			body: { account: 'La administración revisó la decisión. Ya puedes entrar de nuevo.' },
+			reason: 'Motivo:',
+		},
+		moderationUpheld: {
+			subject: `Respuesta a tu apelación en ${app}`,
+			title: { account: 'Tu apelación fue rechazada' },
+			body: { account: 'La administración leyó tu apelación y mantuvo la suspensión de la cuenta.' },
+			reason: 'Motivo:',
 		},
 		deletionRequested: {
 			subject: `Solicitud de eliminación de tu cuenta en ${app}: 30 días para cancelarla`,

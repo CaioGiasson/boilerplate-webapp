@@ -1,0 +1,45 @@
+/// Uma decisão da administração. A última vale; as anteriores ficam como histórico do caso.
+type ModerationDecision {
+  /// remove | dismiss | restore | uphold
+  decision  String
+  /// Escrito pelo admin. O dono do conteúdo lê este texto, menos no `dismiss`.
+  reason    String
+  adminId   String   @db.ObjectId
+  createdAt DateTime
+}
+
+/// Caso de moderação: um por conteúdo, criado na primeira denúncia ou na primeira decisão.
+model ModerationCase {
+  id          String               @id @default(auto()) @map("_id") @db.ObjectId
+  /// Um valor de `MODERATED_CONTENT_TYPES` (src/constants/moderation.ts).
+  contentType String
+  contentId   String               @db.ObjectId
+  ownerId     String               @db.ObjectId
+  /// open | dismissed | removed | appealed | upheld
+  status      String
+  reportCount Int                  @default(0)
+  decisions   ModerationDecision[]
+  /// Recurso da remoção em vigor (um por remoção).
+  appealText  String?
+  appealedAt  DateTime?
+  createdAt   DateTime             @default(now())
+  updatedAt   DateTime             @updatedAt
+
+  @@unique([contentType, contentId])
+  @@index([status, createdAt])
+  @@index([ownerId])
+}
+
+/// Denúncia. Quem denunciou só aparece para a administração, nunca para o dono do conteúdo.
+model ContentReport {
+  id         String   @id @default(auto()) @map("_id") @db.ObjectId
+  caseId     String   @db.ObjectId
+  reporterId String   @db.ObjectId
+  /// Um valor de `REPORT_REASONS`.
+  reason     String
+  details    String?
+  createdAt  DateTime @default(now())
+
+  @@unique([caseId, reporterId])
+  @@index([reporterId])
+}

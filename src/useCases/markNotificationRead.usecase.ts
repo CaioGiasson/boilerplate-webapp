@@ -1,8 +1,7 @@
 import UseCaseMasterPort, { Injectables } from '@/masterPorts/UseCase.masterport'
 import { NotFoundError, ValidationError } from '@/errors'
 import NotificationRepository from '@/repositories/Notification.repository'
-
-const OBJECT_ID_PATTERN = /^[0-9a-f]{24}$/i
+import { isObjectId } from '@/utils/objectId'
 
 type Input = {
 	userId: string
@@ -16,7 +15,7 @@ type Output = {
 export default class MarkNotificationRead extends UseCaseMasterPort<Input, Output> {
 	async validate(input: Input): Promise<void> {
 		if (!input.userId?.trim()) throw new ValidationError('User id is required')
-		if (!OBJECT_ID_PATTERN.test(input.notificationId ?? '')) throw new NotFoundError('Notification not found')
+		if (!isObjectId(input.notificationId ?? '')) throw new NotFoundError('Notification not found')
 	}
 
 	async execute(input: Input, injectables: Injectables): Promise<Output> {

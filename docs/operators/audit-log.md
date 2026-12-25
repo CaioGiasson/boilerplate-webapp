@@ -8,6 +8,11 @@ Trilha **append-only** das ações sensíveis: quem fez o quê, em qual conta, q
 | -------------------------------------- | ------------------------------------------------------------------------------ | ----------- |
 | `admin.impersonation_token_created`    | `createImpersonationToken` (`metadata.ttlSeconds`)                             | `admin`     |
 | `auth.impersonation_started`           | `consumeImpersonationToken`                                                    | `admin`     |
+| `admin.moderation_removed`             | `decideModeration` (`metadata.caseId/contentType`): remoção ou banimento       | `admin`     |
+| `admin.moderation_dismissed`           | `decideModeration`: denúncias dispensadas                                      | `admin`     |
+| `admin.moderation_restored`            | `decideModeration`: remoção desfeita                                           | `admin`     |
+| `admin.moderation_appeal_denied`       | `decideModeration`: recurso negado                                             | `admin`     |
+| `user.moderation_appealed`             | `appealModeration`                                                             | `user`      |
 | `user.password_changed`                | `changeUserPassword`                                                           | `user`      |
 | `user.password_reset`                  | `resetPassword`                                                                | `user`      |
 | `user.email_changed`                   | `confirmEmailChallenge` (troca concluída)                                      | `user`      |

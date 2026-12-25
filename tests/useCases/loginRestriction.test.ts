@@ -2,6 +2,7 @@ import { ForbiddenError } from '@/errors'
 import LoginUser from '@/useCases/loginUser.usecase'
 import RegisterUser from '@/useCases/registerUser.usecase'
 import { assertCanSignIn, canSignIn } from '@/useCases/shared/loginRestriction'
+import { verifyAppealToken } from '@/utils/appealToken'
 import { hashPassword } from '@/utils/password'
 import { buildUser } from '../factories'
 import { mockPrismaRuntime } from '../helpers/mockDbCommander'
@@ -10,6 +11,10 @@ const prismaWith = (value: unknown) =>
 	({ featureFlag: { findFirst: jest.fn().mockResolvedValue(value === undefined ? null : { value }) } }) as never
 
 describe('login restrito', () => {
+	beforeAll(() => {
+		process.env.JWT_SECRET = 'test-secret-with-at-least-32-characters'
+	})
+
 	it.each([
 		['sem a flag, todos entram', undefined, buildUser(), true],
 		['desligado, todos entram', false, null, true],
@@ -17,6 +22,12 @@ describe('login restrito', () => {
 		['ligado, quem não tem conta não se cadastra', true, null, false],
 		['ligado, pessoa liberada entra', true, buildUser({ loginAllowedAt: new Date() }), true],
 		['ligado, admin entra', true, buildUser({ role: 'ADMIN' }), true],
+		[
+			'conta banida não entra, nem liberada ou admin',
+			false,
+			buildUser({ bannedAt: new Date(), loginAllowedAt: new Date(), role: 'ADMIN' }),
+			false,
+		],
 	])('%s', async (_case, flag, user, expected) => {
 		await expect(canSignIn(user, prismaWith(flag))).resolves.toBe(expected)
 	})
@@ -25,6 +36,15 @@ describe('login restrito', () => {
 		const error = await assertCanSignIn(null, prismaWith(true)).catch((reason: unknown) => reason)
 		expect(error).toBeInstanceOf(ForbiddenError)
 		expect(error).toMatchObject({ code: 'LOGIN_RESTRICTED' })
+	})
+
+	it('conta banida recebe o link do recurso, e só ele', async () => {
+		const error = await assertCanSignIn(buildUser({ bannedAt: new Date() }), prismaWith(undefined)).catch(
+			(reason: unknown) => reason
+		)
+		expect(error).toMatchObject({ code: 'ACCOUNT_BANNED', data: { appealToken: expect.any(String) } })
+		const { appealToken } = (error as ForbiddenError).data as { appealToken: string }
+		await expect(verifyAppealToken(appealToken)).resolves.toEqual({ contentType: 'account', contentId: 'user-1' })
 	})
 
 	it('falha fechada: sem ler a flag, ninguém entra', async () => {

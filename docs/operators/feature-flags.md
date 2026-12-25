@@ -14,10 +14,11 @@ O script lê o registro mais recente da chave e **insere** um novo com o valor i
 
 ## Flags conhecidas
 
-| Chave              | Efeito                                                                                               |
-| ------------------ | ---------------------------------------------------------------------------------------------------- |
-| `ai_enabled`       | Liga o AI Service (`docs/operators/ai.md`)                                                           |
-| `login_restricted` | Login restrito. Só por `npm run restrict-login` ([login-access.md](login-access.md)); lida sem cache |
+| Chave                | Efeito                                                                                               |
+| -------------------- | ---------------------------------------------------------------------------------------------------- |
+| `ai_enabled`         | Liga o AI Service (`docs/operators/ai.md`)                                                           |
+| `login_restricted`   | Login restrito. Só por `npm run restrict-login` ([login-access.md](login-access.md)); lida sem cache |
+| `moderation_enabled` | Liga a moderação ([moderation.md](moderation.md))                                                    |
 
 Constantes em `FEATURE_FLAGS` (`src/managers/FeatureFlag.manager.ts`). Nome novo = constante nova + linha nesta tabela.
 

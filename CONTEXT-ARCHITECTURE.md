@@ -57,7 +57,8 @@ Inventário completo por arquivo em [`requests/README.md`](requests/README.md); 
 - **Auth**: `auth/{register,login,logout,me,impersonate}`, `auth/password/{forgot,reset}`, `auth/email/{verify/send,confirm}`, `auth/google/{ready,start,callback,complete-registration,link}`
 - **Usuário**: `users/[id]` (+ `password`, `photo`, `settings`), `users/me` (+ `deletion`, `deletion/cancel`, `deletion/keep`, `email/change`, `export`, `sessions`, `sessions/[sessionId]`, `stats`), `nickname/[nickname]`
 - **Arquivos**: `files/uploads`, `files/uploads/[id]`, `files/uploads/[id]/complete`
-- **Admin**: `admin/users`, `admin/users/[id]/impersonation-token`, `admin/audit-events`
+- **Admin**: `admin/users`, `admin/users/[id]/impersonation-token`, `admin/audit-events`, `admin/moderation/{cases,cases/[id],decisions}`
+- **Moderação**: `moderation/reports`, `moderation/appeal` (GET/POST, sem sessão: a credencial é o link assinado, `appealToken.ts`)
 - **IA**: `ai/summaries` (SSE)
 - **Notificações**: `notifications`, `notifications/read-all`, `notifications/[id]/read`
 - **Push**: `push/vapid-public-key`, `push/subscriptions` (POST/DELETE), `push/test`

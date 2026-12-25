@@ -3,33 +3,39 @@ import { resolve } from 'node:path'
 import { AUDIT_ACTIONS } from '@/constants/audit'
 import { messagesByLocale } from '@/constants/texts'
 
-const ADMIN_DIR = resolve(__dirname, '../../src/components/admin')
+const DIRS = ['admin', 'moderation'].map((name) => resolve(__dirname, '../../src/components', name))
 
 function lookup(root: unknown, path: string): unknown {
 	return path.split('.').reduce<unknown>((node, part) => (node as Record<string, unknown> | undefined)?.[part], root)
 }
 
+/** `const t = useTranslations('admin')` + `t('title')` → `admin.title`. */
+function literalKeys(code: string): string[] {
+	return [...code.matchAll(/const (\w+) = useTranslations\('(\w+)'\)/g)].flatMap(([, name, namespace]) =>
+		[...code.matchAll(new RegExp(`\\b${name}\\('([A-Za-z.]+)'`, 'g'))].map((match) => `${namespace}.${match[1]}`)
+	)
+}
+
 /**
  * `useTranslations` não é tipado por chave: um `t('x')` sem catálogo só quebra em runtime. Este teste lê as
- * chaves literais usadas em `src/components/admin/*` e exige que existam em pt, en e es.
+ * chaves literais usadas nas telas de admin e de moderação e exige que existam em pt, en e es.
  */
-describe('chaves de i18n do painel admin', () => {
-	const sources = readdirSync(ADMIN_DIR)
-		.filter((file) => file.endsWith('.tsx'))
-		.map((file) => ({ file, code: readFileSync(resolve(ADMIN_DIR, file), 'utf8') }))
-
-	const keys = new Set<string>()
-	for (const { code } of sources) {
-		for (const match of code.matchAll(/\bt\('([A-Za-z.]+)'/g)) keys.add(match[1])
-	}
+describe('chaves de i18n do painel admin e da moderação', () => {
+	const keys = new Set(
+		DIRS.flatMap((dir) =>
+			readdirSync(dir)
+				.filter((file) => /\.tsx?$/.test(file))
+				.flatMap((file) => literalKeys(readFileSync(resolve(dir, file), 'utf8')))
+		)
+	)
 
 	it('encontra chaves para validar', () => {
-		expect(keys.size).toBeGreaterThan(20)
+		expect(keys.size).toBeGreaterThan(60)
+		expect([...keys].map((key) => key.split('.')[0])).toEqual(expect.arrayContaining(['admin', 'moderation']))
 	})
 
 	it.each(['pt', 'en', 'es'] as const)('todas as chaves literais existem em %s', (locale) => {
-		const admin = messagesByLocale[locale].admin
-		const missing = [...keys].filter((key) => typeof lookup(admin, key) !== 'string')
+		const missing = [...keys].filter((key) => typeof lookup(messagesByLocale[locale], key) !== 'string')
 
 		expect(missing).toEqual([])
 	})

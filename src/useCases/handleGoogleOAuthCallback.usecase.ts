@@ -1,6 +1,7 @@
 import SettingsManager from '@/managers/Settings.manager'
 import { getAppBaseUrl } from '@/config/env'
 import type { AppLocale } from '@/constants/texts'
+import { signAppealToken } from '@/utils/appealToken'
 import { runExternalCallThenTransaction } from '@/utils/workUnitPhases'
 import LogManager from '@/managers/Log.manager'
 import UseCaseMasterPort, { Injectables } from '@/masterPorts/UseCase.masterport'
@@ -72,7 +73,7 @@ export type GoogleOAuthCallbackDeletionDecisionResult = {
 	flags: GoogleCallbackFlags
 }
 
-/** Volta à tela de login, com o motivo na URL e sem sessão. */
+/** Volta à tela de login, ou à do recurso se a conta está banida, com o motivo na URL e sem sessão. */
 export type GoogleOAuthCallbackBackToLoginResult = {
 	kind: 'back_to_login'
 	redirectPath: string
@@ -135,6 +136,10 @@ export default class HandleGoogleOAuthCallback extends UseCaseMasterPort<Input, 
 		const resolved = await resolveUserByGoogleEmail(userRepository, google.email)
 		const user = resolved?.user ?? null
 		if (!(await canSignIn(user, injectables.prisma))) {
+			if (user?.bannedAt) {
+				const token = await signAppealToken('account', user.id)
+				return { kind: 'back_to_login', redirectPath: `/appeal?token=${token}` }
+			}
 			return { kind: 'back_to_login', redirectPath: '/login?loginRestricted=1' }
 		}
 		const { decision, flags } = decideGoogleOAuthCallback({

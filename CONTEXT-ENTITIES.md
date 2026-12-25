@@ -15,6 +15,9 @@ erDiagram
   User ||--o{ AiLog : userId
   User ||--o{ AuditEvent : actorId_targetUserId
   User ||--o{ TwoFactorRecoveryCode : userId
+  User ||--o{ ModerationCase : ownerId
+  User ||--o{ ContentReport : reporterId
+  ModerationCase ||--o{ ContentReport : caseId
   User ||--o{ Notification : userId
   User ||--o{ PushSubscription : userId
 ```
@@ -34,6 +37,8 @@ Sem relações Prisma declaradas: o vínculo é por `ObjectId` guardado (`userId
 | `Job`                   | Fila de jobs (`type`, `payload`, `status`, `attempts`, `runAt`, `lockedUntil`). Sem relação com `User`. Ver abaixo                     |
 | `AuditEvent`            | Trilha de auditoria append-only (ação, ator, alvo, IP, `requestId`). Ver abaixo                                                        |
 | `AiLog`                 | Auditoria de chamada de IA (fornecedor, modelo, prompt, resposta, tokens, tempo). Conteúdo do usuário                                  |
+| `ModerationCase`        | Um por conteúdo (`@@unique([contentType, contentId])`): situação, decisões e recurso. Ver abaixo                                       |
+| `ContentReport`         | Denúncia: uma por pessoa e caso                                                                                                        |
 | `Notification`          | Sino in-app                                                                                                                            |
 | `PushSubscription`      | Aparelho inscrito no Web Push (`endpoint` único)                                                                                       |
 | `Example`               | Exemplo de arquitetura (não é domínio)                                                                                                 |
@@ -74,6 +79,12 @@ Sem relações Prisma declaradas: o vínculo é por `ObjectId` guardado (`userId
 - Append-only: o repository só tem `record` e consultas; nunca `update`/`delete` por evento. `record` **não lança** (falha de auditoria só vira log). Guarda `action` (`AUDIT_ACTIONS` em `src/constants/audit.ts`), `actorType` (`user|admin|operator|system`), `actorId?`, `targetUserId?`, `metadata?` (curto, não sensível), `ip?` e `requestId?` (do contexto da requisição; ausentes em scripts).
 - Nunca guarda senha, token, e-mail nem corpo de requisição. A API de admin não devolve `ip`, `requestId` nem `metadata`.
 - Dado pessoal: entra na exportação LGPD (`auditEvents`, sem o id da outra parte), o **IP é zerado** na exclusão definitiva da conta (o evento fica) e os eventos vencem em **365 d** (`AUDIT_LOG_RETENTION_DAYS`, `retention-purge`). [`docs/operators/audit-log.md`](docs/operators/audit-log.md).
+
+### `ModerationCase` e `ContentReport`
+
+- `status`: `open` | `dismissed` | `removed` | `appealed` | `upheld`. Os três últimos são "fora do ar". Só mude por `DECISION_RULES` (`src/constants/moderation.ts`), dentro de `decideModeration`.
+- `decisions` só cresce; a última é a que vale. O que esconde o conteúdo é a data gravada **nele** (`User.bannedAt` na conta), não o caso.
+- Dado pessoal: exportação sem quem denunciou e sem caso ainda não decidido; caso dispensado vence com a auditoria; o hard purge apaga os casos sobre a pessoa e as denúncias dela.
 
 ### `AiLog`, `Notification`, `PushSubscription`
 

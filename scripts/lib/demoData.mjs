@@ -106,7 +106,7 @@ export async function seedDemo(env) {
 			if (hue !== undefined) await addPhoto(prisma, s3, env, user, hue)
 		}
 
-		const { marina, rafael, beatriz } = users
+		const { marina, rafael, beatriz, tiago, helena } = users
 		await prisma.activeSession.createMany({
 			data: [
 				[3, 'Safari · iPhone'],
@@ -178,7 +178,51 @@ export async function seedDemo(env) {
 				},
 			],
 		})
-		await prisma.featureFlag.create({ data: { key: 'ai_enabled', value: true } })
+		const reported = await prisma.moderationCase.create({
+			data: {
+				contentType: 'account',
+				contentId: tiago.id,
+				ownerId: tiago.id,
+				status: 'open',
+				reportCount: 2,
+				createdAt: ago(20),
+			},
+		})
+		await prisma.contentReport.createMany({
+			data: [
+				[marina, 'spam', 'Mandou o mesmo link de promoção várias vezes.', 20],
+				[beatriz, 'harassment', null, 6],
+			].map(([reporter, reason, details, hours]) => ({
+				caseId: reported.id,
+				reporterId: reporter.id,
+				reason,
+				details,
+				createdAt: ago(hours),
+			})),
+		})
+		await prisma.moderationCase.create({
+			data: {
+				contentType: 'account',
+				contentId: helena.id,
+				ownerId: helena.id,
+				status: 'appealed',
+				decisions: [
+					{
+						decision: 'remove',
+						reason: 'Conta usada para divulgar golpe.',
+						adminId: rafael.id,
+						createdAt: ago(48),
+					},
+				],
+				appealText: 'Minha conta foi invadida. Já troquei a senha e apaguei as mensagens.',
+				appealedAt: ago(30),
+				createdAt: ago(48),
+			},
+		})
+		await prisma.user.update({ where: { id: helena.id }, data: { bannedAt: ago(48) } })
+		await prisma.featureFlag.createMany({
+			data: ['ai_enabled', 'moderation_enabled'].map((key) => ({ key, value: true })),
+		})
 	} finally {
 		await prisma.$disconnect()
 		s3.destroy()

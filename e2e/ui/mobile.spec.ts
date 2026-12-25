@@ -56,6 +56,8 @@ function touchProblems(area: Locator): Promise<string[]> {
 
 async function expectTouchFriendly(page: Page, path: string, testId: string) {
 	await page.goto(`/pt${path}`)
+	// Enquanto a página chega em partes, o mesmo trecho pode estar duas vezes no HTML.
+	await expect(page.getByTestId(testId)).toHaveCount(1)
 	await expect(page.getByTestId(testId)).toBeVisible()
 	await page.waitForLoadState('networkidle')
 	const main = page.locator('main')
@@ -72,6 +74,7 @@ test('telas públicas e catálogo: campo sem zoom, toque de 44 px e nada fora da
 	await expectTouchFriendly(page, '/login', 'login-page')
 	await expectTouchFriendly(page, '/register', 'register-page')
 	await expectTouchFriendly(page, '/forgot-password', 'forgot-password-page')
+	await expectTouchFriendly(page, '/appeal?token=x', 'appeal-page')
 	await expectTouchFriendly(page, '/ds-components', 'ds-components-page')
 
 	await page.getByRole('button', { name: 'Open modal' }).tap()
@@ -94,6 +97,7 @@ test('telas da conta e do admin: campo sem zoom, toque de 44 px e nada fora da t
 	await expectTouchFriendly(page, '/notifications', 'notifications-page')
 	await expectTouchFriendly(page, '/config', 'settings-page')
 	await expectTouchFriendly(page, '/admin', 'admin-users')
+	await expectTouchFriendly(page, '/admin?tab=moderation', 'admin-moderation')
 
 	expect(await touchProblems(page.getByTestId('mobile-tab-bar')), 'barra de abas').toEqual([])
 	await page.getByTestId('mobile-menu-trigger').tap()

@@ -40,4 +40,39 @@ describe('ConfirmActionButton', () => {
 		expect(onConfirm).toHaveBeenCalledTimes(1)
 		unmount()
 	})
+
+	it('a troca do alvo (`resetKey`) desarma', () => {
+		const button = (id: string) => (
+			<ConfirmActionButton idleLabel="Excluir" confirmLabel="Confirmar" onConfirm={jest.fn()} resetKey={id} />
+		)
+		const { container, root, unmount } = renderInJsdom(button('a'))
+		click(container)
+		expect(container.textContent).toBe('Confirmar')
+
+		act(() => root.render(button('b')))
+		expect(container.textContent).toBe('Excluir')
+		unmount()
+	})
+
+	it('controlado: avisa na troca do alvo, e não quando só o callback muda', () => {
+		const onArmedChange = jest.fn()
+		const button = (id: string) => (
+			<ConfirmActionButton
+				idleLabel="Excluir"
+				confirmLabel="Confirmar"
+				onConfirm={jest.fn()}
+				armed
+				onArmedChange={(armed) => onArmedChange(armed)}
+				resetKey={id}
+			/>
+		)
+		const { root, unmount } = renderInJsdom(button('a'))
+		onArmedChange.mockClear()
+
+		act(() => root.render(button('a')))
+		expect(onArmedChange).not.toHaveBeenCalled()
+		act(() => root.render(button('b')))
+		expect(onArmedChange.mock.calls).toEqual([[false]])
+		unmount()
+	})
 })

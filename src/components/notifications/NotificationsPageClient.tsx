@@ -18,23 +18,27 @@ import { cn } from '@/lib/utils'
 
 /** Lista de notificações in-app: mais recentes primeiro, paginada por "carregar mais". */
 export function NotificationsPageClient() {
+	const router = useRouter()
+	const { user, loading } = useAuth()
+
+	React.useEffect(() => {
+		if (!loading && !user) router.replace('/login')
+	}, [loading, user, router])
+
+	if (loading || !user) return null
+	return <NotificationsList key={user.id} />
+}
+
+function NotificationsList() {
 	const t = useTranslations('notifications')
 	const format = useFormatter()
 	const locale = useLocale()
-	const router = useRouter()
 	const { toast } = useToast()
-	const { user, loading: authLoading } = useAuth()
 	const [items, setItems] = React.useState<NotificationItem[]>([])
 	const [unreadCount, setUnreadCount] = React.useState(0)
 	const [nextCursor, setNextCursor] = React.useState<string | null>(null)
 	const [loading, setLoading] = React.useState(true)
 	const [failed, setFailed] = React.useState(false)
-
-	React.useEffect(() => {
-		if (!authLoading && !user) {
-			router.replace('/login')
-		}
-	}, [authLoading, user, router])
 
 	const fetchPage = React.useCallback(
 		(cursor?: string) =>
@@ -62,8 +66,8 @@ export function NotificationsPageClient() {
 	)
 
 	React.useEffect(() => {
-		if (user) void fetchPage()
-	}, [user, fetchPage])
+		void fetchPage()
+	}, [fetchPage])
 
 	const markRead = React.useCallback(
 		async (item: NotificationItem) => {
@@ -89,10 +93,6 @@ export function NotificationsPageClient() {
 			toast({ variant: 'error', title: t('loadError') })
 		}
 	}, [t, toast])
-
-	if (authLoading || !user) {
-		return null
-	}
 
 	return (
 		<div className="mx-auto flex w-full max-w-2xl flex-col gap-4 p-4 sm:p-6" data-testid="notifications-page">

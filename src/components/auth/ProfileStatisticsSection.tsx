@@ -28,8 +28,10 @@ export function ProfileStatisticsSection({
 	return (
 		<AccordionSection value="statistics" title={t('statistics')} data-testid="statistics-accordion">
 			<div className="space-y-3">
-				{statisticsLoading || !statisticsLoaded ? (
+				{statisticsLoading ? (
 					<p className="text-sm text-muted-foreground">{t('statisticsLoading')}</p>
+				) : !statisticsLoaded ? (
+					<p className="text-sm text-destructive">{t('sectionLoadError')}</p>
 				) : (
 					<>
 						<dl className="space-y-3 text-sm" data-testid="statistics-list">

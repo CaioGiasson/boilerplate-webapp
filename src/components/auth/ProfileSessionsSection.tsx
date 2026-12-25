@@ -8,6 +8,7 @@ type ProfileSessionsSectionProps = Pick<
 	ProfileFormModel,
 	| 'sessions'
 	| 'sessionsLoading'
+	| 'sessionsLoaded'
 	| 'revokingSessionId'
 	| 'revokingOthers'
 	| 'hasOtherSessions'
@@ -19,6 +20,7 @@ type ProfileSessionsSectionProps = Pick<
 export function ProfileSessionsSection({
 	sessions,
 	sessionsLoading,
+	sessionsLoaded,
 	revokingSessionId,
 	revokingOthers,
 	hasOtherSessions,
@@ -33,6 +35,8 @@ export function ProfileSessionsSection({
 			<div className="space-y-4">
 				{sessionsLoading ? (
 					<p className="text-sm text-muted-foreground">…</p>
+				) : !sessionsLoaded ? (
+					<p className="text-sm text-destructive">{t('sectionLoadError')}</p>
 				) : sessions.length === 0 ? (
 					<p className="text-sm text-muted-foreground">{t('sessionEmpty')}</p>
 				) : (

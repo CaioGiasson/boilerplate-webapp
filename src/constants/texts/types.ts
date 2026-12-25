@@ -187,6 +187,7 @@ export type AppMessages = {
 			errorAction: string
 			loading: string
 		}
+		sectionLoadError: string
 		errorGeneric: string
 		passwordMismatch: string
 		passwordMinLength: string

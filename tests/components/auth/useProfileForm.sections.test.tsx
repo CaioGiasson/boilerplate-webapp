@@ -9,7 +9,6 @@ const listSessionsRequest = jest.fn()
 const getUserStorageStatsRequest = jest.fn()
 const auth = { user: { id: 'u1', nickname: 'ada', name: 'Ada' }, setUser: jest.fn(), loading: false }
 const router = { replace: jest.fn() }
-const toast = jest.fn()
 const t = (key: string) => key
 
 jest.mock('next-intl', () => ({
@@ -18,7 +17,7 @@ jest.mock('next-intl', () => ({
 	useFormatter: () => ({ dateTime: (date: Date) => date.toISOString() }),
 }))
 jest.mock('@/i18n/navigation', () => ({ useRouter: () => router }))
-jest.mock('@/design-system', () => ({ useToast: () => ({ toast }) }))
+jest.mock('@/design-system', () => ({ useToast: () => ({ toast: jest.fn() }) }))
 jest.mock('@/components/auth/AuthProvider', () => ({ useAuth: () => auth }))
 jest.mock('@/lib/auth-client', () => ({
 	ApiClientError: class extends Error {},
@@ -46,11 +45,10 @@ describe('seções do perfil que buscam ao abrir', () => {
 		const toggle = (value: string) => act(async () => form.setOpenAccordion(value))
 		expect(request).not.toHaveBeenCalled()
 
-		// Com a API fora, uma tentativa e um aviso: não pode repetir sozinha.
+		// Com a API fora, uma tentativa: não pode repetir sozinha.
 		request.mockRejectedValueOnce(new Error('offline')).mockResolvedValue(result)
 		await toggle(section)
 		expect(request).toHaveBeenCalledTimes(1)
-		expect(toast).toHaveBeenCalledTimes(1)
 
 		await toggle('')
 		await toggle(section)

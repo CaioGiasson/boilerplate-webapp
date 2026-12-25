@@ -81,6 +81,7 @@ export type ProfileFormModel = {
 	setOpenAccordion: (value: string) => void
 	sessions: ActiveSessionDto[]
 	sessionsLoading: boolean
+	sessionsLoaded: boolean
 	revokingSessionId: string | null
 	revokingOthers: boolean
 	photoInputRef: React.RefObject<HTMLInputElement | null>
@@ -219,11 +220,11 @@ export function useProfileForm(): ProfileFormModel | { ready: false } {
 			setSessions(result.sessions)
 			setSessionsLoaded(true)
 		} catch {
-			toast({ variant: 'error', title: t('errorGeneric') })
+			// A seção mostra o erro, porque nada foi carregado.
 		} finally {
 			setSessionsLoading(false)
 		}
-	}, [t, toast])
+	}, [])
 
 	const loadStatistics = React.useCallback(async () => {
 		setStatisticsLoading(true)
@@ -234,11 +235,11 @@ export function useProfileForm(): ProfileFormModel | { ready: false } {
 			setStatisticsUsedPercent(storagePercentUsed(result.usedBytes, result.quotaBytes))
 			setStatisticsLoaded(true)
 		} catch {
-			toast({ variant: 'error', title: t('errorGeneric') })
+			// A seção mostra o erro, porque nada foi carregado.
 		} finally {
 			setStatisticsLoading(false)
 		}
-	}, [locale, t, toast])
+	}, [locale])
 
 	const setOpenAccordion = (value: string) => {
 		setAccordion(value)
@@ -605,6 +606,7 @@ export function useProfileForm(): ProfileFormModel | { ready: false } {
 		setOpenAccordion,
 		sessions,
 		sessionsLoading,
+		sessionsLoaded,
 		revokingSessionId,
 		revokingOthers,
 		photoInputRef,

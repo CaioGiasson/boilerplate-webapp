@@ -116,6 +116,7 @@ function ProfileFormContent({ storeEnabled }: { storeEnabled: boolean }) {
 				<ProfileSessionsSection
 					sessions={profile.sessions}
 					sessionsLoading={profile.sessionsLoading}
+					sessionsLoaded={profile.sessionsLoaded}
 					revokingSessionId={profile.revokingSessionId}
 					revokingOthers={profile.revokingOthers}
 					hasOtherSessions={profile.hasOtherSessions}

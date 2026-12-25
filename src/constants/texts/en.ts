@@ -193,6 +193,7 @@ const en: AppMessages = {
 			errorAction: 'Could not complete the action',
 			loading: 'Loading…',
 		},
+		sectionLoadError: 'Could not load. Close and open this section to try again.',
 		errorGeneric: 'Could not save changes',
 		passwordMismatch: 'Passwords do not match',
 		passwordMinLength: 'Password must be at least 8 characters',

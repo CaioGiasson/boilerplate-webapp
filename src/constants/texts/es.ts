@@ -198,6 +198,7 @@ const es: AppMessages = {
 			errorAction: 'No se pudo completar la acción',
 			loading: 'Cargando…',
 		},
+		sectionLoadError: 'No se pudo cargar. Cierra y abre la sección para intentarlo de nuevo.',
 		errorGeneric: 'No se pudieron guardar los cambios',
 		passwordMismatch: 'Las contraseñas no coinciden',
 		passwordMinLength: 'La contraseña debe tener al menos 8 caracteres',

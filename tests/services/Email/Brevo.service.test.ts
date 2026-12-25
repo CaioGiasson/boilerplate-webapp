@@ -33,7 +33,7 @@ describe('BrevoService', () => {
 
 		expect(result).toEqual({ provider: 'brevo', messageId: '<abc@smtp>' })
 		expect(fetchImpl).toHaveBeenCalledTimes(1)
-		const [url, init] = fetchImpl.mock.calls[0] as [string, RequestInit]
+		const [url, init] = fetchImpl.mock.calls[0] as unknown as [string, RequestInit]
 		expect(url).toBe('https://api.brevo.com/v3/smtp/email')
 		expect(init.method).toBe('POST')
 		const headers = init.headers as Record<string, string>
@@ -54,7 +54,7 @@ describe('BrevoService', () => {
 		const fetchImpl = jest.fn(async () => new Response(JSON.stringify({ messageId: 'x' }), { status: 201 }))
 		const service = new BrevoService(config({ sandbox: true }), fetchImpl as unknown as typeof fetch)
 		await service.send({ to: 'user@example.com', subject: 'S', text: 'T' })
-		const body = JSON.parse(String((fetchImpl.mock.calls[0] as [string, RequestInit])[1].body))
+		const body = JSON.parse(String((fetchImpl.mock.calls[0] as unknown as [string, RequestInit])[1].body))
 		expect(body.headers).toEqual({ 'X-Sib-Sandbox': 'drop' })
 	})
 

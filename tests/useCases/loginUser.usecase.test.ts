@@ -115,7 +115,7 @@ describe('LoginUser', () => {
 		const claims = jest.mocked(signSessionToken).mock.calls[0][0]
 		expect(claims.userId).toBe('user-1')
 		expect(claims.device).toBe(KNOWN_DEVICE)
-		expect(result.device).toBe(KNOWN_DEVICE)
+		expect(result).toMatchObject({ device: KNOWN_DEVICE })
 	})
 
 	it('emite novo device quando o cookie é inválido', async () => {
@@ -127,8 +127,8 @@ describe('LoginUser', () => {
 			deviceCookie: 'forged-device',
 		})
 
-		expect(result.device).toMatch(UUID_PATTERN)
-		expect(result.device).not.toBe('forged-device')
+		expect(result).toMatchObject({ device: expect.stringMatching(UUID_PATTERN) })
+		expect(result).not.toMatchObject({ device: 'forged-device' })
 	})
 
 	it('login por nick passa o identifier ao findByNicknameIncludingDeleted (repo canoniciza)', async () => {
@@ -259,7 +259,7 @@ describe('LoginUser', () => {
 		const useCase = new LoginUser(emailService)
 		const result = await useCase.run({ identifier: 'alice', password: 'Abcdef12' })
 
-		expect(result.token).toBe('token')
+		expect(result).toMatchObject({ token: 'token' })
 		expect(logSpy).toHaveBeenCalledWith('Failed to send new-login email', expect.any(Error))
 		expect(updateLastLoginDevice).toHaveBeenCalled()
 		logSpy.mockRestore()

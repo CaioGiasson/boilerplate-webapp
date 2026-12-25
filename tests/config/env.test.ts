@@ -153,7 +153,7 @@ describe('validateEnv', () => {
 })
 
 describe('armazenamento local (http://)', () => {
-	const env = (values: Record<string, string>) => values as unknown as NodeJS.ProcessEnv
+	const env = (values: Record<string, string>) => values
 
 	it('aceita host e, fora de produção, origem http', () => {
 		expect(() =>
@@ -194,7 +194,7 @@ describe('assertGoogleOAuthFakeUrl', () => {
 		assertGoogleOAuthFakeUrl({
 			ENVIRONMENT: environment,
 			GOOGLE_OAUTH_FAKE_URL: url,
-		} as unknown as NodeJS.ProcessEnv)
+		})
 
 	it('só vale na própria máquina e fora de produção', () => {
 		expect(() => check('')).not.toThrow()
@@ -207,7 +207,7 @@ describe('assertGoogleOAuthFakeUrl', () => {
 })
 
 describe('Turnstile', () => {
-	const env = (values: Record<string, string>) => values as unknown as NodeJS.ProcessEnv
+	const env = (values: Record<string, string>) => values
 	const keys = { TURNSTILE_SITE_KEY: 'site', TURNSTILE_SECRET_KEY: 'segredo' }
 
 	it('só liga com as duas chaves', () => {
@@ -233,7 +233,7 @@ describe('Turnstile', () => {
 })
 
 describe('métricas e IndexNow', () => {
-	const env = (values: Record<string, string>) => values as unknown as NodeJS.ProcessEnv
+	const env = (values: Record<string, string>) => values
 	const metrics = { ANALYTICS_SCRIPT_URL: 'https://metricas.example.com/js/s.js', ANALYTICS_WEBSITE_ID: 'site' }
 
 	it('as métricas só ligam com as duas variáveis', () => {
@@ -266,7 +266,7 @@ describe('métricas e IndexNow', () => {
 })
 
 describe('Stripe', () => {
-	const env = (values: Record<string, string>) => values as unknown as NodeJS.ProcessEnv
+	const env = (values: Record<string, string>) => values
 	const keys = { STRIPE_SECRET_KEY: 'sk_test_x', STRIPE_WEBHOOK_SECRET: 'whsec_x' }
 
 	it('só liga com as duas chaves', () => {
@@ -291,7 +291,7 @@ describe('Stripe', () => {
 })
 
 describe('assertAppBaseUrl', () => {
-	const env = (values: Record<string, string>) => values as unknown as NodeJS.ProcessEnv
+	const env = (values: Record<string, string>) => values
 
 	it('dispensa a variável em desenvolvimento', () => {
 		expect(() => assertAppBaseUrl(env({ ENVIRONMENT: 'dev', NODE_ENV: 'development' }))).not.toThrow()
@@ -356,7 +356,7 @@ describe('assertAppBaseUrl', () => {
 })
 
 describe('getTrustedProxy', () => {
-	const env = (value?: string) => ({ TRUSTED_PROXY: value }) as unknown as NodeJS.ProcessEnv
+	const env = (value?: string) => ({ TRUSTED_PROXY: value })
 
 	it('é none por padrão e aceita as redes conhecidas', () => {
 		expect(getTrustedProxy(env())).toBe('none')
@@ -375,7 +375,7 @@ describe('getTrustedProxy', () => {
 
 describe('getHstsIncludeSubDomains', () => {
 	it('é false por padrão e só aceita true ou false, também no boot', () => {
-		const env = (value?: string) => ({ HSTS_INCLUDE_SUBDOMAINS: value }) as unknown as NodeJS.ProcessEnv
+		const env = (value?: string) => ({ HSTS_INCLUDE_SUBDOMAINS: value })
 		expect(getHstsIncludeSubDomains(env())).toBe(false)
 		expect(getHstsIncludeSubDomains(env(' True '))).toBe(true)
 		const originalEnv = { ...process.env }

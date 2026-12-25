@@ -1,5 +1,6 @@
 import { subscribe } from 'node:diagnostics_channel'
 import type { Server } from 'node:http'
+import type { EnvVars } from '@/config/env'
 import { getPrismaClient } from '@/managers/Db.manager'
 import LogManager from '@/managers/Log.manager'
 
@@ -18,7 +19,7 @@ export function registerShutdownHook(hook: () => Promise<void>): void {
 }
 
 /** Espera máxima antes de sair à força (`SHUTDOWN_TIMEOUT_SECONDS`, inteiro a partir de 1; padrão 25). */
-export function resolveShutdownTimeoutMs(env: NodeJS.ProcessEnv = process.env): number {
+export function resolveShutdownTimeoutMs(env: EnvVars = process.env): number {
 	const parsed = Number(env.SHUTDOWN_TIMEOUT_SECONDS)
 	return (Number.isInteger(parsed) && parsed >= 1 ? parsed : DEFAULT_TIMEOUT_SECONDS) * 1000
 }

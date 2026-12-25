@@ -73,13 +73,14 @@ describe('session JWT', () => {
 
 describe('session cookie options', () => {
 	const originalNodeEnv = process.env.NODE_ENV
+	const setNodeEnv = (value: string) => Object.assign(process.env, { NODE_ENV: value })
 
 	afterEach(() => {
-		process.env.NODE_ENV = originalNodeEnv
+		setNodeEnv(originalNodeEnv)
 	})
 
 	it('usa app-session sem Secure em HTTP local', () => {
-		process.env.NODE_ENV = 'development'
+		setNodeEnv('development')
 		const context = { url: 'http://localhost:3000/api/v1/auth/login' }
 		const options = getSessionCookieOptions(3600, context)
 
@@ -95,7 +96,7 @@ describe('session cookie options', () => {
 	})
 
 	it('usa __Host-app-session com Secure em production', () => {
-		process.env.NODE_ENV = 'production'
+		setNodeEnv('production')
 		const options = getSessionCookieOptions(3600)
 
 		expect(getSessionCookieName()).toBe(HOST_SESSION_COOKIE_NAME)
@@ -107,7 +108,7 @@ describe('session cookie options', () => {
 	})
 
 	it('liga Secure via x-forwarded-proto mesmo fora de production', () => {
-		process.env.NODE_ENV = 'development'
+		setNodeEnv('development')
 		const context = {
 			headers: {
 				get(name: string) {
@@ -141,7 +142,7 @@ describe('session cookie options', () => {
 	})
 
 	it('grava o cookie de sessão por último e expira nomes antigos sem limpar device', () => {
-		process.env.NODE_ENV = 'production'
+		setNodeEnv('production')
 		const set = jest.fn()
 		applySessionCookie({ set }, 'jwt-token', 120)
 

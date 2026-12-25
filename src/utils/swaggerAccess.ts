@@ -1,5 +1,6 @@
 import { createHash, timingSafeEqual } from 'node:crypto'
 import { NextResponse } from 'next/server'
+import type { EnvVars } from '@/config/env'
 
 export type SwaggerAccessRequest = {
 	headers: Headers
@@ -21,7 +22,7 @@ function timingSafeStringEqual(expected: string, provided: string): boolean {
  * Swagger is opt-in. When enabled, Basic auth (SWAGGER_USER / SWAGGER_PASSWORD) is required.
  * Misconfiguration (enabled without credentials) is treated as disabled → 404.
  */
-export function getSwaggerConfig(env: NodeJS.ProcessEnv = process.env): SwaggerConfig {
+export function getSwaggerConfig(env: EnvVars = process.env): SwaggerConfig {
 	const enabled = env.SWAGGER_ENABLED?.trim().toLowerCase() === 'true'
 	const user = env.SWAGGER_USER?.trim() ?? ''
 	const password = env.SWAGGER_PASSWORD?.trim() ?? ''

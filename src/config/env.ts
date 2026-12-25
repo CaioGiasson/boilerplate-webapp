@@ -2,6 +2,9 @@ import { AI_OPERATIONS, type AiOperation } from '@/constants/ai'
 import { defaultStoragePublicBaseUrl } from '@/config/storageEndpoint.cjs'
 import { TWO_FACTOR_KEY_ERROR, parseTwoFactorKey } from '@/utils/twoFactorCrypto'
 
+/** `process.env` ou um recorte dele: o tipo do Next obriga `NODE_ENV`, que estas leituras não usam. */
+export type EnvVars = Readonly<Record<string, string | undefined>>
+
 const REQUIRED_ENV_VARS = [
 	'DATABASE_URL',
 	'CACHE_LIFETIME_SECONDS',
@@ -201,7 +204,7 @@ export function getStorageConfig(): StorageConfig {
 }
 
 /** Storage por `http://` (Compose, `npm run demo`) manda as fotos e as URLs assinadas sem cifra: nunca em produção. */
-export function assertStorageEndpoint(env: NodeJS.ProcessEnv = process.env): void {
+export function assertStorageEndpoint(env: EnvVars = process.env): void {
 	const endpoint = env.SPACES_ENDPOINT ?? ''
 	if (!endpoint.includes('://')) return
 	if (!endpoint.startsWith('http://') || !URL.canParse(endpoint)) {
@@ -240,7 +243,7 @@ function parsePositiveInt(raw: string | undefined, fallback: number, name: strin
  * Reads email provider config. Does not throw for incomplete brevo keys —
  * call {@link assertEmailConfig} at boot (via validateEnv) or before send.
  */
-export function getEmailConfig(env: NodeJS.ProcessEnv = process.env): EmailConfig {
+export function getEmailConfig(env: EnvVars = process.env): EmailConfig {
 	const provider = parseEmailProvider(env.EMAIL_PROVIDER)
 	const fromName = env.EMAIL_FROM_NAME?.trim()
 	return {
@@ -317,7 +320,7 @@ function parseAiVendorNames(raw: string | undefined): AiVendorName[] {
 	return known
 }
 
-function readAiModels(vendor: AiVendorName, env: NodeJS.ProcessEnv): Record<AiOperation, string> {
+function readAiModels(vendor: AiVendorName, env: EnvVars): Record<AiOperation, string> {
 	const prefix = vendor.toUpperCase()
 	const textModel = env[`${prefix}_TEXT_MODEL`]?.trim() || DEFAULT_AI_TEXT_MODELS[vendor]
 	const entries = Object.entries(AI_OPERATIONS).map(([key, operation]) => [
@@ -331,7 +334,7 @@ function readAiModels(vendor: AiVendorName, env: NodeJS.ProcessEnv): Record<AiOp
  * Reads AI env. O default é `AI_PROVIDER=none`: o app sobe sem chave e o AI Service responde 503.
  * Chave ausente só é recusada em {@link assertAiConfig} (boot via validateEnv).
  */
-export function getAiConfig(env: NodeJS.ProcessEnv = process.env): AiConfig {
+export function getAiConfig(env: EnvVars = process.env): AiConfig {
 	const timeoutMs = parsePositiveInt(env.AI_TIMEOUT_MS, DEFAULT_AI_TIMEOUT_MS, 'AI_TIMEOUT_MS')
 	return {
 		vendors: parseAiVendorNames(env.AI_PROVIDER).map((name) => ({
@@ -380,7 +383,7 @@ export const DEFAULT_PUSH_HOST_SUFFIXES = [
 	'push.apple.com',
 ] as const
 
-export function getPushAllowedHostSuffixes(env: NodeJS.ProcessEnv = process.env): string[] {
+export function getPushAllowedHostSuffixes(env: EnvVars = process.env): string[] {
 	const extra = (env.WEB_PUSH_ALLOWED_HOSTS ?? '')
 		.split(',')
 		.map((item) => item.trim().toLowerCase().replace(/^\./, ''))
@@ -392,23 +395,23 @@ export function getPushAllowedHostSuffixes(env: NodeJS.ProcessEnv = process.env)
  * 2FA (TOTP) só liga com `TWO_FACTOR_ENCRYPTION_KEY` (32 bytes em base64): é a chave que cifra o segredo no banco.
  * Sem ela o app funciona sem 2FA; contas que já ativaram não conseguem entrar até a chave voltar.
  */
-export function getTwoFactorKey(env: NodeJS.ProcessEnv = process.env): Buffer | null {
+export function getTwoFactorKey(env: EnvVars = process.env): Buffer | null {
 	return parseTwoFactorKey(env.TWO_FACTOR_ENCRYPTION_KEY)
 }
 
-export function isTwoFactorAvailable(env: NodeJS.ProcessEnv = process.env): boolean {
+export function isTwoFactorAvailable(env: EnvVars = process.env): boolean {
 	return getTwoFactorKey(env) !== null
 }
 
 /** Chave presente mas inválida é erro de deploy: recusa o boot em vez de ligar o 2FA com uma chave que não cifra. */
-export function assertTwoFactorConfig(env: NodeJS.ProcessEnv = process.env): void {
+export function assertTwoFactorConfig(env: EnvVars = process.env): void {
 	if (env.TWO_FACTOR_ENCRYPTION_KEY?.trim() && !getTwoFactorKey(env)) {
 		throw new Error(TWO_FACTOR_KEY_ERROR)
 	}
 }
 
 /** Web Push só liga com as três variáveis; sem elas devolve `null` e o app funciona só com o sino. */
-export function getVapidConfig(env: NodeJS.ProcessEnv = process.env): VapidConfig | null {
+export function getVapidConfig(env: EnvVars = process.env): VapidConfig | null {
 	const [publicKey, privateKey, subject] = VAPID_ENV_KEYS.map((key) => env[key]?.trim() ?? '')
 	if (!publicKey || !privateKey || !subject) {
 		return null
@@ -417,7 +420,7 @@ export function getVapidConfig(env: NodeJS.ProcessEnv = process.env): VapidConfi
 }
 
 /** Configuração parcial é erro de deploy (push ligado pela metade): recusa o boot em vez de falhar em silêncio. */
-export function assertVapidConfig(env: NodeJS.ProcessEnv = process.env): void {
+export function assertVapidConfig(env: EnvVars = process.env): void {
 	const present = VAPID_ENV_KEYS.filter((key) => Boolean(env[key]?.trim()))
 	if (present.length === 0) {
 		return
@@ -442,7 +445,7 @@ export type TurnstileConfig = {
 }
 
 /** Captcha do cadastro, do login e da recuperação de senha. Só liga com as duas chaves; sem elas devolve `null`. */
-export function getTurnstileConfig(env: NodeJS.ProcessEnv = process.env): TurnstileConfig | null {
+export function getTurnstileConfig(env: EnvVars = process.env): TurnstileConfig | null {
 	const siteKey = env.TURNSTILE_SITE_KEY?.trim()
 	const secretKey = env.TURNSTILE_SECRET_KEY?.trim()
 	if (!siteKey || !secretKey) return null
@@ -455,7 +458,7 @@ export function getTurnstileConfig(env: NodeJS.ProcessEnv = process.env): Turnst
 }
 
 /** Com uma chave só, o captcha ficaria desligado sem ninguém notar: recusa o boot. */
-export function assertTurnstileConfig(env: NodeJS.ProcessEnv = process.env): void {
+export function assertTurnstileConfig(env: EnvVars = process.env): void {
 	if (Boolean(env.TURNSTILE_SITE_KEY?.trim()) !== Boolean(env.TURNSTILE_SECRET_KEY?.trim())) {
 		throw new Error('TURNSTILE_SITE_KEY and TURNSTILE_SECRET_KEY must be set together')
 	}
@@ -470,7 +473,7 @@ export type StripeConfig = {
 }
 
 /** Pagamentos. Só ligam com as duas chaves; sem elas devolve `null` e a loja não existe. */
-export function getStripeConfig(env: NodeJS.ProcessEnv = process.env): StripeConfig | null {
+export function getStripeConfig(env: EnvVars = process.env): StripeConfig | null {
 	const secretKey = env.STRIPE_SECRET_KEY?.trim()
 	const webhookSecret = env.STRIPE_WEBHOOK_SECRET?.trim()
 	if (!secretKey || !webhookSecret) return null
@@ -478,7 +481,7 @@ export function getStripeConfig(env: NodeJS.ProcessEnv = process.env): StripeCon
 }
 
 /** Com chave de teste em produção, qualquer cartão de teste compraria de graça. */
-export function assertStripeConfig(env: NodeJS.ProcessEnv = process.env): void {
+export function assertStripeConfig(env: EnvVars = process.env): void {
 	const secretKey = env.STRIPE_SECRET_KEY?.trim()
 	if (Boolean(secretKey) !== Boolean(env.STRIPE_WEBHOOK_SECRET?.trim())) {
 		throw new Error('STRIPE_SECRET_KEY and STRIPE_WEBHOOK_SECRET must be set together')
@@ -497,14 +500,14 @@ export type AnalyticsConfig = {
 }
 
 /** Métricas sem cookies (Umami). Só ligam com as duas variáveis; sem elas devolve `null` e nada externo carrega. */
-export function getAnalyticsConfig(env: NodeJS.ProcessEnv = process.env): AnalyticsConfig | null {
+export function getAnalyticsConfig(env: EnvVars = process.env): AnalyticsConfig | null {
 	const scriptUrl = env.ANALYTICS_SCRIPT_URL?.trim()
 	const websiteId = env.ANALYTICS_WEBSITE_ID?.trim()
 	if (!scriptUrl || !websiteId) return null
 	return { scriptUrl, origin: new URL(scriptUrl).origin, websiteId }
 }
 
-export function assertAnalyticsConfig(env: NodeJS.ProcessEnv = process.env): void {
+export function assertAnalyticsConfig(env: EnvVars = process.env): void {
 	const raw = env.ANALYTICS_SCRIPT_URL?.trim()
 	if (Boolean(raw) !== Boolean(env.ANALYTICS_WEBSITE_ID?.trim())) {
 		throw new Error('ANALYTICS_SCRIPT_URL and ANALYTICS_WEBSITE_ID must be set together')
@@ -521,18 +524,18 @@ export function assertAnalyticsConfig(env: NodeJS.ProcessEnv = process.env): voi
 }
 
 /** Chave do IndexNow, que o app publica em `/<chave>.txt`. Não é segredo. */
-export function getIndexNowKey(env: NodeJS.ProcessEnv = process.env): string | null {
+export function getIndexNowKey(env: EnvVars = process.env): string | null {
 	return env.INDEXNOW_KEY?.trim() || null
 }
 
-export function assertIndexNowKey(env: NodeJS.ProcessEnv = process.env): void {
+export function assertIndexNowKey(env: EnvVars = process.env): void {
 	const key = getIndexNowKey(env)
 	if (key && !/^[A-Za-z0-9-]{8,128}$/.test(key)) {
 		throw new Error('INDEXNOW_KEY must have 8 to 128 characters (letters, digits and dashes)')
 	}
 }
 
-export function getAppBaseUrl(env: NodeJS.ProcessEnv = process.env): string {
+export function getAppBaseUrl(env: EnvVars = process.env): string {
 	const raw = env.APP_BASE_URL?.trim() || DEFAULT_APP_BASE_URL
 	return raw.replace(/\/$/, '')
 }
@@ -542,7 +545,7 @@ const TRUSTED_PROXIES = ['none', 'cloudflare', 'digitalocean'] as const
 export type TrustedProxy = (typeof TRUSTED_PROXIES)[number]
 
 /** Rede cujo cabeçalho de IP o app aceita (`src/utils/clientIp.ts`). Valor desconhecido lança: o boot recusa subir. */
-export function getTrustedProxy(env: NodeJS.ProcessEnv = process.env): TrustedProxy {
+export function getTrustedProxy(env: EnvVars = process.env): TrustedProxy {
 	const raw = env.TRUSTED_PROXY?.trim().toLowerCase() || 'none'
 	const proxy = TRUSTED_PROXIES.find((name) => name === raw)
 	if (!proxy) {
@@ -552,7 +555,7 @@ export function getTrustedProxy(env: NodeJS.ProcessEnv = process.env): TrustedPr
 }
 
 /** HSTS também nos subdomínios. Desligado por padrão: obrigaria HTTPS em todo subdomínio, até nos de outros sistemas. */
-export function getHstsIncludeSubDomains(env: NodeJS.ProcessEnv = process.env): boolean {
+export function getHstsIncludeSubDomains(env: EnvVars = process.env): boolean {
 	const raw = env.HSTS_INCLUDE_SUBDOMAINS?.trim().toLowerCase() || 'false'
 	if (raw !== 'true' && raw !== 'false') {
 		throw new Error(`HSTS_INCLUDE_SUBDOMAINS must be true or false (got "${raw}")`)
@@ -567,7 +570,7 @@ const LOOPBACK_HOSTNAMES = new Set(['localhost', '127.0.0.1', '[::1]'])
  * interna (`0.0.0.0:3000`). Sem ela o login responde 403, por isso o boot recusa subir.
  * `http` só passa em loopback com `ENVIRONMENT` que não seja de produção (E2E, `npm run start` local).
  */
-export function assertAppBaseUrl(env: NodeJS.ProcessEnv = process.env): void {
+export function assertAppBaseUrl(env: EnvVars = process.env): void {
 	const production = isProductionEnvironment(env.ENVIRONMENT ?? '')
 	const raw = env.APP_BASE_URL?.trim()
 
@@ -605,11 +608,11 @@ export type GoogleOAuthConfig = {
 }
 
 /** Quem responde nesse endereço decide quem entra: só vale na própria máquina e fora de produção. */
-export function assertGoogleOAuthFakeUrl(env: NodeJS.ProcessEnv = process.env): void {
+export function assertGoogleOAuthFakeUrl(env: EnvVars = process.env): void {
 	assertFakeUrl('GOOGLE_OAUTH_FAKE_URL', env)
 }
 
-function assertFakeUrl(name: string, env: NodeJS.ProcessEnv): void {
+function assertFakeUrl(name: string, env: EnvVars): void {
 	const raw = env[name]?.trim()
 	if (!raw) return
 	const local = URL.canParse(raw) && LOOPBACK_HOSTNAMES.has(new URL(raw).hostname)
@@ -622,7 +625,7 @@ function assertFakeUrl(name: string, env: NodeJS.ProcessEnv): void {
  * Reads optional Google OAuth env. Incomplete config is allowed — readiness is false.
  * Invalid TIMEOUT_MS falls back to default (does not throw).
  */
-export function getGoogleOAuthConfig(env: NodeJS.ProcessEnv = process.env): GoogleOAuthConfig {
+export function getGoogleOAuthConfig(env: EnvVars = process.env): GoogleOAuthConfig {
 	const rawTimeout = env.GOOGLE_OAUTH_TIMEOUT_MS?.trim()
 	let timeoutMs = DEFAULT_GOOGLE_OAUTH_TIMEOUT_MS
 	if (rawTimeout) {
@@ -649,7 +652,7 @@ export function isGoogleOAuthReady(config: GoogleOAuthConfig = getGoogleOAuthCon
 /**
  * Returns configured Google OAuth or throws. Use only on OAuth routes after readiness check.
  */
-export function requireGoogleOAuthConfig(env: NodeJS.ProcessEnv = process.env): GoogleOAuthConfig {
+export function requireGoogleOAuthConfig(env: EnvVars = process.env): GoogleOAuthConfig {
 	const config = getGoogleOAuthConfig(env)
 	if (!isGoogleOAuthReady(config)) {
 		throw new Error('Google OAuth is not configured')

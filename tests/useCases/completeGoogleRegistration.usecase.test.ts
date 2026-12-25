@@ -203,7 +203,7 @@ describe('CompleteGoogleRegistration', () => {
 			})
 			jest.mocked(Db.runInTransaction).mockImplementation(async (run) => {
 				events.push('início da transação')
-				const result = await run({ featureFlag: { findFirst: async () => null } } as never)
+				const result = await run({ featureFlag: { findFirst: async () => null } } as never, () => undefined)
 				events.push('fim da transação')
 				return result
 			})

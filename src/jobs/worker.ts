@@ -3,6 +3,7 @@ import { runWithoutTransaction } from '@/managers/Db.manager'
 import LogManager from '@/managers/Log.manager'
 import JobRepository from '@/repositories/Job.repository'
 import { JOB_DEFAULT_POLL_INTERVAL_MS, JOB_DEFAULT_TYPE_LIMIT, JOB_PERIODIC_CHECK_MS } from '@/constants/jobs'
+import type { EnvVars } from '@/config/env'
 import type { PeriodicJobs } from '@/jobs/periodic'
 import { buildJobHandlers, buildPeriodicJobs, JOB_LIMITS } from '@/jobs/registry'
 import { processNextJob, type JobHandlers } from '@/jobs/processNextJob'
@@ -13,13 +14,13 @@ export type JobWorker = {
 }
 
 /** Intervalo entre consultas quando a fila está vazia (`JOBS_POLL_INTERVAL_MS`, mínimo 500 ms). */
-export function resolvePollIntervalMs(env: NodeJS.ProcessEnv = process.env): number {
+export function resolvePollIntervalMs(env: EnvVars = process.env): number {
 	const parsed = Number(env.JOBS_POLL_INTERVAL_MS)
 	return Number.isInteger(parsed) && parsed >= 500 ? parsed : JOB_DEFAULT_POLL_INTERVAL_MS
 }
 
 /** O worker liga por padrão; `JOBS_WORKER=off` desliga (ex.: réplica que só atende HTTP). Nunca roda nos testes. */
-export function isJobWorkerEnabled(env: NodeJS.ProcessEnv = process.env): boolean {
+export function isJobWorkerEnabled(env: EnvVars = process.env): boolean {
 	if (env.NODE_ENV === 'test') return false
 	return env.JOBS_WORKER?.trim().toLowerCase() !== 'off'
 }

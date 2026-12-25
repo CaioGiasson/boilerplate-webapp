@@ -24,10 +24,21 @@ async function fetchStatus(url, init = {}) {
 	return response
 }
 
+/** Na partida o app recusa a conexão ou responde 404 por instantes. */
+async function waitForHealth(base) {
+	for (let attempt = 1; ; attempt += 1) {
+		const response = await fetchStatus(`${base}/api/health`).catch((error) => {
+			if (attempt === 10) throw error
+		})
+		if (response?.ok || (response && attempt === 10)) return response
+		await new Promise((done) => setTimeout(done, 1000))
+	}
+}
+
 async function main() {
 	// Health
 	for (const base of [baseA, baseB]) {
-		const health = await fetchStatus(`${base}/api/health`)
+		const health = await waitForHealth(base)
 		if (!health.ok) {
 			fail(`${base}/api/health → ${health.status}`)
 			return

@@ -7,6 +7,7 @@ import { normalizeIp } from '@/utils/clientIp'
 /** O que um proxy acrescenta. Com qualquer um deles, a conexão local é do proxy, não de quem pediu. */
 const FORWARDING_HEADERS = [
 	'x-forwarded-for',
+	'x-forwarded-port',
 	'x-forwarded-proto',
 	'x-real-ip',
 	'cf-connecting-ip',
@@ -15,6 +16,7 @@ const FORWARDING_HEADERS = [
 	'via',
 ] as const
 
+const HEALTH_PATH = '/api/health'
 const LOCAL_REQUEST_HEADER = 'x-app-local-request'
 /** No `globalThis` porque a instrumentação e as rotas saem em bundles diferentes. */
 const store = globalThis as typeof globalThis & { __localRequestMark?: string }
@@ -22,6 +24,12 @@ const store = globalThis as typeof globalThis & { __localRequestMark?: string }
 function isLoopbackIp(ip: string | undefined): boolean {
 	const normalized = normalizeIp(ip ?? '')
 	return normalized === '::1' || /^127(\.\d{1,3}){3}$/.test(normalized)
+}
+
+/** Um site cujo domínio passe a apontar para 127.0.0.1 leria a resposta pelo navegador de quem está na máquina. */
+function hasLoopbackHost(host: string | undefined): boolean {
+	const hostname = host?.replace(/:\d+$/, '').replace(/^\[(.+)\]$/, '$1')
+	return hostname === 'localhost' || isLoopbackIp(hostname)
 }
 
 /**
@@ -35,8 +43,10 @@ export function markLocalRequests(): void {
 	store.__localRequestMark = mark
 	subscribe('http.server.request.start', (message) => {
 		const { request } = message as { request: IncomingMessage }
+		if (!request.url?.startsWith(HEALTH_PATH)) return
 		const forwarded = FORWARDING_HEADERS.some((name) => request.headers[name] !== undefined)
-		if (!forwarded && isLoopbackIp(request.socket.remoteAddress)) request.headers[LOCAL_REQUEST_HEADER] = mark
+		if (forwarded || !isLoopbackIp(request.socket.remoteAddress) || !hasLoopbackHost(request.headers.host)) return
+		request.headers[LOCAL_REQUEST_HEADER] = mark
 	})
 }
 
@@ -57,7 +67,7 @@ function safeEqual(expected: string | null | undefined, provided: string | null)
 
 /**
  * Aceita a requisição feita direto da própria máquina, sem proxy no meio, ou com `HEALTHCHECK_TOKEN`
- * (`x-healthcheck-token` ou `Authorization: Bearer`). `Host`, `X-Forwarded-For` e `?token=` não autorizam.
+ * (`x-healthcheck-token` ou `Authorization: Bearer`). `Host` local é exigido, mas não basta; `X-Forwarded-For` e `?token=` não autorizam.
  */
 export function isAllowedHealthRequest(request: { headers: Headers }): boolean {
 	return (

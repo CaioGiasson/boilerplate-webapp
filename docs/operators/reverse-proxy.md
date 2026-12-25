@@ -20,7 +20,7 @@ O app precisa de um proxy HTTPS na frente (nginx, Caddy, Cloudflare, App Platfor
 
 Exemplo pronto em [`deploy/nginx/app.conf.example`](../../deploy/nginx/app.conf.example). O que importa nele:
 
-- `X-Forwarded-For` é **sobrescrito** com `$remote_addr`. Sem essa linha, o nginx repassa o que o visitante mandou.
+- `X-Forwarded-For` é **sobrescrito** com `$remote_addr`. Sem essa linha, o nginx repassa o que o visitante mandou. Ela também impede que `/api/health` trate o visitante como alguém da própria máquina.
 - Os cabeçalhos de CDN são apagados.
 - Com a Cloudflare na frente, `set_real_ip_from` faz o nginx aceitar o IP informado só pelos endereços dela.
 

@@ -3,8 +3,12 @@ import { isAllowedHealthRequest, markLocalRequests } from '@/utils/healthAccess'
 import { isExampleEndpointEnabled } from '@/utils/exampleEndpoint'
 
 /** Passa a requisição pelo mesmo canal que o servidor HTTP do Node usa. */
-function arrive(remoteAddress: string, headers: Record<string, string> = {}): { headers: Headers } {
-	const request = { headers: { ...headers }, socket: { remoteAddress } }
+function arrive(
+	remoteAddress: string,
+	headers: Record<string, string> = {},
+	url = '/api/health'
+): { headers: Headers } {
+	const request = { url, headers: { host: 'localhost:3000', ...headers }, socket: { remoteAddress } }
 	channel('http.server.request.start').publish({ request })
 	return { headers: new Headers(request.headers) }
 }
@@ -29,15 +33,35 @@ describe('healthAccess', () => {
 	})
 
 	it.each(['203.0.113.10', '10.0.0.1', '::ffff:172.17.0.1', '127.example'])('recusa conexão de %s', (ip) => {
-		expect(isAllowedHealthRequest(arrive(ip, { host: 'localhost:3000' }))).toBe(false)
+		expect(isAllowedHealthRequest(arrive(ip))).toBe(false)
 	})
 
-	it.each(['x-forwarded-for', 'x-forwarded-proto', 'x-real-ip', 'cf-connecting-ip', 'forwarded', 'via'])(
-		'recusa conexão local que traz %s: quem está na máquina é o proxy',
-		(name) => {
-			expect(isAllowedHealthRequest(arrive('127.0.0.1', { [name]: '127.0.0.1' }))).toBe(false)
+	it.each([
+		'x-forwarded-for',
+		'x-forwarded-proto',
+		'x-real-ip',
+		'cf-connecting-ip',
+		'do-connecting-ip',
+		'forwarded',
+		'via',
+	])('recusa conexão local que traz %s: quem está na máquina é o proxy', (name) => {
+		expect(isAllowedHealthRequest(arrive('127.0.0.1', { [name]: '127.0.0.1' }))).toBe(false)
+	})
+
+	it.each(['127.0.0.1:3000', '[::1]:3000', 'localhost'])('aceita o Host %s', (host) => {
+		expect(isAllowedHealthRequest(arrive('127.0.0.1', { host }))).toBe(true)
+	})
+
+	it.each(['evil.example', 'localhost.evil.example', '127.0.0.1.evil.example:3000', ''])(
+		'recusa conexão local com o Host "%s" (DNS rebinding)',
+		(host) => {
+			expect(isAllowedHealthRequest(arrive('127.0.0.1', { host }))).toBe(false)
 		}
 	)
+
+	it('a marca só entra nas rotas de healthcheck', () => {
+		expect(arrive('127.0.0.1', {}, '/api/v1/auth/me').headers.has('x-app-local-request')).toBe(false)
+	})
 
 	it('a marca enviada de fora não vale', () => {
 		expect(isAllowedHealthRequest(arrive('203.0.113.10', { 'x-app-local-request': 'true' }))).toBe(false)

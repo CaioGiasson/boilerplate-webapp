@@ -4,7 +4,9 @@ import {
 	assertAppBaseUrl,
 	assertDatabaseUrl,
 	assertGoogleOAuthFakeUrl,
+	assertStripeConfig,
 	assertTurnstileConfig,
+	getStripeConfig,
 	getTurnstileConfig,
 	assertStorageEndpoint,
 	getStorageConfig,
@@ -224,6 +226,31 @@ describe('Turnstile', () => {
 		const fake = { ...keys, TURNSTILE_FAKE_URL: 'http://127.0.0.1:3101/turnstile/siteverify' }
 		expect(() => assertTurnstileConfig(env({ ...fake, ENVIRONMENT: 'dev' }))).not.toThrow()
 		expect(() => assertTurnstileConfig(env({ ...fake, ENVIRONMENT: 'prod' }))).toThrow('only works on localhost')
+	})
+})
+
+describe('Stripe', () => {
+	const env = (values: Record<string, string>) => values as unknown as NodeJS.ProcessEnv
+	const keys = { STRIPE_SECRET_KEY: 'sk_test_x', STRIPE_WEBHOOK_SECRET: 'whsec_x' }
+
+	it('só liga com as duas chaves', () => {
+		expect(getStripeConfig(env({}))).toBeNull()
+		expect(getStripeConfig(env(keys))).toEqual({ secretKey: 'sk_test_x', webhookSecret: 'whsec_x' })
+	})
+
+	it('recusa o boot com uma chave só, com chave de teste em produção e com a Stripe simulada em produção', () => {
+		const live = { ...keys, STRIPE_SECRET_KEY: 'sk_live_x', ENVIRONMENT: 'prod' }
+		expect(() => assertStripeConfig(env({}))).not.toThrow()
+		expect(() => assertStripeConfig(env(keys))).not.toThrow()
+		expect(() => assertStripeConfig(env(live))).not.toThrow()
+		expect(() => assertStripeConfig(env({ STRIPE_SECRET_KEY: 'sk_live_x' }))).toThrow('must be set together')
+		expect(() => assertStripeConfig(env({ STRIPE_WEBHOOK_SECRET: 'whsec_x' }))).toThrow('must be set together')
+		for (const STRIPE_SECRET_KEY of ['sk_test_x', 'rk_test_x']) {
+			expect(() => assertStripeConfig(env({ ...live, STRIPE_SECRET_KEY }))).toThrow('must be a live key')
+		}
+		expect(() => assertStripeConfig(env({ ...live, STRIPE_FAKE_URL: 'http://127.0.0.1:1' }))).toThrow(
+			'only works on localhost'
+		)
 	})
 })
 

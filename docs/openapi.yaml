@@ -25,6 +25,7 @@ tags:
     - name: users
     - name: admin
     - name: moderation
+    - name: billing
     - name: system
     - name: notifications
     - name: push
@@ -999,6 +1000,306 @@ paths:
                     $ref: '#/components/responses/Unauthorized'
                 '403':
                     description: Sem papel ADMIN ou sessão de impersonamento
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/ApiError'
+
+    /api/v1/purchases:
+        get:
+            tags: [billing]
+            summary: Minhas compras, das mais recentes às mais antigas
+            security:
+                - SessionCookie: []
+            parameters:
+                - name: cursor
+                  in: query
+                  required: false
+                  description: 'Valor de `pageInfo.nextCursor` da página anterior (opaco).'
+                  schema: { type: string, maxLength: 200 }
+                - name: limit
+                  in: query
+                  required: false
+                  schema: { type: integer, minimum: 1, maximum: 100, default: 20 }
+                - name: order
+                  in: query
+                  required: false
+                  schema: { type: string, enum: [asc, desc], default: desc }
+            responses:
+                '200':
+                    description: Página de compras
+                    content:
+                        application/json:
+                            schema:
+                                allOf:
+                                    - $ref: '#/components/schemas/ApiSuccess'
+                                    - type: object
+                                      properties:
+                                          data:
+                                              type: object
+                                              properties:
+                                                  items:
+                                                      type: array
+                                                      items:
+                                                          $ref: '#/components/schemas/Purchase'
+                                                  pageInfo:
+                                                      type: object
+                                                      properties:
+                                                          nextCursor: { type: string, nullable: true }
+                                                          hasNext: { type: boolean }
+                                                          limit: { type: integer }
+                '400':
+                    $ref: '#/components/responses/ValidationError'
+                '401':
+                    $ref: '#/components/responses/Unauthorized'
+
+    /api/v1/purchases/checkout:
+        post:
+            tags: [billing]
+            summary: Abrir a página de pagamento de um produto
+            description: |
+                Leve a pessoa a `checkoutUrl`. Com uma página ainda aberta para o mesmo produto, devolve a mesma. Recusado
+                durante impersonamento.
+            security:
+                - SessionCookie: []
+            parameters:
+                - $ref: '#/components/parameters/OriginHeader'
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema:
+                            type: object
+                            required: [productKey]
+                            properties:
+                                productKey: { type: string, example: storage_10gb }
+                                locale: { type: string, enum: [pt, en, es] }
+            responses:
+                '201':
+                    description: Página aberta
+                    content:
+                        application/json:
+                            schema:
+                                allOf:
+                                    - $ref: '#/components/schemas/ApiSuccess'
+                                    - type: object
+                                      properties:
+                                          data:
+                                              type: object
+                                              properties:
+                                                  purchaseId: { type: string }
+                                                  checkoutUrl: { type: string, format: uri }
+                '400':
+                    $ref: '#/components/responses/ValidationError'
+                '401':
+                    $ref: '#/components/responses/Unauthorized'
+                '403':
+                    description: Pedido de outro site ou impersonamento
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/ApiError'
+                '404':
+                    description: Pagamentos desligados
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/ApiError'
+                '409':
+                    description: Outro pagamento deste produto espera confirmação (`PURCHASE_PENDING`)
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/ApiError'
+                '429':
+                    $ref: '#/components/responses/RateLimited'
+
+    /api/v1/purchases/{id}/refresh:
+        post:
+            tags: [billing]
+            summary: Conferir a compra na Stripe agora
+            description: Usada na volta do pagamento. Se foi paga, entrega o produto.
+            security:
+                - SessionCookie: []
+            parameters:
+                - $ref: '#/components/parameters/OriginHeader'
+                - name: id
+                  in: path
+                  required: true
+                  schema: { type: string }
+            responses:
+                '200':
+                    description: Compra atualizada
+                    content:
+                        application/json:
+                            schema:
+                                allOf:
+                                    - $ref: '#/components/schemas/ApiSuccess'
+                                    - type: object
+                                      properties:
+                                          data:
+                                              $ref: '#/components/schemas/Purchase'
+                '401':
+                    $ref: '#/components/responses/Unauthorized'
+                '404':
+                    description: A compra não existe ou é de outra pessoa
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/ApiError'
+                '429':
+                    $ref: '#/components/responses/RateLimited'
+
+    /api/v1/admin/purchases:
+        get:
+            tags: [admin]
+            summary: Todas as compras (somente ADMIN)
+            security:
+                - SessionCookie: []
+            parameters:
+                - name: cursor
+                  in: query
+                  required: false
+                  description: 'Valor de `pageInfo.nextCursor` da página anterior (opaco).'
+                  schema: { type: string, maxLength: 200 }
+                - name: limit
+                  in: query
+                  required: false
+                  schema: { type: integer, minimum: 1, maximum: 100, default: 20 }
+                - name: order
+                  in: query
+                  required: false
+                  schema: { type: string, enum: [asc, desc], default: desc }
+            responses:
+                '200':
+                    description: Página de compras
+                    content:
+                        application/json:
+                            schema:
+                                allOf:
+                                    - $ref: '#/components/schemas/ApiSuccess'
+                                    - type: object
+                                      properties:
+                                          data:
+                                              type: object
+                                              properties:
+                                                  items:
+                                                      type: array
+                                                      items:
+                                                          allOf:
+                                                              - $ref: '#/components/schemas/Purchase'
+                                                              - type: object
+                                                                properties:
+                                                                    buyerNickname:
+                                                                        type: string
+                                                                        nullable: true
+                                                                        description: null quando a conta foi excluída
+                                                                    disputeStatus:
+                                                                        type: string
+                                                                        nullable: true
+                                                                        description: Situação da contestação na Stripe
+                                                  pageInfo:
+                                                      type: object
+                                                      properties:
+                                                          nextCursor: { type: string, nullable: true }
+                                                          hasNext: { type: boolean }
+                                                          limit: { type: integer }
+                '400':
+                    $ref: '#/components/responses/ValidationError'
+                '401':
+                    $ref: '#/components/responses/Unauthorized'
+                '403':
+                    description: Sem papel ADMIN ou impersonamento
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/ApiError'
+
+    /api/v1/admin/purchases/{id}/refund:
+        post:
+            tags: [admin]
+            summary: Reembolsar uma compra, inteira ou em parte (somente ADMIN)
+            description: O produto é recolhido na mesma proporção.
+            security:
+                - SessionCookie: []
+            parameters:
+                - $ref: '#/components/parameters/OriginHeader'
+                - name: id
+                  in: path
+                  required: true
+                  schema: { type: string }
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema:
+                            type: object
+                            required: [amountCents, seenRefundedCents, requestId]
+                            properties:
+                                amountCents: { type: integer, minimum: 1, description: Na menor unidade da moeda }
+                                seenRefundedCents:
+                                    type: integer
+                                    minimum: 0
+                                    description: O `refundedCents` que a tela mostrava
+                                requestId:
+                                    type: string
+                                    format: uuid
+                                    description: Repita o mesmo ao tentar de novo, para não reembolsar duas vezes
+            responses:
+                '200':
+                    description: Compra depois do reembolso
+                    content:
+                        application/json:
+                            schema:
+                                allOf:
+                                    - $ref: '#/components/schemas/ApiSuccess'
+                                    - type: object
+                                      properties:
+                                          data:
+                                              $ref: '#/components/schemas/Purchase'
+                '400':
+                    $ref: '#/components/responses/ValidationError'
+                '401':
+                    $ref: '#/components/responses/Unauthorized'
+                '403':
+                    description: Pedido de outro site, sem papel ADMIN ou impersonamento
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/ApiError'
+                '404':
+                    description: Compra não existe
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/ApiError'
+                '409':
+                    description: Não está paga (`PURCHASE_NOT_PAID`), mudou desde a leitura (`PURCHASE_CHANGED`) ou a Stripe recusou (`REFUND_REJECTED`)
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/ApiError'
+
+    /api/v1/webhooks/stripe:
+        post:
+            tags: [billing]
+            summary: Avisos da Stripe
+            description: Sem sessão nem `Origin`. A credencial é a assinatura do corpo.
+            parameters:
+                - name: Stripe-Signature
+                  in: header
+                  required: true
+                  schema: { type: string }
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema: { type: object }
+            responses:
+                '200':
+                    description: Recebido
+                '400':
+                    description: Assinatura inválida (`INVALID_SIGNATURE`)
                     content:
                         application/json:
                             schema:
@@ -2036,6 +2337,10 @@ paths:
                                                       type: array
                                                       description: Denúncias feitas pelo titular
                                                       items: { type: object }
+                                                  purchases:
+                                                      type: array
+                                                      description: Compras do titular, sem os ids da Stripe
+                                                      items: { type: object }
                                                   aiLogs:
                                                       type: array
                                                       description: Chamadas de IA do titular dentro da janela de retenção (prompt, resposta, tokens)
@@ -2075,7 +2380,7 @@ paths:
                                       properties:
                                           data:
                                               type: object
-                                              required: [imageCount, usedBytes]
+                                              required: [imageCount, usedBytes, quotaBytes]
                                               properties:
                                                   imageCount:
                                                       type: integer
@@ -2087,6 +2392,10 @@ paths:
                                                       minimum: 0
                                                       description: Soma de sizeBytes dos Files published do owner
                                                       example: 5242880
+                                                  quotaBytes:
+                                                      type: integer
+                                                      description: Cota da pessoa, com o espaço comprado
+                                                      example: 1073741824
                 '401':
                     description: Não autenticado
 
@@ -2667,6 +2976,17 @@ components:
                         $ref: '#/components/schemas/ApiError'
 
     schemas:
+        Purchase:
+            type: object
+            properties:
+                id: { type: string }
+                productKey: { type: string }
+                amountCents: { type: integer, description: Na menor unidade da moeda }
+                currency: { type: string, example: brl }
+                status: { type: string, enum: [pending, awaiting_payment, paid, failed, expired] }
+                refundedCents: { type: integer }
+                disputed: { type: boolean, description: Contestada no banco; o produto fica suspenso }
+                createdAt: { type: string, format: date-time }
         ModerationCaseRow:
             type: object
             properties:

@@ -14,6 +14,11 @@ type ModerationTexts = {
 	reason: string
 }
 
+export type PurchaseDetails = { product: string; amount: string }
+
+/** O título e o corpo também vão para o sino. */
+type PurchaseTexts = { subject: string; title: string; body: (details: PurchaseDetails) => string; action: string }
+
 /** Textos dos e-mails. Ficam fora do catálogo da interface, que vai inteiro para o navegador. */
 export type EmailTexts = {
 	footer: string
@@ -30,6 +35,11 @@ export type EmailTexts = {
 	moderationRemoved: ModerationTexts & { howToAppeal: string; action: string }
 	moderationRestored: ModerationTexts
 	moderationUpheld: ModerationTexts
+	purchasePaid: PurchaseTexts
+	purchaseFailed: PurchaseTexts
+	purchaseRefunded: PurchaseTexts
+	disputeOpened: PurchaseTexts
+	disputeClosed: PurchaseTexts
 	deletionRequested: {
 		subject: string
 		title: string
@@ -132,6 +142,40 @@ export const EMAIL_TEXTS: Record<AppLocale, EmailTexts> = {
 			title: { account: 'Seu recurso foi negado' },
 			body: { account: 'A administração leu o seu recurso e manteve o banimento da conta.' },
 			reason: 'Motivo:',
+		},
+		purchasePaid: {
+			subject: `Pagamento confirmado no ${app}`,
+			title: 'Pagamento confirmado',
+			body: ({ product, amount }) => `Recebemos ${amount} por ${product}. Já está na sua conta.`,
+			action: 'Ver minhas compras',
+		},
+		purchaseFailed: {
+			subject: `Pagamento não confirmado no ${app}`,
+			title: 'Pagamento não confirmado',
+			body: ({ product, amount }) =>
+				`O pagamento de ${amount} por ${product} não foi confirmado, e nada foi entregue. Você pode tentar de novo.`,
+			action: 'Ir para a loja',
+		},
+		purchaseRefunded: {
+			subject: `Reembolso no ${app}`,
+			title: 'Reembolso feito',
+			body: ({ product, amount }) =>
+				`Total devolvido até agora por ${product}: ${amount}. O prazo para o dinheiro aparecer depende do seu banco.`,
+			action: 'Ver minhas compras',
+		},
+		disputeOpened: {
+			subject: `Compra contestada no ${app}`,
+			title: 'Compra contestada',
+			body: ({ product, amount }) =>
+				`Quem comprou ${product}, por ${amount}, contestou o pagamento no banco. Responda pelo painel da Stripe dentro do prazo indicado lá.`,
+			action: 'Ver as compras',
+		},
+		disputeClosed: {
+			subject: `Contestação encerrada no ${app}`,
+			title: 'Contestação encerrada',
+			body: ({ product, amount }) =>
+				`A contestação da compra de ${product}, por ${amount}, terminou. O resultado está na lista de compras.`,
+			action: 'Ver as compras',
 		},
 		deletionRequested: {
 			subject: `Pedido de exclusão da sua conta no ${app}: 30 dias para desistir`,
@@ -236,6 +280,40 @@ export const EMAIL_TEXTS: Record<AppLocale, EmailTexts> = {
 			body: { account: 'The administrators read your appeal and kept the account ban.' },
 			reason: 'Reason:',
 		},
+		purchasePaid: {
+			subject: `Payment confirmed on ${app}`,
+			title: 'Payment confirmed',
+			body: ({ product, amount }) => `We received ${amount} for ${product}. It is already in your account.`,
+			action: 'See my purchases',
+		},
+		purchaseFailed: {
+			subject: `Payment not confirmed on ${app}`,
+			title: 'Payment not confirmed',
+			body: ({ product, amount }) =>
+				`The payment of ${amount} for ${product} was not confirmed, and nothing was delivered. You can try again.`,
+			action: 'Go to the store',
+		},
+		purchaseRefunded: {
+			subject: `Refund on ${app}`,
+			title: 'Refund issued',
+			body: ({ product, amount }) =>
+				`Total refunded so far for ${product}: ${amount}. When the money shows up depends on your bank.`,
+			action: 'See my purchases',
+		},
+		disputeOpened: {
+			subject: `Disputed purchase on ${app}`,
+			title: 'Disputed purchase',
+			body: ({ product, amount }) =>
+				`The buyer of ${product}, for ${amount}, disputed the payment with their bank. Respond in the Stripe dashboard before the deadline shown there.`,
+			action: 'See the purchases',
+		},
+		disputeClosed: {
+			subject: `Dispute closed on ${app}`,
+			title: 'Dispute closed',
+			body: ({ product, amount }) =>
+				`The dispute over the purchase of ${product}, for ${amount}, is over. The outcome is in the purchase list.`,
+			action: 'See the purchases',
+		},
 		deletionRequested: {
 			subject: `Request to delete your ${app} account: 30 days to change your mind`,
 			title: 'We received the request to delete your account',
@@ -338,6 +416,40 @@ export const EMAIL_TEXTS: Record<AppLocale, EmailTexts> = {
 			title: { account: 'Tu apelación fue rechazada' },
 			body: { account: 'La administración leyó tu apelación y mantuvo la suspensión de la cuenta.' },
 			reason: 'Motivo:',
+		},
+		purchasePaid: {
+			subject: `Pago confirmado en ${app}`,
+			title: 'Pago confirmado',
+			body: ({ product, amount }) => `Recibimos ${amount} por ${product}. Ya está en tu cuenta.`,
+			action: 'Ver mis compras',
+		},
+		purchaseFailed: {
+			subject: `Pago no confirmado en ${app}`,
+			title: 'Pago no confirmado',
+			body: ({ product, amount }) =>
+				`El pago de ${amount} por ${product} no se confirmó y no se entregó nada. Puedes intentarlo de nuevo.`,
+			action: 'Ir a la tienda',
+		},
+		purchaseRefunded: {
+			subject: `Reembolso en ${app}`,
+			title: 'Reembolso realizado',
+			body: ({ product, amount }) =>
+				`Total devuelto hasta ahora por ${product}: ${amount}. El plazo para ver el dinero depende de tu banco.`,
+			action: 'Ver mis compras',
+		},
+		disputeOpened: {
+			subject: `Compra disputada en ${app}`,
+			title: 'Compra disputada',
+			body: ({ product, amount }) =>
+				`Quien compró ${product}, por ${amount}, disputó el pago en su banco. Responde en el panel de Stripe antes del plazo indicado allí.`,
+			action: 'Ver las compras',
+		},
+		disputeClosed: {
+			subject: `Disputa cerrada en ${app}`,
+			title: 'Disputa cerrada',
+			body: ({ product, amount }) =>
+				`La disputa por la compra de ${product}, por ${amount}, terminó. El resultado está en la lista de compras.`,
+			action: 'Ver las compras',
 		},
 		deletionRequested: {
 			subject: `Solicitud de eliminación de tu cuenta en ${app}: 30 días para cancelarla`,

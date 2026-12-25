@@ -1,4 +1,5 @@
 import { defineConfig, devices } from '@playwright/test'
+import { FAKE_STRIPE_WEBHOOK_SECRET } from './scripts/lib/fakeStripe.cjs'
 import {
 	E2E_CAPTCHA_BASE_URL,
 	E2E_CAPTCHA_PORT,
@@ -54,6 +55,9 @@ function appServer(port: number, baseUrl: string, extraEnv: Record<string, strin
 			TURNSTILE_SITE_KEY: '',
 			TURNSTILE_SECRET_KEY: '',
 			TURNSTILE_FAKE_URL: '',
+			STRIPE_SECRET_KEY: 'sk_test_e2e',
+			STRIPE_WEBHOOK_SECRET: FAKE_STRIPE_WEBHOOK_SECRET,
+			STRIPE_FAKE_URL: E2E_FAKES_URL,
 			...extraEnv,
 		},
 	} as const
@@ -106,6 +110,10 @@ export default defineConfig({
 			TURNSTILE_SITE_KEY: 'e2e-site-key',
 			TURNSTILE_SECRET_KEY: 'e2e-secret-key',
 			TURNSTILE_FAKE_URL: `${E2E_FAKES_URL}/turnstile/siteverify`,
+			// Sem pagamentos: a loja não existe.
+			STRIPE_SECRET_KEY: '',
+			STRIPE_WEBHOOK_SECRET: '',
+			STRIPE_FAKE_URL: '',
 		}),
 	],
 })

@@ -18,6 +18,7 @@ erDiagram
   User ||--o{ ModerationCase : ownerId
   User ||--o{ ContentReport : reporterId
   ModerationCase ||--o{ ContentReport : caseId
+  User ||--o{ Purchase : userId
   User ||--o{ Notification : userId
   User ||--o{ PushSubscription : userId
 ```
@@ -39,6 +40,7 @@ Sem relações Prisma declaradas: o vínculo é por `ObjectId` guardado (`userId
 | `AiLog`                 | Auditoria de chamada de IA (fornecedor, modelo, prompt, resposta, tokens, tempo). Conteúdo do usuário                                  |
 | `ModerationCase`        | Um por conteúdo (`@@unique([contentType, contentId])`): situação, decisões e recurso. Ver abaixo                                       |
 | `ContentReport`         | Denúncia: uma por pessoa e caso                                                                                                        |
+| `Purchase`              | Compra única: preço e quantidade do momento, situação, reembolso e contestação. Ver abaixo                                             |
 | `Notification`          | Sino in-app                                                                                                                            |
 | `PushSubscription`      | Aparelho inscrito no Web Push (`endpoint` único)                                                                                       |
 | `Example`               | Exemplo de arquitetura (não é domínio)                                                                                                 |
@@ -60,7 +62,7 @@ Sem relações Prisma declaradas: o vínculo é por `ObjectId` guardado (`userId
 ### `File`
 
 - `key` único: `{ownerId}/{categoria}/{hash}.webp` (e `{hash}.thumb.webp` em `thumbnailKey`). Legados podem ter outras extensões e não ter thumbnail.
-- `sizeBytes` = principal + thumbnail; só `status = published` conta na cota (1 GiB).
+- `sizeBytes` = principal + thumbnail; só `status = published` conta na cota (1 GiB mais `User.extraStorageMb`).
 - Ciclo: `pending` → `published` | `failed`; `orphan` quando substituído/removido; o `retention-purge` apaga os objetos de órfãos com mais de 7 dias (as **duas** chaves).
 
 ### `Job`
@@ -85,6 +87,13 @@ Sem relações Prisma declaradas: o vínculo é por `ObjectId` guardado (`userId
 - `status`: `open` | `dismissed` | `removed` | `appealed` | `upheld`. Os três últimos são "fora do ar". Só mude por `DECISION_RULES` (`src/constants/moderation.ts`), dentro de `decideModeration`.
 - `decisions` só cresce; a última é a que vale. O que esconde o conteúdo é a data gravada **nele** (`User.bannedAt` na conta), não o caso.
 - Dado pessoal: exportação sem quem denunciou e sem caso ainda não decidido; caso dispensado vence com a auditoria; o hard purge apaga os casos sobre a pessoa e as denúncias dela.
+
+### `Purchase`
+
+- `status`: `pending` | `awaiting_payment` (Pix ou boleto) | `paid` | `failed` | `expired`. É cópia do que a Stripe diz: só `SyncPurchase` grava, com `version` conferida (`saveState`), e a entrega (`unitsDelivered`) muda na mesma transação.
+- `amountCents`, `currency` e `units` são os da hora da compra; mudar `PRODUCTS` não muda compra antiga. `productKey` nunca é renomeada nem apagada (`retired` tira de venda).
+- `User.extraStorageMb` só muda por `addExtraStorage` (soma atômica, sem ficar negativo).
+- Registro financeiro: entra na exportação (sem os ids da Stripe) e **fica** depois do hard purge, ligado à conta anonimizada.
 
 ### `AiLog`, `Notification`, `PushSubscription`
 

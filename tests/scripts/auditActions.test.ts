@@ -73,6 +73,7 @@ describe('ações de auditoria usadas no código', () => {
 				'regenerateRecoveryCodes',
 				'appealModeration',
 				'decideModeration',
+				'refundPurchase',
 			].map((name) => read(`src/useCases/${name}.usecase.ts`)),
 			read('src/useCases/shared/linkGoogle.ts'),
 			read('src/useCases/shared/secondFactor.ts'),

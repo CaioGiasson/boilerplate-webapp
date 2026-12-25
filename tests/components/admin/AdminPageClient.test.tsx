@@ -13,12 +13,15 @@ jest.mock('@/components/admin/AdminUsersSection', () => ({ AdminUsersSection: ()
 jest.mock('@/components/admin/AdminModerationSection', () => ({
 	AdminModerationSection: () => <p>MODERATION-SECTION</p>,
 }))
+jest.mock('@/components/admin/AdminPurchasesSection', () => ({ AdminPurchasesSection: () => <p>PURCHASES-SECTION</p> }))
 jest.mock('@/components/admin/AdminAuditSection', () => ({ AdminAuditSection: () => <p>AUDIT-SECTION</p> }))
 
 describe('AdminPageClient', () => {
 	it('admin vê as abas e troca entre usuários e auditoria', () => {
 		authState = { user: { role: 'ADMIN' }, loading: false }
-		const { container, unmount } = renderInJsdom(<AdminPageClient moderationEnabled={false} />)
+		const { container, unmount } = renderInJsdom(
+			<AdminPageClient moderationEnabled={false} billingEnabled={false} />
+		)
 
 		const tabs = Array.from(container.querySelectorAll('[role="tab"]'))
 		expect(tabs.map((tab) => tab.textContent)).toEqual(['tabUsers', 'tabAudit'])
@@ -38,7 +41,7 @@ describe('AdminPageClient', () => {
 	])('com a moderação %s, ?tab=moderation abre a aba certa', (_label, enabled, expected) => {
 		authState = { user: { role: 'ADMIN' }, loading: false }
 		const { container, unmount } = renderInJsdom(
-			<AdminPageClient moderationEnabled={enabled} initialTab="moderation" />
+			<AdminPageClient moderationEnabled={enabled} billingEnabled={enabled} initialTab="moderation" />
 		)
 
 		expect(container.querySelector('[role="tabpanel"]')?.textContent).toBe(expected)
@@ -51,7 +54,9 @@ describe('AdminPageClient', () => {
 		['visitante', null],
 	])('%s vê acesso negado e nenhuma seção', (_label, user) => {
 		authState = { user, loading: false }
-		const { container, unmount } = renderInJsdom(<AdminPageClient moderationEnabled={false} />)
+		const { container, unmount } = renderInJsdom(
+			<AdminPageClient moderationEnabled={false} billingEnabled={false} />
+		)
 
 		expect(container.querySelector('[data-testid="admin-access-denied"]')).not.toBeNull()
 		expect(container.querySelector('[role="tablist"]')).toBeNull()
@@ -60,7 +65,9 @@ describe('AdminPageClient', () => {
 
 	it('enquanto carrega a sessão mostra só o aviso', () => {
 		authState = { user: null, loading: true }
-		const { container, unmount } = renderInJsdom(<AdminPageClient moderationEnabled={false} />)
+		const { container, unmount } = renderInJsdom(
+			<AdminPageClient moderationEnabled={false} billingEnabled={false} />
+		)
 
 		expect(container.textContent).toContain('loading')
 		expect(container.querySelector('[role="tablist"]')).toBeNull()

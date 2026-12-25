@@ -1,3 +1,5 @@
+import { getDependencies } from '@/container/dependencies'
+import { getBillingService } from '@/services/Billing/Stripe.service'
 import { getEmailService } from '@/services/Email/Email.service'
 import type { PeriodicJobs } from '@/jobs/periodic'
 import type { JobHandlers } from '@/jobs/processNextJob'
@@ -20,7 +22,15 @@ export function buildJobHandlers(): JobHandlers {
 	}
 }
 
-/** Tarefas que se repetem. O boilerplate não traz nenhuma; exemplo em docs/operators/jobs.md. */
+/** Tarefas que se repetem. Guia: docs/operators/jobs.md. */
 export function buildPeriodicJobs(): PeriodicJobs {
-	return {}
+	if (!getBillingService().isEnabled()) return {}
+	return {
+		'billing.sweep': {
+			everySeconds: 15 * 60,
+			run: async () => {
+				await getDependencies().sweepPurchasesUseCase.run()
+			},
+		},
+	}
 }

@@ -12,6 +12,7 @@ Trilha **append-only** das ações sensíveis: quem fez o quê, em qual conta, q
 | `admin.moderation_dismissed`           | `decideModeration`: denúncias dispensadas                                      | `admin`     |
 | `admin.moderation_restored`            | `decideModeration`: remoção desfeita                                           | `admin`     |
 | `admin.moderation_appeal_denied`       | `decideModeration`: recurso negado                                             | `admin`     |
+| `admin.purchase_refunded`              | `refundPurchase` (`metadata.purchaseId/amountCents/currency`)                  | `admin`     |
 | `user.moderation_appealed`             | `appealModeration`                                                             | `user`      |
 | `user.password_changed`                | `changeUserPassword`                                                           | `user`      |
 | `user.password_reset`                  | `resetPassword`                                                                | `user`      |

@@ -71,6 +71,44 @@ async function addPhoto(prisma, s3, env, user, hue) {
 	})
 }
 
+/** Compra paga na Stripe simulada, para o reembolso e a contestação funcionarem também nos exemplos. */
+async function addPurchase(prisma, env, user, { productKey, units, amountCents, hours, action }) {
+	const purchase = await prisma.purchase.create({
+		data: {
+			userId: user.id,
+			productKey,
+			units,
+			amountCents,
+			currency: 'brl',
+			status: action === 'pix' ? 'awaiting_payment' : 'paid',
+			unitsDelivered: action === 'pix' ? 0 : units,
+			checkoutSessionId: randomUUID(),
+			createdAt: ago(hours),
+			paidAt: action === 'pix' ? null : ago(hours),
+		},
+	})
+	const response = await fetch(`${env.STRIPE_FAKE_URL}/v1/checkout/sessions`, {
+		method: 'POST',
+		body: new URLSearchParams({
+			'metadata[purchaseId]': purchase.id,
+			'payment_intent_data[metadata][purchaseId]': purchase.id,
+			'line_items[0][price_data][unit_amount]': amountCents,
+			'line_items[0][price_data][currency]': 'brl',
+			'line_items[0][price_data][product_data][name]': productKey,
+			success_url: `${env.APP_BASE_URL}/pt/store?purchase=${purchase.id}`,
+			cancel_url: `${env.APP_BASE_URL}/pt/store`,
+			expires_at: Math.floor(Date.now() / 1000) + 3600,
+		}),
+	})
+	const session = await response.json()
+	await fetch(session.url, {
+		method: 'POST',
+		body: new URLSearchParams({ action, webhook: 'off' }),
+		redirect: 'manual',
+	})
+	await prisma.purchase.update({ where: { id: purchase.id }, data: { checkoutSessionId: session.id } })
+}
+
 /** @param {Record<string, string>} env ambiente de `buildDemoEnv` */
 export async function seedDemo(env) {
 	// Num clone novo o Prisma Client só existe depois do `prisma generate` que a própria demo roda.
@@ -220,6 +258,20 @@ export async function seedDemo(env) {
 			},
 		})
 		await prisma.user.update({ where: { id: helena.id }, data: { bannedAt: ago(48) } })
+		const storage = { productKey: 'storage_10gb', units: 10 * 1024, amountCents: 1990 }
+		await addPurchase(prisma, env, marina, { ...storage, hours: 24 * 12, action: 'card' })
+		await addPurchase(prisma, env, beatriz, { ...storage, hours: 30, action: 'card' })
+		await addPurchase(prisma, env, marina, {
+			productKey: 'storage_50gb',
+			units: 50 * 1024,
+			amountCents: 6990,
+			hours: 0,
+			action: 'pix',
+		})
+		await prisma.user.updateMany({
+			where: { id: { in: [marina.id, beatriz.id] } },
+			data: { extraStorageMb: storage.units },
+		})
 		await prisma.featureFlag.createMany({
 			data: ['ai_enabled', 'moderation_enabled'].map((key) => ({ key, value: true })),
 		})

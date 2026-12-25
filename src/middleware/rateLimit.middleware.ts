@@ -186,6 +186,13 @@ const reportRateLimiter = new InMemoryRateLimiter({
 	lockoutsMs: [AUTH_RATE_LIMIT_WINDOW_MS],
 })
 
+/** Abrir pagamento ou conferir uma compra: cada pedido consulta a Stripe. A volta do pagamento confere sozinha. */
+export const BILLING_RATE_LIMIT_MAX = 30
+const billingRateLimiter = new InMemoryRateLimiter({
+	max: BILLING_RATE_LIMIT_MAX,
+	lockoutsMs: [AUTH_RATE_LIMIT_WINDOW_MS],
+})
+
 const twoFactorUserRateLimiter = new InMemoryRateLimiter({ max: TWO_FACTOR_USER_RATE_LIMIT_MAX })
 const twoFactorIpRateLimiter = new InMemoryRateLimiter({
 	max: TWO_FACTOR_IP_RATE_LIMIT_MAX,
@@ -203,6 +210,7 @@ export function resetAuthRateLimitStoreForTests(): void {
 	captchaIpRateLimiter.clear()
 	aiRateLimiter.clear()
 	reportRateLimiter.clear()
+	billingRateLimiter.clear()
 	fileUploadRateLimiter.clear()
 	twoFactorUserRateLimiter.clear()
 	twoFactorIpRateLimiter.clear()
@@ -258,6 +266,10 @@ export function assertAiRateLimit(userId: string): void {
 
 export function assertReportRateLimit(userId: string): void {
 	reportRateLimiter.consume(userId)
+}
+
+export function assertBillingRateLimit(userId: string): void {
+	billingRateLimiter.consume(userId)
 }
 
 export function assertFileUploadRateLimit(userId: string): void {

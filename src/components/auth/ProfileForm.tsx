@@ -15,12 +15,12 @@ import { useAuth } from '@/components/auth/AuthProvider'
 import { useProfileForm } from '@/components/auth/useProfileForm'
 
 /** Outra conta aberta em outra aba remonta a tela: senha digitada e foto pendente não passam de uma conta para a outra. */
-export function ProfileForm() {
+export function ProfileForm({ storeEnabled }: { storeEnabled: boolean }) {
 	const { user } = useAuth()
-	return <ProfileFormContent key={user?.id} />
+	return <ProfileFormContent key={user?.id} storeEnabled={storeEnabled} />
 }
 
-function ProfileFormContent() {
+function ProfileFormContent({ storeEnabled }: { storeEnabled: boolean }) {
 	const profile = useProfileForm()
 	const t = useTranslations('profile')
 
@@ -105,6 +105,7 @@ function ProfileFormContent() {
 				<ProfileTwoFactorSection />
 
 				<ProfileStatisticsSection
+					storeEnabled={storeEnabled}
 					statisticsLoading={profile.statisticsLoading}
 					statisticsLoaded={profile.statisticsLoaded}
 					statisticsFileCount={profile.statisticsFileCount}

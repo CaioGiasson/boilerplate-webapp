@@ -1,5 +1,9 @@
-/** Per-user published object cap (avatars + gallery). Billing alerts stay out of scope. */
+/** Espaço de cada pessoa, antes do que ela comprar. */
 export const USER_STORAGE_QUOTA_BYTES = 1024 * 1024 * 1024
+
+export function storageQuotaBytes(extraStorageMb: number): number {
+	return USER_STORAGE_QUOTA_BYTES + extraStorageMb * 1024 * 1024
+}
 
 export const STORAGE_WARN_PERCENT = 60
 export const STORAGE_CRITICAL_PERCENT = 90

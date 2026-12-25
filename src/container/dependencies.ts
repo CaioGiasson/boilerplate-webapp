@@ -57,6 +57,14 @@ import DecideModeration from '@/useCases/decideModeration.usecase'
 import GetModerationAppeal from '@/useCases/getModerationAppeal.usecase'
 import AppealModeration from '@/useCases/appealModeration.usecase'
 import { getWebPushService } from '@/services/WebPush/WebPush.service'
+import StartCheckout from '@/useCases/startCheckout.usecase'
+import RefreshPurchase from '@/useCases/refreshPurchase.usecase'
+import ListPurchases from '@/useCases/listPurchases.usecase'
+import ListAdminPurchases from '@/useCases/listAdminPurchases.usecase'
+import RefundPurchase from '@/useCases/refundPurchase.usecase'
+import ProcessBillingWebhook from '@/useCases/processBillingWebhook.usecase'
+import SweepPurchases from '@/useCases/sweepPurchases.usecase'
+import SyncPurchase from '@/useCases/syncPurchase.usecase'
 import type { CaptchaPort } from '@/services/Captcha/captcha.port'
 import { getCaptchaService } from '@/services/Captcha/Turnstile.service'
 import type { WebPushPort } from '@/services/WebPush/webPush.port'
@@ -124,6 +132,13 @@ export type AppDependencies = {
 	decideModerationUseCase: DecideModeration
 	getModerationAppealUseCase: GetModerationAppeal
 	appealModerationUseCase: AppealModeration
+	startCheckoutUseCase: StartCheckout
+	refreshPurchaseUseCase: RefreshPurchase
+	listPurchasesUseCase: ListPurchases
+	listAdminPurchasesUseCase: ListAdminPurchases
+	refundPurchaseUseCase: RefundPurchase
+	processBillingWebhookUseCase: ProcessBillingWebhook
+	sweepPurchasesUseCase: SweepPurchases
 }
 
 let cachedDependencies: AppDependencies | null = null
@@ -194,6 +209,14 @@ export function getDependencies(): AppDependencies {
 	const decideModerationUseCase = new DecideModeration(createNotificationUseCase)
 	const getModerationAppealUseCase = new GetModerationAppeal()
 	const appealModerationUseCase = new AppealModeration()
+	const syncPurchase = new SyncPurchase(createNotificationUseCase)
+	const startCheckoutUseCase = new StartCheckout(syncPurchase)
+	const refreshPurchaseUseCase = new RefreshPurchase(syncPurchase)
+	const listPurchasesUseCase = new ListPurchases()
+	const listAdminPurchasesUseCase = new ListAdminPurchases()
+	const refundPurchaseUseCase = new RefundPurchase(syncPurchase)
+	const processBillingWebhookUseCase = new ProcessBillingWebhook(syncPurchase)
+	const sweepPurchasesUseCase = new SweepPurchases(syncPurchase)
 
 	cachedDependencies = {
 		exampleService,
@@ -257,6 +280,13 @@ export function getDependencies(): AppDependencies {
 		decideModerationUseCase,
 		getModerationAppealUseCase,
 		appealModerationUseCase,
+		startCheckoutUseCase,
+		refreshPurchaseUseCase,
+		listPurchasesUseCase,
+		listAdminPurchasesUseCase,
+		refundPurchaseUseCase,
+		processBillingWebhookUseCase,
+		sweepPurchasesUseCase,
 	}
 
 	return cachedDependencies

@@ -4,6 +4,7 @@ import type { SettingEntry } from '@/managers/Settings.manager'
 import { escapeRegex } from '@/utils/escapeRegex'
 import { canonicalizeNickname } from '@/utils/nickname'
 import { mapUser, type UserEntity } from '@/repositories/User.dto'
+import { storageQuotaBytes } from '@/constants/storageQuota'
 import { activeWhere, isUniqueConstraintError } from '@/repositories/User.helpers'
 import { keysetOrderBy, keysetWhere, type KeysetCursor, type PageOrder } from '@/utils/pagination'
 
@@ -435,6 +436,36 @@ export default class UserRepository {
 			await this.prisma.user.update({ where: { id }, data: { googleSub } })
 		} catch (error: unknown) {
 			throw new RepositoryError('Failed to store Google account id', error)
+		}
+	}
+
+	/** Cota padrão mais o espaço comprado. */
+	async findStorageQuotaBytes(id: string): Promise<number> {
+		try {
+			const user = await this.prisma.user.findUnique({ where: { id }, select: { extraStorageMb: true } })
+			return storageQuotaBytes(user?.extraStorageMb ?? 0)
+		} catch (error: unknown) {
+			throw new RepositoryError('Failed to read storage quota', error)
+		}
+	}
+
+	/** Chame dentro de transação: a soma parte do valor lido, e o Mongo recusa a segunda gravação simultânea. */
+	async addExtraStorage(id: string, deltaMb: number): Promise<void> {
+		try {
+			const user = await this.prisma.user.findUnique({ where: { id }, select: { extraStorageMb: true } })
+			const extraStorageMb = Math.max(0, (user?.extraStorageMb ?? 0) + deltaMb)
+			await this.prisma.user.updateMany({ where: { id }, data: { extraStorageMb } })
+		} catch (error: unknown) {
+			throw new RepositoryError('Failed to update extra storage', error)
+		}
+	}
+
+	async listAdmins(): Promise<UserEntity[]> {
+		try {
+			const rows = await this.prisma.user.findMany({ where: activeWhere({ role: 'ADMIN' }) })
+			return rows.map((row) => mapUser(row)).filter(({ bannedAt }) => bannedAt === null)
+		} catch (error: unknown) {
+			throw new RepositoryError('Failed to list admins', error)
 		}
 	}
 

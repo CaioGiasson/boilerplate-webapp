@@ -44,6 +44,7 @@ Validadas no boot por `validateEnv()` (`src/config/env.ts`, chamada em `instrume
 - **Web Push**: `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` (as três ou nenhuma), `WEB_PUSH_ALLOWED_HOSTS` (extra), `NOTIFICATION_RETENTION_DAYS`
 - **2FA**: `TWO_FACTOR_ENCRYPTION_KEY` (32 bytes em base64; opcional, mas **inválida recusa o boot**)
 - **Captcha**: `TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY` (as duas ou nenhuma), `TURNSTILE_FAKE_URL` (só E2E)
+- **Compras**: `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` (as duas ou nenhuma; chave de teste recusada em produção), `STRIPE_FAKE_URL` (demo e E2E)
 - **Jobs**: `JOBS_WORKER` (`off` desliga), `JOBS_POLL_INTERVAL_MS`, `JOBS_SUCCEEDED_RETENTION_DAYS`, `JOBS_FAILED_RETENTION_DAYS`
 - **Retenção**: `AUDIT_LOG_RETENTION_DAYS` (365), `AI_LOG_RETENTION_DAYS`, `NOTIFICATION_RETENTION_DAYS`
 - **E2E**: `E2E_DATABASE_URL`, `E2E_PORT`
@@ -59,6 +60,7 @@ Inventário completo por arquivo em [`requests/README.md`](requests/README.md); 
 - **Arquivos**: `files/uploads`, `files/uploads/[id]`, `files/uploads/[id]/complete`
 - **Admin**: `admin/users`, `admin/users/[id]/impersonation-token`, `admin/audit-events`, `admin/moderation/{cases,cases/[id],decisions}`
 - **Moderação**: `moderation/reports`, `moderation/appeal` (GET/POST, sem sessão: a credencial é o link assinado, `appealToken.ts`)
+- **Compras**: `purchases`, `purchases/checkout`, `purchases/[id]/refresh`, `admin/purchases`, `admin/purchases/[id]/refund`, `webhooks/stripe` (sem sessão nem `Origin`: a credencial é a assinatura do corpo)
 - **IA**: `ai/summaries` (SSE)
 - **Notificações**: `notifications`, `notifications/read-all`, `notifications/[id]/read`
 - **Push**: `push/vapid-public-key`, `push/subscriptions` (POST/DELETE), `push/test`
@@ -71,7 +73,7 @@ Envelope: `ApiPresenter` (`success` + `message` + `data` / `success: false` + `c
 
 ## Borda HTTP de conta e segurança
 
-- **CSRF:** `assertSameOrigin` em toda rota que grava (`tests/conventions/sameOrigin.test.ts` confere cada uma). A origem esperada é a de `APP_BASE_URL` (`getPublicOrigin`), nunca a de `request.nextUrl` nem `x-forwarded-host`: atrás de proxy a URL da request é a interna. O boot exige a variável, com https, em builds de produção.
+- **CSRF:** `assertSameOrigin` em toda rota que grava, menos o webhook assinado (`tests/conventions/sameOrigin.test.ts` confere cada uma). A origem esperada é a de `APP_BASE_URL` (`getPublicOrigin`), nunca a de `request.nextUrl` nem `x-forwarded-host`: atrás de proxy a URL da request é a interna. O boot exige a variável, com https, em builds de produção.
 - **Rate limit:** em memória por processo (`rateLimit.middleware.ts`, `assertAuthRateLimit`), por IP (IPv6 por /64). O IP vem de `extractClientIp` (`src/utils/clientIp.ts`): cabeçalho de CDN só com `TRUSTED_PROXY`, senão o último endereço do `X-Forwarded-For` ([`docs/operators/reverse-proxy.md`](docs/operators/reverse-proxy.md)); N réplicas não são previstas; as limitações estão em [`docs/known-issues/scalability.md`](docs/known-issues/scalability.md) (ESC-01…ESC-10).
 - **Captcha:** `assertCaptcha` (`captcha.middleware.ts`) em `register`, `login` e `password/forgot`, depois do limite e da validação do corpo; `CaptchaPort` com `TurnstileService`. A chave pública é lida na página, em tempo de execução, e a CSP só ganha a origem com ele ligado (`src/proxy.ts`).
 - **Cookies:** `app-session` / `__Host-app-session`, `app-device`, `app-theme`, `app-locale`. Em produção o prefixo `__Host-` exige HTTPS.
@@ -125,7 +127,7 @@ Ver `CONTEXT.md` (produto) e [`docs/operators/pwa.md`](docs/operators/pwa.md). `
 - `JobRepository.enqueue` na transação do use case (outbox); `claimNext` atômico; entrega ao menos uma vez.
 - Nova tentativa com espera de 30 s a 1 h, `maxAttempts` 5; `PostponeJob` adia sem contar tentativa. A trava de 60 s é renovada enquanto o job roda, e o job de um worker morto é retomado.
 - Uma execução por tipo em cada instância, ou o que `JOB_LIMITS` disser.
-- Catálogo em `src/jobs/types.ts`, handlers em `src/jobs/registry.ts` (`email.send`), tarefas periódicas em `buildPeriodicJobs` (nenhuma vem pronta; registro único em `Job`, um executor por vez).
+- Catálogo em `src/jobs/types.ts`, handlers em `src/jobs/registry.ts` (`email.send`), tarefas periódicas em `buildPeriodicJobs` (`billing.sweep`, só com a Stripe ligada; registro único em `Job`, um executor por vez).
 - `registerNodeInstrumentation` liga o worker (`JOBS_WORKER=off` desliga). `src/lib/gracefulShutdown.ts` espera requisições e job por até `SHUTDOWN_TIMEOUT_SECONDS`; exige `NEXT_MANUAL_SIG_HANDLE`, já na imagem e no `npm start`.
 - O payload é zerado ao concluir.
 

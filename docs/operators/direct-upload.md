@@ -51,7 +51,7 @@ A URL de envio nunca alcança o endereço final, então o arquivo publicado não
 
 | Código                   | Status | Quando                                                          |
 | ------------------------ | ------ | --------------------------------------------------------------- |
-| `STORAGE_QUOTA_EXCEEDED` | 403    | Não cabe na cota de 1 GiB, somadas as reservas da última hora   |
+| `STORAGE_QUOTA_EXCEEDED` | 403    | Não cabe na cota da pessoa, somadas as reservas da última hora  |
 | `UPLOAD_NOT_RECEIVED`    | 409    | Confirmação antes de o arquivo chegar; pode tentar de novo      |
 | `UPLOAD_EXPIRED`         | 409    | Mais de 1 hora entre o pedido e a confirmação                   |
 | `UPLOAD_REJECTED`        | 400    | O conteúdo não é do tipo anunciado, ou o tamanho não bate       |

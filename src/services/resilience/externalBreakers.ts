@@ -1,3 +1,4 @@
+import Stripe from 'stripe'
 import { AiVendorError } from '@/services/AI/AiVendorError'
 import { CircuitBreaker } from '@/utils/circuitBreaker'
 
@@ -38,10 +39,22 @@ export const turnstileCircuitBreaker = new CircuitBreaker('turnstile', {
 	resetTimeoutMs: 30_000,
 })
 
+/** Pedido recusado (reembolso acima do valor, sessão que não existe) não prova que a Stripe caiu. */
+const isStripeDown = (error: unknown): boolean =>
+	!(error instanceof Stripe.errors.StripeInvalidRequestError) &&
+	!(error instanceof Stripe.errors.StripeIdempotencyError)
+
+export const stripeCircuitBreaker = new CircuitBreaker('stripe', {
+	failureThreshold: 5,
+	resetTimeoutMs: 30_000,
+	isFailure: isStripeDown,
+})
+
 export function resetExternalBreakersForTests(): void {
 	brevoCircuitBreaker.resetForTests()
 	spacesCircuitBreaker.resetForTests()
 	anthropicCircuitBreaker.resetForTests()
 	openAiCircuitBreaker.resetForTests()
 	turnstileCircuitBreaker.resetForTests()
+	stripeCircuitBreaker.resetForTests()
 }

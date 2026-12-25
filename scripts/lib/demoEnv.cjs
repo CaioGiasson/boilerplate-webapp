@@ -7,6 +7,7 @@ const { join } = require('node:path')
 const { parse } = require('dotenv')
 const { randomBytes } = require('node:crypto')
 const webpush = require('web-push')
+const { FAKE_STRIPE_WEBHOOK_SECRET } = require('./fakeStripe.cjs')
 
 /**
  * Nomes declarados nos arquivos `.env*` da raiz, inclusive os comentados do `.env.example`.
@@ -67,6 +68,9 @@ function buildDemoEnv({ inherited, envKeys, databaseUrl, port, fakesOrigin }) {
 		AI_PROVIDER: 'anthropic,openai',
 		ANTHROPIC_API_KEY: 'demo',
 		ANTHROPIC_BASE_URL: `${fakesOrigin}/anthropic`,
+		STRIPE_SECRET_KEY: 'sk_test_demo',
+		STRIPE_WEBHOOK_SECRET: FAKE_STRIPE_WEBHOOK_SECRET,
+		STRIPE_FAKE_URL: fakesOrigin,
 		OPENAI_API_KEY: 'demo',
 		OPENAI_BASE_URL: `${fakesOrigin}/openai/v1`,
 	}

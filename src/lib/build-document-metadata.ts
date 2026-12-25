@@ -10,6 +10,7 @@ export type DocumentTitleKey =
 	| 'terms'
 	| 'admin'
 	| 'appeal'
+	| 'store'
 	| 'notifications'
 
 export async function buildDocumentMetadata(locale: string, key?: DocumentTitleKey): Promise<Metadata> {

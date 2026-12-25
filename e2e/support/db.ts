@@ -76,6 +76,23 @@ export async function spendAiTokens(email: string, tokenCost: number): Promise<v
 	})
 }
 
+/** Compra já paga, só para aparecer nas telas: não existe na Stripe simulada. */
+export async function createPaidPurchase(userId: string): Promise<void> {
+	await prismaClient().purchase.create({
+		data: {
+			userId,
+			productKey: 'storage_10gb',
+			units: 10 * 1024,
+			unitsDelivered: 10 * 1024,
+			amountCents: 1990,
+			currency: 'brl',
+			status: 'paid',
+			paidAt: new Date(),
+			checkoutSessionId: `e2e_${userId}`,
+		},
+	})
+}
+
 async function userIdOf(email: string): Promise<string> {
 	return (await prismaClient().user.findFirstOrThrow({ where: { email }, select: { id: true } })).id
 }
@@ -103,6 +120,7 @@ export async function deleteE2eUsers(): Promise<void> {
 	await prismaClient().activeSession.deleteMany({ where: { userId: { in: ids } } })
 	await prismaClient().aiLog.deleteMany({ where: { userId: { in: ids } } })
 	await prismaClient().notification.deleteMany({ where: { userId: { in: ids } } })
+	await prismaClient().purchase.deleteMany({ where: { userId: { in: ids } } })
 	await prismaClient().contentReport.deleteMany({ where: { reporterId: { in: ids } } })
 	await prismaClient().moderationCase.deleteMany({ where: { ownerId: { in: ids } } })
 	await prismaClient().auditEvent.deleteMany({

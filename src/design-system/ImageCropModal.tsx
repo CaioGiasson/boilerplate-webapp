@@ -56,7 +56,13 @@ export function ImageCropModal({
 	if (!open || !imageSrc) return null
 
 	return (
-		<div className="fixed inset-0 z-[200]" data-testid={testId} role="dialog" aria-modal="true" aria-label={title}>
+		<div
+			className="fixed inset-0 z-overlay"
+			data-testid={testId}
+			role="dialog"
+			aria-modal="true"
+			aria-label={title}
+		>
 			<button
 				type="button"
 				className="absolute inset-0 bg-black/50"

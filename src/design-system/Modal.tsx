@@ -4,7 +4,7 @@ import * as React from 'react'
 import * as DialogPrimitive from '@radix-ui/react-dialog'
 import { X } from 'lucide-react'
 import { cn } from '@/lib/utils'
-import { isPortaledMenuEventTarget } from '@/utils/pointerHover'
+import { isPortaledLayerEventTarget } from '@/utils/pointerHover'
 
 export type ModalSize = 'sm' | 'md' | 'lg'
 
@@ -30,7 +30,7 @@ const SIZE_CLASS: Record<ModalSize, string> = {
 
 /**
  * Diálogo modal acessível (Radix): foco preso, Escape e clique fora fecham, rolagem do fundo travada.
- * Controlado: quem abre é `open`/`onOpenChange`. Menus em portal (select, dropdown) abertos dentro dele
+ * Controlado: quem abre é `open`/`onOpenChange`. Menus (select, dropdown) e toasts por cima dele
  * não contam como "clique fora".
  */
 export function Modal({
@@ -44,8 +44,8 @@ export function Modal({
 	size = 'md',
 	'data-testid': testId,
 }: ModalProps) {
-	const ignorePortaledMenu = (event: { target: EventTarget | null; preventDefault: () => void }) => {
-		if (isPortaledMenuEventTarget(event.target)) {
+	const ignorePortaledLayer = (event: { target: EventTarget | null; preventDefault: () => void }) => {
+		if (isPortaledLayerEventTarget(event.target)) {
 			event.preventDefault()
 		}
 	}
@@ -53,14 +53,14 @@ export function Modal({
 	return (
 		<DialogPrimitive.Root open={open} onOpenChange={onOpenChange}>
 			<DialogPrimitive.Portal>
-				<DialogPrimitive.Overlay className="fixed inset-0 z-[200] bg-black/50" />
+				<DialogPrimitive.Overlay className="fixed inset-0 z-overlay bg-black/50" />
 				<DialogPrimitive.Content
 					data-testid={testId}
 					{...(description ? {} : { 'aria-describedby': undefined })}
-					onInteractOutside={ignorePortaledMenu}
-					onPointerDownOutside={ignorePortaledMenu}
+					onInteractOutside={ignorePortaledLayer}
+					onPointerDownOutside={ignorePortaledLayer}
 					className={cn(
-						'fixed top-1/2 left-1/2 z-[200] flex max-h-[calc(100%-1.5rem)] w-[calc(100%-1.5rem)] -translate-x-1/2 -translate-y-1/2 flex-col',
+						'fixed top-1/2 left-1/2 z-overlay flex max-h-[calc(100%-1.5rem)] w-[calc(100%-1.5rem)] -translate-x-1/2 -translate-y-1/2 flex-col',
 						'overflow-hidden rounded-lg border border-border bg-background shadow-xl outline-none',
 						SIZE_CLASS[size]
 					)}

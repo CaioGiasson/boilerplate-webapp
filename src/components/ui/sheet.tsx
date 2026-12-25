@@ -4,7 +4,7 @@ import * as React from 'react'
 import * as DialogPrimitive from '@radix-ui/react-dialog'
 import { X } from 'lucide-react'
 import { cn } from '@/lib/utils'
-import { isPortaledMenuEventTarget } from '@/utils/pointerHover'
+import { isPortaledLayerEventTarget } from '@/utils/pointerHover'
 
 const Sheet = DialogPrimitive.Root
 const SheetTrigger = DialogPrimitive.Trigger
@@ -15,7 +15,7 @@ const SheetOverlay = React.forwardRef<
 	React.ElementRef<typeof DialogPrimitive.Overlay>,
 	React.ComponentPropsWithoutRef<typeof DialogPrimitive.Overlay>
 >(({ className, ...props }, ref) => (
-	<DialogPrimitive.Overlay ref={ref} className={cn('fixed inset-0 z-50 bg-black/50', className)} {...props} />
+	<DialogPrimitive.Overlay ref={ref} className={cn('fixed inset-0 z-overlay bg-black/50', className)} {...props} />
 ))
 SheetOverlay.displayName = DialogPrimitive.Overlay.displayName
 
@@ -30,17 +30,17 @@ const SheetContent = React.forwardRef<React.ElementRef<typeof DialogPrimitive.Co
 			<SheetOverlay />
 			<DialogPrimitive.Content
 				ref={ref}
-				className={cn('fixed inset-y-0 left-0 z-50 h-full outline-none', className)}
+				className={cn('fixed inset-y-0 left-0 z-overlay h-full outline-none', className)}
 				{...props}
 				onInteractOutside={(event) => {
-					if (isPortaledMenuEventTarget(event.target)) {
+					if (isPortaledLayerEventTarget(event.target)) {
 						event.preventDefault()
 						return
 					}
 					onInteractOutside?.(event)
 				}}
 				onPointerDownOutside={(event) => {
-					if (isPortaledMenuEventTarget(event.target)) {
+					if (isPortaledLayerEventTarget(event.target)) {
 						event.preventDefault()
 						return
 					}

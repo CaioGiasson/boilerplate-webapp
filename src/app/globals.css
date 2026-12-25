@@ -4,6 +4,13 @@
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {
+	/* Camadas acima da página (`z-overlay`, `z-menu`…). Conteúdo da página usa até `z-40`. */
+	--z-index-overlay: 100;
+	--z-index-menu: 200;
+	--z-index-tooltip: 300;
+	--z-index-toast: 400;
+	--z-index-app-update: 500;
+	--z-index-app-error: 600;
 	--color-background: var(--background);
 	--color-foreground: var(--foreground);
 	--color-primary: var(--primary);

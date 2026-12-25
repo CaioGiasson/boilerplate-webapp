@@ -44,6 +44,10 @@ Snapshot: **2026-10-26**.
 - **`Badge`** (`variant`: `neutral`|`success`|`warning`|`danger`|`info`), **`Skeleton`** (tamanho por `className`, `aria-hidden`) e **`EmptyState`** (`title`, `description?`, `icon?`, `action?`).
 - **`NavIconLink`/`NavIconButton`**: ícone sem fundo, tooltip sem atraso à direita (`side`).
 
+## Camadas (`z-index`)
+
+Escala única em `src/app/globals.css`: `z-overlay` (modal, menu lateral) < `z-menu` (select, dropdown) < `z-tooltip` < `z-toast` < `z-app-update` < `z-app-error`. O conteúdo da página usa até `z-40`. Entre dois da mesma camada vence o que abriu por último (menos o `ImageCropModal`, que não usa portal). Camada nova entra também em `src/lib/utils.ts`, para o `cn` resolver o conflito. Os pacotes `@radix-ui/*` compartilham uma só cópia de `react-dismissable-layer`: atualize todos juntos, senão a página fica sem responder ao toque depois de fechar um menu. `tests/conventions/layers.test.ts` confere os dois.
+
 ## Layout
 
 `AppShell` (`src/components/layout/`): `Sidebar` à esquerda (64 px; menu em `Sheet` no mobile), `PageTransition`, faixa de impersonamento no topo (altura publicada em `--app-banner-h`; o shell usa `h-[calc(100vh-var(--app-banner-h,0px))]`), `PwaInstallBanner` e `CookieNotice` no rodapé do `main`. Itens de navegação em `src/constants/navigation.ts`; sino de notificações e atalho de admin são montados na `Sidebar` conforme sessão/papel.

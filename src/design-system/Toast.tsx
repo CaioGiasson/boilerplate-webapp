@@ -80,7 +80,10 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
 			{children}
 			{mounted
 				? createPortal(
-						<div className="pointer-events-none fixed top-4 right-4 left-4 z-[100] mx-auto flex w-full max-w-lg flex-col gap-2">
+						<div
+							data-toast-viewport
+							className="pointer-events-none fixed top-4 right-4 left-4 z-toast mx-auto flex w-full max-w-lg flex-col gap-2"
+						>
 							{toasts.map((item) => (
 								<div
 									key={item.id}

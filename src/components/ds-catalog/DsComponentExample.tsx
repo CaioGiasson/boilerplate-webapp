@@ -369,7 +369,17 @@ function ModalDemo() {
 					</>
 				}
 			>
-				<p className="text-sm">The item and its history will be removed.</p>
+				<div className="space-y-3">
+					<p className="text-sm">The item and its history will be removed.</p>
+					<AppSelect
+						defaultValue="unused"
+						options={[
+							{ value: 'unused', label: 'No longer used' },
+							{ value: 'duplicate', label: 'Duplicate' },
+						]}
+						aria-label="Reason"
+					/>
+				</div>
 			</Modal>
 		</>
 	)

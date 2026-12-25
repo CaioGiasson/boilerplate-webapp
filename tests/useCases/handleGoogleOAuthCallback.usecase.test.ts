@@ -175,6 +175,48 @@ describe('HandleGoogleOAuthCallback', () => {
 		expect(rememberGoogleSub).toHaveBeenCalledWith('user-1', 'google-sub')
 	})
 
+	it('vínculo antigo em conta em exclusão → abre a decisão e guarda o identificador', async () => {
+		const rememberGoogleSub = jest.fn()
+		;(UserRepository as unknown as jest.Mock).mockImplementation(() => ({
+			findByEmailIncludingDeleted: jest
+				.fn()
+				.mockResolvedValue(
+					buildUser({ googleLinkedAt: new Date(), emailVerifiedAt: new Date(), deletedAt: new Date() })
+				),
+			rememberGoogleSub,
+		}))
+
+		const result = await new HandleGoogleOAuthCallback(mockGoogle()).run({
+			code: 'code',
+			state: 'state-ok',
+			stateCookie: 'cookie',
+		})
+
+		expect(result.kind).toBe('deletion_decision')
+		expect(rememberGoogleSub).toHaveBeenCalledWith('user-1', 'google-sub')
+	})
+
+	it('sem senha e vinculada a outra conta Google → volta ao login para criar uma', async () => {
+		const linkGoogle = jest.fn()
+		;(UserRepository as unknown as jest.Mock).mockImplementation(() => ({
+			findByEmailIncludingDeleted: jest
+				.fn()
+				.mockResolvedValue(
+					buildUser({ passwordHash: null, googleLinkedAt: new Date(), googleSub: 'other-sub' })
+				),
+			linkGoogle,
+		}))
+
+		const result = await new HandleGoogleOAuthCallback(mockGoogle({ emailVerified: true })).run({
+			code: 'code',
+			state: 'state-ok',
+			stateCookie: 'cookie',
+		})
+
+		expect(result).toEqual({ kind: 'back_to_login', redirectPath: '/login?googlePasswordRequired=1' })
+		expect(linkGoogle).not.toHaveBeenCalled()
+	})
+
 	it('conta confirmada, com senha e sem Google → vincula, avisa do vínculo e audita', async () => {
 		const user = buildUser({ googleLinkedAt: null, passwordHash: 'hash', emailVerifiedAt: new Date() })
 		const linkGoogle = jest.fn().mockResolvedValue({ ...user, googleLinkedAt: new Date() })

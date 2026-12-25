@@ -30,6 +30,19 @@ export async function linkOtherGoogleAccount(email: string): Promise<void> {
 	})
 }
 
+/** Conta criada só pelo Google, sem senha nem e-mail confirmado, com outra conta Google. */
+export async function makeGoogleOnly(email: string): Promise<void> {
+	await prismaClient().user.updateMany({
+		where: { email },
+		data: {
+			passwordHash: null,
+			emailVerifiedAt: null,
+			googleLinkedAt: new Date(),
+			googleSub: 'other-google-account',
+		},
+	})
+}
+
 export async function setRole(email: string, role: 'USER' | 'ADMIN'): Promise<void> {
 	await prismaClient().user.updateMany({ where: { email }, data: { role } })
 }

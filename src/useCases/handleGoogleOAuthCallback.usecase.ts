@@ -153,6 +153,7 @@ export default class HandleGoogleOAuthCallback extends UseCaseMasterPort<Input, 
 
 		if (decision.action === 'deletion_decision') {
 			if (!user) throw new UnauthorizedError('Invalid credentials')
+			if (user.googleLinkedAt && !user.googleSub) await userRepository.rememberGoogleSub(user.id, google.sub)
 			return this.deletionDecisionResult(user, input, flags, injectables)
 		}
 

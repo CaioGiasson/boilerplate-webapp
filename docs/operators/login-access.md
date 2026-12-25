@@ -30,7 +30,7 @@ Cada mudança entra na [auditoria](audit-log.md).
 
 ## Primeiro acesso
 
-A conta criada por comando não tem senha. A pessoa cria a dela em **Esqueci minha senha**, na tela de login, ou entra com o Google. O e-mail precisa estar funcionando ([email.md](email.md)); sem ele, use `npm run change-user-password`.
+A conta criada por comando não tem senha. A pessoa cria a dela em **Esqueci a senha**, na tela de login, ou entra com o Google. O e-mail precisa estar funcionando ([email.md](email.md)); sem ele, use `npm run change-user-password`.
 
 Confira o endereço antes de rodar: quem controla a caixa de entrada controla a conta. O comando dá o e-mail como confirmado. Se já existia uma conta **não confirmada** com ele, a senha, o 2FA, as sessões, os aparelhos com notificação e um pedido de exclusão deixam de valer, porque podem ser de outra pessoa.
 

@@ -85,7 +85,7 @@ const KNOWN_DEVICE = '11111111-1111-4111-8111-111111111111'
 function pendingLink(overrides: Partial<Awaited<ReturnType<typeof verifyGoogleOAuthPendingToken>>> = {}) {
 	return {
 		flow: 'link' as const,
-		email: 'new@example.com',
+		email: 'alice@example.com',
 		googleSub: 'google-sub',
 		userId: 'user-1',
 		name: 'Alice',
@@ -108,7 +108,7 @@ describe('LinkGoogleAccount', () => {
 		jest.mocked(verifyGoogleOAuthPendingToken).mockResolvedValue(pendingLink())
 	})
 
-	it('vincula por userId (match via pendingEmail) e não exige findByEmail do Google', async () => {
+	it('achada pelo e-mail pendente: cancela a troca e entra, sem vincular o Google do outro e-mail', async () => {
 		const user = buildUser({
 			email: 'alice@example.com',
 			passwordHash: 'hash',
@@ -151,16 +151,52 @@ describe('LinkGoogleAccount', () => {
 
 		expect(findByEmail).not.toHaveBeenCalled()
 		expect(clearEmailChangeChallenge).toHaveBeenCalledWith('user-1')
-		expect(linkGoogle).toHaveBeenCalledWith('user-1', 'google-sub')
+		expect(linkGoogle).not.toHaveBeenCalled()
 		expect(result.returnUrl).toBe('/')
 		expect(result.token).toBe('session-token')
 		expect(email.send).toHaveBeenCalledTimes(1)
+		expect(email.send).toHaveBeenCalledWith(expect.objectContaining({ subject: EMAIL_TEXTS.es.newLogin.subject }))
+		expect(auditCreate).not.toHaveBeenCalled()
+	})
+
+	it('já vinculada a outra conta Google: com a senha, troca a conta, avisa e audita', async () => {
+		const user = buildUser({
+			passwordHash: 'hash',
+			googleLinkedAt: new Date(),
+			googleSub: 'other-sub',
+			emailVerifiedAt: new Date(),
+		})
+		const linkGoogle = jest.fn().mockResolvedValue({ ...user, googleSub: 'google-sub' })
+		;(UserRepository as unknown as jest.Mock).mockImplementation(() => ({
+			findById: jest.fn().mockResolvedValue(user),
+			linkGoogle,
+			updateLastLoginDevice: jest.fn(),
+		}))
+		jest.mocked(verifyGoogleOAuthPendingToken).mockResolvedValue(pendingLink({ email: user.email }))
+
+		const email = new EmailService()
+		await new LinkGoogleAccount(email).run({ password: 'Secret1!', pendingCookie: 'pending', locale: 'es' })
+
+		expect(linkGoogle).toHaveBeenCalledWith('user-1', 'google-sub')
 		expect(email.send).toHaveBeenCalledWith(
 			expect.objectContaining({ subject: EMAIL_TEXTS.es.googleLinked.subject })
 		)
 		expect(auditCreate).toHaveBeenCalledWith({
 			data: expect.objectContaining({ action: 'user.google_linked', metadata: { method: 'password' } }),
 		})
+	})
+
+	it('com 2FA, a senha certa sem o código não vincula', async () => {
+		const linkGoogle = jest.fn()
+		;(UserRepository as unknown as jest.Mock).mockImplementation(() => ({
+			findById: jest.fn().mockResolvedValue(buildUser({ passwordHash: 'hash', twoFactorEnabledAt: new Date() })),
+			linkGoogle,
+		}))
+
+		await expect(
+			new LinkGoogleAccount(new EmailService()).run({ password: 'Secret1!', pendingCookie: 'pending' })
+		).rejects.toMatchObject({ code: 'TWO_FACTOR_REQUIRED', statusCode: 401 })
+		expect(linkGoogle).not.toHaveBeenCalled()
 	})
 
 	it('após senha, limpa verified quando Google não verificou o e-mail, e ainda avisa do vínculo', async () => {

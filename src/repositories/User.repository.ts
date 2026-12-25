@@ -274,7 +274,8 @@ export default class UserRepository {
 	 * Atualiza a senha, revoga sessões e consome o challenge de e-mail numa única escrita
 	 * (fluxo forgot/reset — evita token reutilizável se o clear falhar depois).
 	 */
-	async updatePasswordClearingEmailChallenge(id: string, passwordHash: string): Promise<void> {
+	/** `confirmsEmail`: conta sem senha e sem e-mail confirmado. O link prova o e-mail, e o vínculo Google anterior cai. */
+	async updatePasswordClearingEmailChallenge(id: string, passwordHash: string, confirmsEmail = false): Promise<void> {
 		try {
 			await this.requireActiveUser(id)
 
@@ -286,6 +287,7 @@ export default class UserRepository {
 					emailTokenHash: null,
 					emailTokenPurpose: null,
 					emailTokenExpiresAt: null,
+					...(confirmsEmail && { emailVerifiedAt: new Date(), googleLinkedAt: null, googleSub: null }),
 				},
 			})
 		} catch (error: unknown) {
@@ -467,7 +469,6 @@ export default class UserRepository {
 					/** Email change breaks Google match-by-email — always clear link. */
 					googleLinkedAt: null,
 					googleSub: null,
-					googleUnlinkedAt: null,
 				},
 			})
 			return mapUser(user)

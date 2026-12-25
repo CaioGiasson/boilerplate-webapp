@@ -2,7 +2,7 @@
 
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
-import { Button, InputPassword, Title, useToast } from '@/design-system'
+import { Button, InputPassword, TextInput, Title, useToast } from '@/design-system'
 import { applyCloudSettingsToLocal, linkGoogleAccountRequest, ApiClientError } from '@/lib/auth-client'
 import { resolveApiErrorMessage, isLoginRestrictedError } from '@/lib/api-error'
 import { useAuth } from '@/components/auth/AuthProvider'
@@ -21,6 +21,9 @@ export function GoogleLinkAccountForm() {
 	const router = useRouter()
 	const { setTheme } = useTheme()
 	const [password, setPassword] = React.useState('')
+	const [askSecondFactor, setAskSecondFactor] = React.useState(false)
+	const [useRecoveryCode, setUseRecoveryCode] = React.useState(false)
+	const [secondFactor, setSecondFactor] = React.useState('')
 	const [loading, setLoading] = React.useState(false)
 
 	React.useEffect(() => {
@@ -31,14 +34,17 @@ export function GoogleLinkAccountForm() {
 		event.preventDefault()
 		setLoading(true)
 		try {
-			const result = await linkGoogleAccountRequest(password)
+			const result = await linkGoogleAccountRequest({
+				password,
+				...(askSecondFactor && { [useRecoveryCode ? 'recoveryCode' : 'code']: secondFactor.trim() }),
+			})
 			setUser(result.user)
 			const applied = applyCloudSettingsToLocal(result.user.settings)
 			if (applied.theme) {
 				setTheme(applied.theme)
 			}
 
-			toast({ variant: 'success', title: t('googleLinkSuccess') })
+			if (result.user.googleLinked) toast({ variant: 'success', title: t('googleLinkSuccess') })
 
 			const target = result.returnUrl || '/'
 			window.setTimeout(() => {
@@ -49,12 +55,17 @@ export function GoogleLinkAccountForm() {
 				}
 			}, 400)
 		} catch (error: unknown) {
+			if (error instanceof ApiClientError && error.code === 'TWO_FACTOR_REQUIRED') {
+				setAskSecondFactor(true)
+				setLoading(false)
+				return
+			}
 			const isUnauthorized =
 				error instanceof ApiClientError && (error.code === 'UNAUTHORIZED' || error.kind === 'unauthorized')
 			const message = isLoginRestrictedError(error)
 				? t('loginRestricted')
 				: isUnauthorized
-					? t('invalidCredentials')
+					? t(askSecondFactor ? 'twoFactorInvalid' : 'invalidCredentials')
 					: resolveApiErrorMessage(
 							error,
 							{
@@ -90,6 +101,34 @@ export function GoogleLinkAccountForm() {
 					}}
 					data-testid="google-link-password"
 				/>
+				{askSecondFactor && (
+					<>
+						<TextInput
+							key={useRecoveryCode ? 'recovery' : 'code'}
+							label={useRecoveryCode ? t('twoFactorRecoveryLabel') : t('twoFactorCodeLabel')}
+							hint={useRecoveryCode ? t('twoFactorRecoveryHint') : t('twoFactorHint')}
+							type="text"
+							inputMode={useRecoveryCode ? 'text' : 'numeric'}
+							autoComplete="one-time-code"
+							autoFocus
+							required
+							maxLength={useRecoveryCode ? 16 : 6}
+							value={secondFactor}
+							onChange={(event) => setSecondFactor(event.target.value)}
+							data-testid="google-link-second-factor"
+						/>
+						<button
+							type="button"
+							className="touch-target relative text-sm font-medium text-primary underline-offset-4 hover:underline"
+							onClick={() => {
+								setUseRecoveryCode((current) => !current)
+								setSecondFactor('')
+							}}
+						>
+							{useRecoveryCode ? t('twoFactorUseApp') : t('twoFactorUseRecovery')}
+						</button>
+					</>
+				)}
 				<Button type="submit" disabled={loading} className="w-full" data-testid="google-link-submit">
 					{t('googleLinkSubmit')}
 				</Button>

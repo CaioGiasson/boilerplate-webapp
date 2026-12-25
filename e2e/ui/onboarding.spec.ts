@@ -2,14 +2,22 @@ import { expect, test, type APIRequestContext, type Page } from '@playwright/tes
 import sharp from 'sharp'
 import { EMAIL_TEXTS } from '../../src/constants/emailTexts'
 import { messagesByLocale } from '../../src/constants/texts'
-import { deleteE2eUsers, disconnectDb, linkOtherGoogleAccount, markDeleted, markEmailVerified } from '../support/db'
+import {
+	deleteE2eUsers,
+	disconnectDb,
+	linkOtherGoogleAccount,
+	makeGoogleOnly,
+	markDeleted,
+	markEmailVerified,
+} from '../support/db'
 import { newUser, register } from '../support/api'
+import { enableTwoFactor } from '../support/twoFactor'
 import { E2E_FAKES_URL } from '../support/env'
 
 const t = messagesByLocale.pt
 
-/** Link do e-mail mais recente que o app mandou para o endereço. */
-async function emailedLink(request: APIRequestContext, email: string): Promise<string> {
+/** Link do e-mail mais recente que o app mandou para o endereço, com `path` no endereço. */
+async function emailedLink(request: APIRequestContext, email: string, path = ''): Promise<string> {
 	let link: string | undefined
 	await expect
 		.poll(async () => {
@@ -17,7 +25,10 @@ async function emailedLink(request: APIRequestContext, email: string): Promise<s
 				to: string[]
 				text: string
 			}[]
-			link = messages.find(({ to }) => to.includes(email))?.text.match(/https?:\/\/\S+/)?.[0]
+			link = messages
+				.filter(({ to }) => to.includes(email))
+				.map(({ text }) => text.match(/https?:\/\/\S+/)?.[0])
+				.find((url) => url?.includes(path))
 			return link
 		})
 		.toBeTruthy()
@@ -173,6 +184,50 @@ test('outra conta Google com o mesmo e-mail não abre a conta vinculada', async 
 
 	await expect(page.getByRole('heading', { name: t.auth.googleLinkTitle })).toBeVisible()
 	expect((await page.context().cookies()).filter(({ name }) => name.includes('session'))).toEqual([])
+})
+
+test('com 2FA, vincular o Google pede a senha e o segundo fator', async ({ page, request }) => {
+	const user = newUser()
+	const { recoveryCodes } = await enableTwoFactor(request, user)
+	await markEmailVerified(user.email)
+
+	await signInWithGoogle(page, user.email)
+	await page.getByTestId('google-link-password').fill(user.password)
+	await page.getByTestId('google-link-submit').click()
+	await page.getByRole('button', { name: t.auth.twoFactorUseRecovery }).click()
+	await page.getByTestId('google-link-second-factor').fill('AAAAA-AAAAA')
+	await page.getByTestId('google-link-submit').click()
+	await expect(page.getByText(t.auth.twoFactorInvalid)).toBeVisible()
+
+	await page.getByTestId('google-link-second-factor').fill(recoveryCodes[0])
+	await page.getByTestId('google-link-submit').click()
+	await expect(page.getByTestId('nav-account')).toBeVisible()
+})
+
+test('conta sem senha com outra conta Google: cria a senha pelo e-mail e volta a entrar', async ({ page, request }) => {
+	const user = newUser()
+	await register(request, user)
+	await makeGoogleOnly(user.email)
+
+	await signInWithGoogle(page, user.email)
+	await expect(page.getByText(t.auth.googlePasswordRequiredMessage)).toBeVisible()
+	await page.getByRole('link', { name: t.auth.forgotPasswordLink }).click()
+	await page.getByTestId('forgot-password-page').getByLabel(t.auth.email).fill(user.email)
+	await page.getByRole('button', { name: t.auth.forgotPasswordSubmit }).click()
+	await expect(page.getByText(t.auth.forgotPasswordSuccess).first()).toBeVisible()
+
+	await page.goto(await emailedLink(request, user.email, 'reset-password'))
+	const newPassword = 'Outra#Senha456'
+	await page.getByLabel(t.auth.newPassword, { exact: true }).fill(newPassword)
+	await page.getByLabel(t.auth.newPasswordConfirmation, { exact: true }).fill(newPassword)
+	await page.getByRole('button', { name: t.auth.resetPasswordSubmit }).click()
+	await expect(page.getByText(t.auth.resetPasswordSuccess).first()).toBeVisible()
+
+	await page.goto('/pt/login')
+	await page.getByLabel(t.auth.identifier).fill(user.email)
+	await page.getByLabel(t.auth.password, { exact: true }).fill(newPassword)
+	await page.getByRole('button', { name: t.auth.submitLogin }).click()
+	await expect(page.getByTestId('nav-account')).toBeVisible()
 })
 
 test('Google em conta em exclusão e não confirmada volta ao login com senha', async ({ page, request }) => {

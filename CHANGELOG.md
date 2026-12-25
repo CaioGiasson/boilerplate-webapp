@@ -45,6 +45,8 @@ O que muda para quem usa ou opera o app, por versão. Processo: [`docs/operators
 ### Corrigido
 
 - Outra conta Google com o mesmo e-mail não abre mais uma conta já vinculada: o app guarda o identificador da conta Google e pede a senha quando ele muda. Os vínculos atuais continuam valendo.
+- A tela que vincula o Google com a senha pede também o segundo fator, se a conta tem 2FA; antes, bastava a senha.
+- Conta criada pelo Google, sem senha, cria uma em "Esqueci a senha" mesmo sem o e-mail confirmado: o link do e-mail o confirma.
 - Fechar um modal pelo teclado devolve o foco ao botão que o abriu; antes, o foco voltava para o começo da página. O recorte de foto passa a receber e a prender o foco.
 - Se só a foto do perfil falhar, a mensagem diz isso, em vez de "Nickname inválido". Armazenamento que não responde é abandonado em 15 s por tentativa, em vez de prender o envio para sempre.
 - No celular: o fim da tela não some mais atrás da barra do navegador, tocar num campo não dá zoom no iPhone, e botões e campos têm área de toque de 44 px. Notificações e admin não passam mais da borda da tela.

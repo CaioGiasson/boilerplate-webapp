@@ -106,7 +106,7 @@ const en: AppMessages = {
 		googleLinkSuccess: 'Google linked successfully',
 		loginRestricted: 'Access is limited to approved people. Contact whoever runs the app.',
 		googlePasswordRequiredMessage:
-			'To sign in to this account, use its password. If you do not have one yet, create it under "Forgot password".',
+			'To sign in to this account, use its password. If you do not have one yet, create it under "Forgot password?".',
 		emailChangeCancelledMessage: 'Continuing with Google cancels any pending email change on this account.',
 		googleEmailUnverifiedMessage:
 			'Your Google account email is not verified. You will need to verify your email again on App.',

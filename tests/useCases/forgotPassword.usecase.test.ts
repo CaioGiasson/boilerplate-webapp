@@ -106,6 +106,20 @@ describe('ForgotPassword', () => {
 		expect(emailService.send).not.toHaveBeenCalled()
 	})
 
+	it('conta sem senha recebe o link mesmo sem o e-mail confirmado', async () => {
+		const setEmailChallenge = jest.fn()
+		;(UserRepository as unknown as jest.Mock).mockImplementation(() => ({
+			findByEmail: jest.fn().mockResolvedValue({ ...baseUser, passwordHash: null, emailVerifiedAt: null }),
+			setEmailChallenge,
+		}))
+
+		const emailService = new EmailService()
+		await new ForgotPassword(emailService).run({ email: 'ada@example.com' })
+
+		expect(setEmailChallenge).toHaveBeenCalledTimes(1)
+		expect(emailService.send).toHaveBeenCalledTimes(1)
+	})
+
 	it('emite desafio password_reset e envia e-mail para conta verificada', async () => {
 		const setEmailChallenge = jest.fn().mockResolvedValue({
 			...baseUser,

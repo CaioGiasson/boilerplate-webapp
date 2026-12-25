@@ -106,7 +106,7 @@ const pt: AppMessages = {
 		googleLinkSuccess: 'Google vinculado com sucesso',
 		loginRestricted: 'O acesso está restrito a pessoas liberadas. Fale com quem administra o app.',
 		googlePasswordRequiredMessage:
-			'Para entrar nesta conta, use a senha dela. Se ainda não tem uma, crie em "Esqueci minha senha".',
+			'Para entrar nesta conta, use a senha dela. Se ainda não tem uma, crie em "Esqueci a senha".',
 		emailChangeCancelledMessage:
 			'Continuar com o Google cancela qualquer alteração de e-mail pendente nesta conta.',
 		googleEmailUnverifiedMessage:

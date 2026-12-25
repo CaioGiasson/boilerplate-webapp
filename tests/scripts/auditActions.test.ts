@@ -41,7 +41,6 @@ describe('ações de auditoria usadas no código', () => {
 			'disableTwoFactor',
 			'unlinkGoogleAccount',
 			'regenerateRecoveryCodes',
-			'verifyTwoFactorLogin',
 		]
 		for (const name of useCases) {
 			const actions = [...read(`src/useCases/${name}.usecase.ts`).matchAll(/action: '([a-z_.]+)'/g)].map(
@@ -71,9 +70,9 @@ describe('ações de auditoria usadas no código', () => {
 				'disableTwoFactor',
 				'unlinkGoogleAccount',
 				'regenerateRecoveryCodes',
-				'verifyTwoFactorLogin',
 			].map((name) => read(`src/useCases/${name}.usecase.ts`)),
 			read('src/useCases/shared/linkGoogle.ts'),
+			read('src/useCases/shared/secondFactor.ts'),
 			read('scripts/lib/loginAccess.mjs'),
 		].join('\n')
 

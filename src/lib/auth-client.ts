@@ -425,12 +425,17 @@ export async function completeGoogleRegistrationRequest(input: {
 	return parseApi(response)
 }
 
-export async function linkGoogleAccountRequest(password: string): Promise<{ user: AuthUser; returnUrl: string }> {
+/** Conta com 2FA: sem `code` nem `recoveryCode`, a API responde `TWO_FACTOR_REQUIRED`. */
+export async function linkGoogleAccountRequest(input: {
+	password: string
+	code?: string
+	recoveryCode?: string
+}): Promise<{ user: AuthUser; returnUrl: string }> {
 	const response = await fetchApi('/api/v1/auth/google/link', {
 		method: 'POST',
 		credentials: 'include',
 		headers: { 'Content-Type': 'application/json' },
-		body: JSON.stringify({ password }),
+		body: JSON.stringify(input),
 	})
 	return parseApi(response)
 }

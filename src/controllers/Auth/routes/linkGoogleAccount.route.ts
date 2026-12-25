@@ -5,9 +5,13 @@ import ApiPresenter from '@/utils/Api.presenter'
 import { ValidationError } from '@/errors'
 import { describeDevice } from '@/utils/deviceName'
 import { handleRoute, parseJsonBodyUnknown } from '@/utils/routeHandler'
-import { assertAuthRateLimit } from '@/middleware/rateLimit.middleware'
+import { assertAuthRateLimit, assertTwoFactorUserRateLimit } from '@/middleware/rateLimit.middleware'
 import { assertSameOrigin } from '@/utils/csrfOrigin'
-import { clearGoogleOAuthPendingCookie, readGoogleOAuthPendingCookie } from '@/utils/googleOAuthCookies'
+import {
+	clearGoogleOAuthPendingCookie,
+	readGoogleOAuthPendingCookie,
+	verifyGoogleOAuthPendingToken,
+} from '@/utils/googleOAuthCookies'
 import { applyDeviceCookie, applySessionCookie, readDeviceCookieValue } from '@/utils/session'
 import { PASSWORD_MAX_LENGTH } from '@/utils/passwordPolicy'
 import { resolveRequestLocale } from '@/utils/requestLocale'
@@ -18,6 +22,8 @@ type Dependencies = {
 
 const bodySchema = z.object({
 	password: z.string().min(1).max(PASSWORD_MAX_LENGTH),
+	code: z.string().min(1).max(10).optional(),
+	recoveryCode: z.string().min(1).max(32).optional(),
 })
 
 export default async function linkGoogleAccountRoute(
@@ -34,9 +40,15 @@ export default async function linkGoogleAccountRoute(
 			throw new ValidationError(parsed.error.issues[0]?.message ?? 'Invalid body')
 		}
 
+		const pendingCookie = readGoogleOAuthPendingCookie(request.cookies)
+		if (parsed.data.code || parsed.data.recoveryCode) {
+			const pending = await verifyGoogleOAuthPendingToken(pendingCookie ?? '').catch(() => null)
+			if (pending?.userId) assertTwoFactorUserRateLimit(pending.userId)
+		}
+
 		const result = await dependencies.linkGoogleAccountUseCase.run({
-			password: parsed.data.password,
-			pendingCookie: readGoogleOAuthPendingCookie(request.cookies),
+			...parsed.data,
+			pendingCookie,
 			deviceCookie: readDeviceCookieValue(request.cookies),
 			deviceName: describeDevice(request.headers.get('user-agent')),
 			locale: resolveRequestLocale(request),

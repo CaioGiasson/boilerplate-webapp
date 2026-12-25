@@ -1,7 +1,9 @@
 import { ServiceUnavailableError, UnauthorizedError, ValidationError } from '@/errors'
 import LogManager from '@/managers/Log.manager'
 import { getTwoFactorKey } from '@/config/env'
-import type TwoFactorRepository from '@/repositories/TwoFactor.repository'
+import type { Injectables } from '@/masterPorts/UseCase.masterport'
+import AuditEventRepository from '@/repositories/AuditEvent.repository'
+import TwoFactorRepository from '@/repositories/TwoFactor.repository'
 import type { TwoFactorState } from '@/repositories/TwoFactor.repository'
 import { hashRecoveryCode, looksLikeRecoveryCode, verifyTotp } from '@/utils/totp'
 import { decryptSecret } from '@/utils/twoFactorCrypto'
@@ -68,4 +70,22 @@ export async function verifyAndConsumeSecondFactor(
 		throw new UnauthorizedError(INVALID_TWO_FACTOR_MESSAGE)
 	}
 	return 'recovery'
+}
+
+/** Segundo fator de quem está entrando. O uso de um código de recuperação fica na auditoria. */
+export async function consumeLoginSecondFactor(
+	userId: string,
+	input: SecondFactorInput,
+	prisma: Injectables['prisma']
+): Promise<void> {
+	const repository = new TwoFactorRepository(prisma)
+	const method = await verifyAndConsumeSecondFactor(repository, userId, await repository.findState(userId), input)
+	if (method !== 'recovery') return
+	await new AuditEventRepository(prisma).record({
+		action: 'user.two_factor_recovery_used',
+		actorType: 'user',
+		actorId: userId,
+		targetUserId: userId,
+		metadata: { remaining: await repository.countRecoveryCodesRemaining(userId) },
+	})
 }

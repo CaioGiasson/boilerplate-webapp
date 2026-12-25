@@ -1,3 +1,4 @@
+import UseCaseMasterPort from '@/masterPorts/UseCase.masterport'
 import ExampleService from '@/services/Example/Example.service'
 import RecoverOrGenerateExample from '@/useCases/recoverOrGenerateExample.usecase'
 import RegisterUser from '@/useCases/registerUser.usecase'
@@ -143,6 +144,8 @@ export type AppDependencies = {
 	refundPurchaseUseCase: RefundPurchase
 	processBillingWebhookUseCase: ProcessBillingWebhook
 	sweepBillingUseCase: SweepBilling
+	syncPurchaseUseCase: SyncPurchase
+	syncSubscriptionUseCase: SyncSubscription
 	getSubscriptionUseCase: GetSubscription
 	openBillingPortalUseCase: OpenBillingPortal
 	startSubscriptionUseCase: StartSubscription
@@ -216,18 +219,18 @@ export function getDependencies(): AppDependencies {
 	const decideModerationUseCase = new DecideModeration(createNotificationUseCase)
 	const getModerationAppealUseCase = new GetModerationAppeal()
 	const appealModerationUseCase = new AppealModeration()
-	const syncPurchase = new SyncPurchase(createNotificationUseCase)
-	const syncSubscription = new SyncSubscription(createNotificationUseCase)
-	const getSubscriptionUseCase = new GetSubscription(syncSubscription)
+	const syncPurchaseUseCase = new SyncPurchase(createNotificationUseCase)
+	const syncSubscriptionUseCase = new SyncSubscription(createNotificationUseCase)
+	const getSubscriptionUseCase = new GetSubscription(syncSubscriptionUseCase)
 	const openBillingPortalUseCase = new OpenBillingPortal()
-	const startSubscriptionUseCase = new StartSubscription(syncSubscription)
-	const startCheckoutUseCase = new StartCheckout(syncPurchase)
-	const refreshPurchaseUseCase = new RefreshPurchase(syncPurchase)
+	const startSubscriptionUseCase = new StartSubscription(syncSubscriptionUseCase)
+	const startCheckoutUseCase = new StartCheckout(syncPurchaseUseCase)
+	const refreshPurchaseUseCase = new RefreshPurchase(syncPurchaseUseCase)
 	const listPurchasesUseCase = new ListPurchases()
 	const listAdminPurchasesUseCase = new ListAdminPurchases()
-	const refundPurchaseUseCase = new RefundPurchase(syncPurchase)
-	const processBillingWebhookUseCase = new ProcessBillingWebhook(syncPurchase, syncSubscription)
-	const sweepBillingUseCase = new SweepBilling(syncPurchase, syncSubscription)
+	const refundPurchaseUseCase = new RefundPurchase(syncPurchaseUseCase)
+	const processBillingWebhookUseCase = new ProcessBillingWebhook(syncPurchaseUseCase, syncSubscriptionUseCase)
+	const sweepBillingUseCase = new SweepBilling(syncPurchaseUseCase, syncSubscriptionUseCase)
 
 	cachedDependencies = {
 		exampleService,
@@ -298,10 +301,22 @@ export function getDependencies(): AppDependencies {
 		refundPurchaseUseCase,
 		processBillingWebhookUseCase,
 		sweepBillingUseCase,
+		syncPurchaseUseCase,
+		syncSubscriptionUseCase,
 		getSubscriptionUseCase,
 		openBillingPortalUseCase,
 		startSubscriptionUseCase,
 	}
+	nameUseCases(cachedDependencies)
 
 	return cachedDependencies
+}
+
+/** O build encurta o nome das classes. O nome da propriedade fica, e é ele que vai para o log. */
+function nameUseCases(dependencies: AppDependencies): void {
+	for (const [key, dependency] of Object.entries(dependencies)) {
+		if (dependency instanceof UseCaseMasterPort) {
+			dependency.logName = key.charAt(0).toUpperCase() + key.slice(1).replace(/UseCase$/, '')
+		}
+	}
 }

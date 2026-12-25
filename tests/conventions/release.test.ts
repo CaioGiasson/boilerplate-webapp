@@ -37,6 +37,8 @@ describe('versão e CHANGELOG.md', () => {
 	it('package-lock.json e CONTEXT.md trazem a mesma versão', () => {
 		expect(packageLock.version).toBe(packageJson.version)
 		expect(packageLock.packages[''].version).toBe(packageJson.version)
-		expect(read('CONTEXT.md')).toContain(`atualização forçada do PWA): **${packageJson.version}**`)
+		expect(read('CONTEXT.md')).toMatch(
+			new RegExp(`Versão do app.*\\*\\*${packageJson.version.replaceAll('.', '\\.')}\\*\\*`)
+		)
 	})
 })

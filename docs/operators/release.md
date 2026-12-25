@@ -30,8 +30,8 @@ Uma issue e uma PR só para isso, com o título `Versão x.y.z`:
 
 ## Depois do merge
 
-Faça o deploy. `GET /api/v1/version` passa a devolver a versão nova, e os clientes abertos mostram "Nova versão disponível" e recarregam em até 5 minutos. Deploy sem PR de versão não recarrega ninguém: serve para mudança que o usuário não precisa receber na hora.
+Faça o deploy. `GET /api/v1/version` passa a devolver a versão nova, e os clientes abertos mostram "Nova versão disponível" e recarregam em até 5 minutos (a recarga espera enquanto houver um campo em foco). Deploy sem PR de versão não recarrega ninguém: serve para mudança que o usuário não precisa receber na hora.
 
 ## Projeto novo a partir do boilerplate
 
-Apague as entradas do boilerplate, deixe `## [Não lançado]` e a versão inicial do seu produto.
+Apague as entradas do boilerplate e deixe `## [Não lançado]` seguida de `## [x.y.z] - AAAA-MM-DD`, com a versão inicial do seu produto. Se ela não for a do `package.json`, rode `npm version x.y.z --no-git-tag-version` e atualize o `CONTEXT.md`, mantendo a linha "Versão do app".

@@ -35,7 +35,7 @@ Deploy **sem** bump de versão não recarrega ninguém.
 ## Rollback de um SW com problema
 
 1. Corrija `public/sw.js` (ou deixe-o só com os listeners `install`/`activate` limpando caches).
-2. Suba `SW_VERSION` e a versão do app e faça o deploy. `/sw.js` nunca é cacheado pelo navegador, então a correção chega na próxima carga.
+2. Suba `SW_VERSION` na correção, abra em seguida a PR de versão ([`release.md`](release.md)) e faça o deploy com as duas. `/sw.js` nunca é cacheado pelo navegador, então a correção chega na próxima carga.
 
 ## Privacidade
 

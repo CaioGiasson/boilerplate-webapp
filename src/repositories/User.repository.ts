@@ -1,6 +1,7 @@
 import { Prisma } from '@prisma/client'
 import { NotFoundError, RepositoryError } from '@/errors'
 import type { SettingEntry } from '@/managers/Settings.manager'
+import { escapeRegex } from '@/utils/escapeRegex'
 import { canonicalizeNickname } from '@/utils/nickname'
 import { mapUser, type UserEntity } from '@/repositories/User.dto'
 import { activeWhere, isUniqueConstraintError } from '@/repositories/User.helpers'
@@ -124,7 +125,7 @@ export default class UserRepository {
 		try {
 			const rows = await this.prisma.user.findMany({
 				where: activeWhere({
-					...(input.q ? { nickname: { contains: input.q, mode: 'insensitive' } } : {}),
+					...(input.q ? { nickname: { contains: escapeRegex(input.q), mode: 'insensitive' } } : {}),
 					...keysetWhere(input.cursor, input.order),
 				}),
 				orderBy: keysetOrderBy(input.order),

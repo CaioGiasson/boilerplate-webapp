@@ -13,6 +13,8 @@ O que muda para quem usa ou opera o app, por versão. Processo: [`docs/operators
 
 ### Corrigido
 
+- A busca de usuários do admin trata o texto como texto: `.*` não lista mais todas as contas.
+- O perfil não diz mais que o seu próprio apelido está disponível.
 - Requisições simultâneas sobre os mesmos dados não respondem mais 500: a gravação é repetida e, se o conflito persistir, a resposta é 409 `CONCURRENT_WRITE`.
 - Sair da conta encerra a sessão mesmo com outras pessoas saindo ao mesmo tempo; se a gravação falhar, a resposta é erro, não 204.
 - Se o e-mail com um código novo não puder ser enviado, o código anterior continua valendo.

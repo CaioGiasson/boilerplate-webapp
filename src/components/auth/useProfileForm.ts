@@ -170,7 +170,7 @@ export function useProfileForm(): ProfileFormModel | { ready: false } {
 		if (user) {
 			setName(user.name ?? '')
 			setNickname(user.nickname)
-			setNicknameStatus('available')
+			setNicknameStatus('idle')
 		}
 	}, [user])
 
@@ -187,26 +187,26 @@ export function useProfileForm(): ProfileFormModel | { ready: false } {
 			return
 		}
 
+		setNicknameStatus('idle')
 		const trimmed = nickname.trim()
-		if (!trimmed) {
-			setNicknameStatus('idle')
+		if (!trimmed || canonicalizeNickname(trimmed) === canonicalizeNickname(user.nickname)) {
 			return
 		}
 
-		if (canonicalizeNickname(trimmed) === user.nickname) {
-			setNicknameStatus('available')
-			return
-		}
-
+		// Resposta de um apelido que a pessoa já trocou não vale para o que está no campo.
+		let current = true
 		const handle = window.setTimeout(() => {
 			void checkNicknameExists(trimmed)
 				.then((exists) => {
-					setNicknameStatus(exists ? 'taken' : 'available')
+					if (current) setNicknameStatus(exists ? 'taken' : 'available')
 				})
-				.catch(() => setNicknameStatus('idle'))
+				.catch(() => undefined)
 		}, 400)
 
-		return () => window.clearTimeout(handle)
+		return () => {
+			current = false
+			window.clearTimeout(handle)
+		}
 	}, [nickname, user])
 
 	const loadSessions = React.useCallback(async () => {

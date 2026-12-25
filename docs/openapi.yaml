@@ -824,7 +824,8 @@ paths:
             summary: Listar usuários ativos (somente ADMIN)
             description: |
                 Paginação por cursor: mais recentes primeiro por padrão, 20 por página (máx. 100). E-mail sempre mascarado.
-                A busca `q` casa por trecho do **apelido** (sem diferenciar maiúsculas); e-mail não é pesquisável.
+                A busca `q` casa por trecho do **apelido** (sem diferenciar maiúsculas; o texto é literal, não
+                expressão regular); e-mail não é pesquisável.
                 Recusado (403) durante impersonamento.
             security:
                 - SessionCookie: []

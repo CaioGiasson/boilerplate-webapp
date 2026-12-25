@@ -6,6 +6,8 @@ O que muda para quem usa ou opera o app, por versão. Processo: [`docs/operators
 
 ### Alterado
 
+- A CSP completa passa a **bloquear**, antes só relatava. Se o seu projeto carrega script, fonte, imagem ou API de outro domínio, acrescente a origem em `src/config/securityHeaders.ts` antes de atualizar.
+- O HSTS não vale mais para os subdomínios por padrão. Para manter como era, defina `HSTS_INCLUDE_SUBDOMAINS=true`; só faça isso se todos os subdomínios têm HTTPS.
 - O IP do visitante, usado no limite de tentativas e na auditoria, vem do último endereço do `X-Forwarded-For`; os cabeçalhos da Cloudflare e da DigitalOcean só valem com `TRUSTED_PROXY`, e `X-Real-IP` deixa de valer. **Antes de atualizar**, confira o proxy ([`docs/operators/reverse-proxy.md`](docs/operators/reverse-proxy.md)). Se ele só envia `X-Real-IP`, passe a sobrescrever o `X-Forwarded-For`: sem isso o visitante forja o IP e escapa do limite. Se há Cloudflare ou DigitalOcean na frente, defina `TRUSTED_PROXY`: sem isso visitantes diferentes dividem o mesmo limite.
 - O Compose não fixa mais o nome do container, a porta do Mongo nem a imagem `app:latest` (agora `<projeto>:latest`): `COMPOSE_PROJECT_NAME`, `MONGO_PORT` e `MONGO_DATABASE` no `.env`, preenchidos pelo `init-project`, que também escolhe a porta do app. Dois projetos sobem na mesma máquina. Sem as variáveis novas, volume, banco e porta continuam os mesmos; antes de defini-las, leia [`docs/mongo-auth-setup.md`](docs/mongo-auth-setup.md#quem-já-usava-os-nomes-antigos).
 - `APP_BASE_URL` passa a ser obrigatória em builds de produção, só com a origem e em https (http só para `localhost`, com `ENVIRONMENT` diferente de `prod`). Sem ela o app não inicia: **confira o seu `.env`**.

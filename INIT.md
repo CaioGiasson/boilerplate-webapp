@@ -160,8 +160,8 @@ Para cada área: **estado** (o que já funciona), **liga/desliga** (como se conf
 
 ### 3.17 Segurança
 
-- **Estado:** CSRF por origem, cabeçalhos de segurança (HSTS, `X-Frame-Options: DENY`, CSP em report-only), proteção SSRF em downloads de imagem e endpoints de push, rate limit **em memória por instância**, cookies `__Host-` em HTTPS, redação de segredos em log.
-- **Perguntas:** há requisito de pentest, SOC 2, ISO 27001, LGPD formal? Rate limit por instância basta ou precisa de limite **global** (Redis)? CSP deve ser enforçada? Há WAF/CDN na frente? Dados sensíveis específicos (saúde, financeiro, menores)?
+- **Estado:** CSRF por origem, cabeçalhos de segurança (HSTS, `X-Frame-Options: DENY`, CSP em modo de bloqueio), proteção SSRF em downloads de imagem e endpoints de push, rate limit **em memória por instância**, cookies `__Host-` em HTTPS, redação de segredos em log.
+- **Perguntas:** há requisito de pentest, SOC 2, ISO 27001, LGPD formal? Rate limit por instância basta ou precisa de limite **global** (Redis)? Que origens de terceiros a CSP precisa liberar? Todos os subdomínios têm HTTPS (`HSTS_INCLUDE_SUBDOMAINS`)? Há WAF/CDN na frente? Dados sensíveis específicos (saúde, financeiro, menores)?
 
 ### 3.18 Design system e telas
 

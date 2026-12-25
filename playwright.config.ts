@@ -1,5 +1,12 @@
 import { defineConfig, devices } from '@playwright/test'
-import { E2E_BASE_URL, E2E_PORT, E2E_TWO_FACTOR_KEY, e2eDatabaseUrl } from './e2e/support/env'
+import {
+	E2E_BASE_URL,
+	E2E_IMAGE_BASE_URL,
+	E2E_PORT,
+	E2E_SWAGGER,
+	E2E_TWO_FACTOR_KEY,
+	e2eDatabaseUrl,
+} from './e2e/support/env'
 
 /**
  * E2E contra o app **construído** (`npm run build` antes) e um MongoDB só dos testes (banco `e2e`).
@@ -43,6 +50,11 @@ export default defineConfig({
 			ENVIRONMENT: 'dev',
 			APP_BASE_URL: E2E_BASE_URL,
 			TRUSTED_PROXY: 'none',
+			HSTS_INCLUDE_SUBDOMAINS: 'false',
+			SPACES_PUBLIC_BASE_URL: E2E_IMAGE_BASE_URL,
+			SWAGGER_ENABLED: 'true',
+			SWAGGER_USER: E2E_SWAGGER.user,
+			SWAGGER_PASSWORD: E2E_SWAGGER.password,
 			TWO_FACTOR_ENCRYPTION_KEY: E2E_TWO_FACTOR_KEY,
 			JOBS_WORKER: 'off',
 			AI_PROVIDER: 'none',

@@ -25,3 +25,8 @@ export function e2eDatabaseUrl(env: NodeJS.ProcessEnv = process.env): string {
 
 /** Chave 2FA só desta execução: o servidor dos testes e o teste não precisam compartilhá-la (o TOTP vem da API). */
 export const E2E_TWO_FACTOR_KEY = randomBytes(32).toString('base64')
+
+/** Domínio de imagens só do servidor dos testes: o build não o conhece, como na imagem Docker. */
+export const E2E_IMAGE_BASE_URL = 'https://imagens.e2e.example'
+
+export const E2E_SWAGGER = { user: 'e2e', password: 'e2e-swagger' }

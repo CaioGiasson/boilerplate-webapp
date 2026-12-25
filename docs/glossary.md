@@ -30,7 +30,7 @@ Termos de domínio e infra usados no código. Arquitetura: [`architecture.md`](a
 | **Brevo**                           | Provedor de e-mail transacional (`Brevo.service`).                                                                                            |
 | **EmailService**                    | Fachada de envio de e-mail; use cases não chamam Brevo direto.                                                                                |
 | **Rate limit**                      | Middleware em rotas auth sensíveis (`assertAuthRateLimit`).                                                                                   |
-| **CSRF / same-origin**              | `assertSameOrigin` em POST/PATCH de auth.                                                                                                     |
+| **CSRF / same-origin**              | `assertSameOrigin` em toda rota que grava.                                                                                                    |
 | **Healthcheck**                     | Probes `/api/health*` — loopback ou token `HEALTHCHECK_TOKEN`.                                                                                |
 | **Operator script**                 | CLI em `scripts/` para migração/backfill — não roda em produção.                                                                              |
 | **Retention purge**                 | Job cron que remove dados/arquivos expirados (LGPD).                                                                                          |

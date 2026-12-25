@@ -5,6 +5,7 @@ import UpdateUserProfile from '@/useCases/updateUserProfile.usecase'
 import ApiPresenter from '@/utils/Api.presenter'
 import { ValidationError } from '@/errors'
 import { handleRoute } from '@/utils/routeHandler'
+import { assertSameOrigin } from '@/utils/csrfOrigin'
 import { requireAuth } from '@/middleware/auth.middleware'
 
 type Dependencies = {
@@ -23,6 +24,7 @@ export default async function updateProfileRoute(
 	userId: string
 ): Promise<NextResponse> {
 	return handleRoute(async () => {
+		assertSameOrigin(request)
 		await requireAuth(request, getPrismaClient(), { userIdParam: userId })
 
 		const body = await request.json()

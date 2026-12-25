@@ -6,7 +6,7 @@ info:
         Contrato HTTP do App (Next.js App Router).
 
         **Auth:** cookie de sessão JWT (`app-session` / `__Host-app-session`).
-        Rotas mutáveis de auth exigem same-origin (`Origin` igual à origem de `APP_BASE_URL`).
+        Toda rota que grava exige same-origin (`Origin` igual à origem de `APP_BASE_URL`): sem isso, 403.
 
         **Envelope v1 (sucesso):** `{ "success": true, "message": "...", "data": { ... } }`
         **Envelope v1 (erro):** `{ "success": false, "message": "...", "code": "..." }`
@@ -583,6 +583,8 @@ paths:
                 vale depois de `/2fa/enable`. Exige conta com senha. 409 se já está ativo; 503 sem a chave de cifra.
             security:
                 - SessionCookie: []
+            parameters:
+                - $ref: '#/components/parameters/OriginHeader'
             responses:
                 '200':
                     description: Segredo para o app autenticador
@@ -616,6 +618,8 @@ paths:
             description: Confere o código com o segredo pendente, ativa e devolve os códigos de recuperação **uma única vez**.
             security:
                 - SessionCookie: []
+            parameters:
+                - $ref: '#/components/parameters/OriginHeader'
             requestBody:
                 required: true
                 content:
@@ -657,6 +661,8 @@ paths:
             description: Exige a senha **e** um código do app ou de recuperação (um dos dois). Apaga o segredo e os códigos de recuperação.
             security:
                 - SessionCookie: []
+            parameters:
+                - $ref: '#/components/parameters/OriginHeader'
             requestBody:
                 required: true
                 content:
@@ -687,6 +693,8 @@ paths:
             description: Exige o código do app (um código de recuperação não serve). Os códigos anteriores deixam de valer; os novos aparecem **uma única vez**.
             security:
                 - SessionCookie: []
+            parameters:
+                - $ref: '#/components/parameters/OriginHeader'
             requestBody:
                 required: true
                 content:
@@ -1184,6 +1192,8 @@ paths:
             summary: Atualizar perfil (somente self)
             security:
                 - SessionCookie: []
+            parameters:
+                - $ref: '#/components/parameters/OriginHeader'
             requestBody:
                 content:
                     application/json:
@@ -1214,6 +1224,8 @@ paths:
             summary: Trocar senha
             security:
                 - SessionCookie: []
+            parameters:
+                - $ref: '#/components/parameters/OriginHeader'
             requestBody:
                 required: true
                 content:
@@ -1244,6 +1256,8 @@ paths:
             summary: Upload de foto de perfil (data URL, ≤3MB)
             security:
                 - SessionCookie: []
+            parameters:
+                - $ref: '#/components/parameters/OriginHeader'
             requestBody:
                 required: true
                 content:
@@ -1271,6 +1285,8 @@ paths:
             summary: Atualizar uma setting
             security:
                 - SessionCookie: []
+            parameters:
+                - $ref: '#/components/parameters/OriginHeader'
             requestBody:
                 required: true
                 content:
@@ -1303,6 +1319,8 @@ paths:
                 conta só-Google autenticada pode omitir a senha.
             security:
                 - SessionCookie: []
+            parameters:
+                - $ref: '#/components/parameters/OriginHeader'
             requestBody:
                 required: true
                 content:
@@ -1337,6 +1355,8 @@ paths:
             description: Limpa `deletedAt` e envia e-mail de confirmação do cancelamento (best-effort).
             security:
                 - SessionCookie: []
+            parameters:
+                - $ref: '#/components/parameters/OriginHeader'
             requestBody:
                 required: false
                 content:
@@ -1357,6 +1377,8 @@ paths:
             summary: MANTER exclusão do perfil
             security:
                 - SessionCookie: []
+            parameters:
+                - $ref: '#/components/parameters/OriginHeader'
             responses:
                 '200':
                     description: Quarentena mantida; cookies limpos
@@ -1521,6 +1543,8 @@ paths:
             summary: Revogar outras sessões (mantém a atual)
             security:
                 - SessionCookie: []
+            parameters:
+                - $ref: '#/components/parameters/OriginHeader'
             responses:
                 '200':
                     description: Contagem de sessões revogadas
@@ -1536,6 +1560,8 @@ paths:
             summary: Revogar uma sessão específica
             security:
                 - SessionCookie: []
+            parameters:
+                - $ref: '#/components/parameters/OriginHeader'
             responses:
                 '200':
                     description: Revogada
@@ -1831,7 +1857,7 @@ components:
             in: header
             required: false
             schema: { type: string }
-            description: Obrigatório em rotas CSRF. Precisa ser a origem de `APP_BASE_URL`.
+            description: Obrigatório em toda rota que grava. Precisa ser a origem de `APP_BASE_URL`.
         UserId:
             name: id
             in: path

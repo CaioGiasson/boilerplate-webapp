@@ -5,6 +5,7 @@ import DeleteUserAccount from '@/useCases/deleteUserAccount.usecase'
 import ApiPresenter from '@/utils/Api.presenter'
 import { ValidationError } from '@/errors'
 import { handleRoute } from '@/utils/routeHandler'
+import { assertSameOrigin } from '@/utils/csrfOrigin'
 import { assertNotImpersonation, requireAuth } from '@/middleware/auth.middleware'
 import { assertAuthRateLimit } from '@/middleware/rateLimit.middleware'
 import { clearSessionCookies } from '@/utils/session'
@@ -25,6 +26,7 @@ export default async function deleteAccountRoute(
 	dependencies: Dependencies
 ): Promise<NextResponse> {
 	return handleRoute(async () => {
+		assertSameOrigin(request)
 		const session = await requireAuth(request, getPrismaClient())
 		assertNotImpersonation(session)
 		assertAuthRateLimit(request, session.userId)

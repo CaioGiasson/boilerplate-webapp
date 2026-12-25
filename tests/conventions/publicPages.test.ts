@@ -18,7 +18,10 @@ describe('páginas nos buscadores', () => {
 				.replace(/^(?=.)/, '/'),
 			code: readFileSync(join(APP_DIR, file), 'utf8'),
 		}))
-		const opened = pages.filter(({ code }) => openedPath(code) !== undefined)
+		// Rota dinâmica (`/blog/[slug]`) não cabe na lista: ver "Página com endereço dinâmico" em docs/operators/seo.md.
+		const opened = pages.filter(
+			({ route, code }) => code.includes('buildPublicPageMetadata(') && !route.includes('[')
+		)
 
 		expect(opened.filter(({ route, code }) => openedPath(code) !== route)).toEqual([])
 		expect(opened.map(({ route }) => route).sort()).toEqual([...PUBLIC_PAGE_PATHS].sort())

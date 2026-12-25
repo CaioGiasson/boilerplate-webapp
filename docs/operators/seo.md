@@ -11,6 +11,8 @@ Para abrir uma página nova:
 
 Com isso ela ganha endereço canônico, `hreflang`, Open Graph e entra no `/sitemap.xml`. O teste `tests/conventions/publicPages.test.ts` falha se faltar um dos dois passos.
 
+**Página com endereço dinâmico** (`/blog/[slug]`) não entra na lista. Use `buildPublicPageMetadata` com o caminho montado (``path: `/blog/${slug}` ``) e acrescente os endereços em [`src/app/sitemap.ts`](../../src/app/sitemap.ts), lidos do banco.
+
 **Não** bloqueie página privada no `robots.txt`: o buscador deixaria de ler o `noindex`, e o endereço ainda poderia aparecer se alguém o linkasse.
 
 A home leva dados estruturados (`Organization` e `WebSite`). Página com conteúdo próprio (artigo, produto, perguntas) ganha os seus com o componente `JsonLd`. A imagem do Open Graph é o ícone do app (`public/pwa-512.png`), que o projeto derivado troca.
@@ -52,7 +54,7 @@ Conta visitas com o [Umami](https://umami.is), que não usa cookies. Sem as vari
 
 O que o app garante:
 
-- **Os links com token não são medidos.** O script só entra quando o endereço não tem parâmetros, ou só tem os de campanha (`utm_*`, `gclid`, `fbclid`). Quem chega por um link de senha ou de confirmação passa a contar na página seguinte.
+- **Token de link não vai para as métricas.** O envio automático do Umami fica desligado, e o app manda só o caminho da página (`/pt/login`), sem parâmetros, e a origem do site de onde a pessoa veio. Por isso os relatórios de campanha (`utm_*`) ficam vazios.
 - Quem ligou o "não rastrear" do navegador fica de fora.
 - A CSP libera só a origem do script, para baixar e para enviar. Uma instância que envia para outro domínio, como a versão em nuvem do Umami, é bloqueada: acrescente a origem em `src/config/securityHeaders.ts`.
 

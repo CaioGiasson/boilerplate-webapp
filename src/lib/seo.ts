@@ -1,23 +1,23 @@
 import type { Metadata } from 'next'
 import { getAppBaseUrl } from '@/config/env'
 import { APP_NAME } from '@/constants/app'
-import type { PublicPagePath } from '@/constants/publicPages'
 import { locales, type AppLocale } from '@/constants/texts'
 import { documentTitleForPage } from '@/lib/document-title'
 
-export function publicPageUrl(locale: string, path: PublicPagePath): string {
+export function publicPageUrl(locale: string, path: string): string {
 	return `${getAppBaseUrl()}/${locale}${path}`
 }
 
 /** `x-default` é o endereço sem idioma, que o app redireciona para o idioma do navegador. */
-export function publicPageLanguages(path: PublicPagePath): Record<AppLocale | 'x-default', string> {
+export function publicPageLanguages(path: string): Record<AppLocale | 'x-default', string> {
 	const byLocale = Object.fromEntries(locales.map((locale) => [locale, publicPageUrl(locale, path)]))
 	return { ...(byLocale as Record<AppLocale, string>), 'x-default': `${getAppBaseUrl()}${path || '/'}` }
 }
 
 type PublicPageMetadata = {
 	locale: string
-	path: PublicPagePath
+	/** Sem o idioma, com a barra no começo. `''` é a home. */
+	path: string
 	/** Sem título, vale o nome do app. */
 	title?: string
 	description: string

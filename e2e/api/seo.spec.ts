@@ -20,11 +20,12 @@ test.describe('buscadores', () => {
 		}
 	})
 
-	test('a home leva os dados estruturados, e nenhum script vem de fora', async ({ request }) => {
-		const html = await (await request.get('/pt')).text()
+	test('a home leva os dados estruturados, e a CSP não libera script de fora', async ({ request }) => {
+		const response = await request.get('/pt')
+		const html = await response.text()
 		const data = html.match(/<script type="application\/ld\+json">(.*?)<\/script>/)?.[1]
 		expect(JSON.parse(data ?? '{}')['@graph']).toHaveLength(2)
-		expect(html).not.toMatch(/<script[^>]+src="https?:/)
+		expect(response.headers()['content-security-policy']).toContain("script-src 'self' 'unsafe-inline';")
 	})
 
 	test('a chave do IndexNow sai na raiz, e os outros .txt continuam iguais', async ({ request }) => {

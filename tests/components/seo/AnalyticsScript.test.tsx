@@ -1,6 +1,6 @@
 jest.mock('next/navigation', () => ({ usePathname: () => '/pt' }))
 
-import { AnalyticsLoader, isSafeToMeasure } from '@/components/seo/AnalyticsLoader'
+import { AnalyticsLoader, externalReferrer } from '@/components/seo/AnalyticsLoader'
 import { AnalyticsScript } from '@/components/seo/AnalyticsScript'
 
 describe('métricas', () => {
@@ -19,8 +19,10 @@ describe('métricas', () => {
 		expect(AnalyticsScript()?.type).toBe(AnalyticsLoader)
 	})
 
-	it('só parâmetros de campanha são seguros: os outros podem ser um token', () => {
-		expect(['', '?utm_source=x&utm_medium=y', '?gclid=1'].every(isSafeToMeasure)).toBe(true)
-		expect(['?token=x', '?utm_source=x&token=y', '?returnUrl=%2F', '?t'].some(isSafeToMeasure)).toBe(false)
+	it('a página de onde a pessoa veio vira só a origem, e some se for do próprio app', () => {
+		const own = 'https://app.example.com'
+		expect(externalReferrer('https://busca.example.org/?q=x', own)).toBe('https://busca.example.org')
+		expect(externalReferrer(`${own}/pt/reset-password?token=segredo`, own)).toBe('')
+		expect(externalReferrer('', own)).toBe('')
 	})
 })

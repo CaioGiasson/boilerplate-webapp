@@ -86,7 +86,7 @@ export function NotificationsPageClient() {
 
 	return (
 		<div className="mx-auto flex w-full max-w-2xl flex-col gap-4 p-4 sm:p-6" data-testid="notifications-page">
-			<div className="flex items-center justify-between gap-3">
+			<div className="flex flex-wrap items-center justify-between gap-3">
 				<Title as="h1">{t('title')}</Title>
 				<Button type="button" variant="outline" disabled={unreadCount === 0} onClick={() => void markAllRead()}>
 					{t('markAllRead')}
@@ -123,7 +123,7 @@ export function NotificationsPageClient() {
 								{item.link ? (
 									<NextLink
 										href={`/${locale}${item.link}`}
-										className="text-sm underline-offset-4 hover:underline"
+										className="pointer-coarse:inline-flex pointer-coarse:min-h-11 pointer-coarse:items-center text-sm underline-offset-4 hover:underline"
 										onClick={() => void markRead(item)}
 									>
 										{t('open')}
@@ -132,7 +132,7 @@ export function NotificationsPageClient() {
 								{!item.read ? (
 									<button
 										type="button"
-										className="text-xs text-muted-foreground underline-offset-4 hover:underline"
+										className="pointer-coarse:inline-flex pointer-coarse:min-h-11 pointer-coarse:items-center text-xs text-muted-foreground underline-offset-4 hover:underline"
 										onClick={() => void markRead(item)}
 									>
 										{t('markRead')}

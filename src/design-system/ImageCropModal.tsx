@@ -76,7 +76,7 @@ export function ImageCropModal({
 				)}
 			>
 				<p className="border-b border-border px-4 py-3 text-sm font-medium">{title}</p>
-				<div className="relative h-[min(50vh,20rem)] w-full bg-muted">
+				<div className="relative h-[min(50dvh,20rem)] w-full bg-muted">
 					<Cropper
 						image={imageSrc}
 						crop={crop}

@@ -20,13 +20,13 @@ export type HelperBarProps = {
 export function HelperBar({ children, dismissLabel, onDismiss, testId }: HelperBarProps) {
 	return (
 		<div
-			className="flex h-[2.375rem] min-w-0 items-center gap-2 overflow-hidden rounded-full border border-border bg-surface px-3 py-1.5 text-xs text-muted-foreground"
+			className="flex h-[2.375rem] min-w-0 items-center gap-2 rounded-full border border-border bg-surface px-3 py-1.5 text-xs text-muted-foreground"
 			data-testid={testId}
 		>
-			<div className="flex min-w-0 flex-1 items-center gap-2">{children}</div>
+			<div className="flex min-w-0 flex-1 items-center gap-2 overflow-hidden">{children}</div>
 			<button
 				type="button"
-				className="inline-flex size-6 shrink-0 items-center justify-center rounded-full text-muted-foreground hover:bg-muted hover:text-foreground"
+				className="touch-target relative inline-flex size-6 shrink-0 items-center justify-center rounded-full text-muted-foreground hover:bg-muted hover:text-foreground"
 				aria-label={dismissLabel}
 				onClick={onDismiss}
 			>

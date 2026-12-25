@@ -24,7 +24,7 @@ export function ColorPalettePicker({ colors, value, onChange, label }: ColorPale
 							aria-selected={selected}
 							onClick={() => onChange(color)}
 							className={cn(
-								'size-8 rounded-full border-2',
+								'size-8 pointer-coarse:size-11 rounded-full border-2',
 								selected ? 'border-foreground scale-110' : 'border-transparent'
 							)}
 							style={{ backgroundColor: color }}

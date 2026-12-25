@@ -41,6 +41,21 @@
 	--animate-toast-progress: toast-progress linear forwards;
 }
 
+/* Área de toque de 44 px em volta de um controle menor, sem mudar o desenho. O elemento precisa de `relative` ou `absolute`. */
+@utility touch-target {
+	@media (pointer: coarse) {
+		&::after {
+			content: '';
+			position: absolute;
+			top: 50%;
+			left: 50%;
+			width: max(100%, 2.75rem);
+			height: max(100%, 2.75rem);
+			transform: translate(-50%, -50%);
+		}
+	}
+}
+
 @layer base {
 	* {
 		@apply border-border outline-ring/50;
@@ -52,7 +67,7 @@
 	}
 
 	body {
-		@apply min-h-screen bg-background text-foreground antialiased;
+		@apply min-h-dvh bg-background text-foreground antialiased;
 		font-family: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif !important;
 		background-color: var(--background) !important;
 		color: var(--foreground) !important;

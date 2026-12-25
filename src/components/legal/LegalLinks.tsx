@@ -13,8 +13,8 @@ export function LegalLinks({ variant = 'inline', className }: LegalLinksProps) {
 	const t = useTranslations('legal')
 	const linkClass =
 		variant === 'sidebar'
-			? 'text-[10px] leading-tight text-muted-foreground hover:underline'
-			: 'text-xs text-muted-foreground underline-offset-4 hover:underline'
+			? 'pointer-coarse:inline-flex pointer-coarse:min-h-11 pointer-coarse:min-w-11 pointer-coarse:items-center pointer-coarse:justify-center text-[10px] leading-tight text-muted-foreground hover:underline'
+			: 'pointer-coarse:inline-flex pointer-coarse:min-h-11 pointer-coarse:min-w-11 pointer-coarse:items-center pointer-coarse:justify-center text-xs text-muted-foreground underline-offset-4 hover:underline'
 
 	return (
 		<nav

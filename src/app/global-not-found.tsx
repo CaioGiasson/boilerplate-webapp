@@ -24,7 +24,7 @@ export default function GlobalNotFound() {
 				<ThemeScript />
 			</head>
 			<body className={`${geistSans.variable} antialiased`}>
-				<main className="flex min-h-screen flex-col items-center justify-center gap-4 bg-background px-6 text-foreground">
+				<main className="flex min-h-dvh flex-col items-center justify-center gap-4 bg-background px-6 text-foreground">
 					<h1 className="text-3xl font-semibold">{t.title}</h1>
 					<p className="text-muted-foreground">{t.description}</p>
 					<Link href={`/${DEFAULT_LOCALE}`} className="text-primary underline-offset-4 hover:underline">

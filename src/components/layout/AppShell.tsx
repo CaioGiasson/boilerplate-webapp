@@ -31,7 +31,7 @@ export function AppShell({ children }: AppShellProps) {
 				<ForceAppUpdate />
 				<ImpersonationBanner />
 				<div
-					className="flex h-[calc(100vh-var(--app-banner-h,0px))] overflow-hidden bg-background text-foreground"
+					className="flex h-[calc(100dvh-var(--app-banner-h,0px))] overflow-hidden bg-background text-foreground"
 					data-testid="app-shell"
 				>
 					<div className="hidden h-full shrink-0 md:flex">

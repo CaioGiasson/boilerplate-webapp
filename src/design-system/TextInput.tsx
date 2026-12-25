@@ -39,7 +39,7 @@ export function TextInput({
 			<input
 				id={inputId}
 				className={cn(
-					'flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50',
+					'flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm pointer-coarse:h-11 pointer-coarse:text-base ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50',
 					error && 'border-destructive focus-visible:ring-destructive',
 					success && !error && 'border-emerald-600 focus-visible:ring-emerald-600',
 					className

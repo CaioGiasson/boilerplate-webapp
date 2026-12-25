@@ -11,7 +11,7 @@ export default async function LocaleNotFound() {
 	const t = await getTranslations('notFound')
 
 	return (
-		<main className="flex min-h-[50vh] flex-col items-center justify-center gap-4 px-6 text-center">
+		<main className="flex min-h-[50dvh] flex-col items-center justify-center gap-4 px-6 text-center">
 			<Title as="h1">{t('title')}</Title>
 			<p className="text-muted-foreground">{t('description')}</p>
 			<Link href="/" className="text-primary underline-offset-4 hover:underline">

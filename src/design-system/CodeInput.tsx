@@ -79,7 +79,7 @@ export function CodeInput({
 						aria-label={label ? `${label} ${index + 1}` : `Code digit ${index + 1}`}
 						value={chars[index] ?? ''}
 						className={cn(
-							'h-10 w-9 rounded-md border border-input bg-background text-center font-mono text-sm font-semibold uppercase tracking-wider text-foreground shadow-sm sm:h-11 sm:w-10 sm:text-base',
+							'h-10 w-9 rounded-md border border-input bg-background text-center font-mono text-sm font-semibold uppercase tracking-wider text-foreground shadow-sm sm:h-11 sm:w-10 sm:text-base pointer-coarse:h-11 pointer-coarse:text-base',
 							'focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none',
 							'disabled:cursor-not-allowed disabled:opacity-50'
 						)}

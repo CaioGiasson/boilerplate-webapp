@@ -77,7 +77,7 @@ export function Tabs({ items, value, onValueChange, label, children, className, 
 							tabIndex={selected ? 0 : -1}
 							disabled={item.disabled}
 							className={cn(
-								'-mb-px cursor-pointer border-b-2 px-3 py-2 text-sm font-medium whitespace-nowrap transition-colors',
+								'-mb-px cursor-pointer border-b-2 px-3 py-2 pointer-coarse:min-h-11 text-sm font-medium whitespace-nowrap transition-colors',
 								'focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:pointer-events-none disabled:opacity-50',
 								selected
 									? 'border-primary text-foreground'

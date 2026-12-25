@@ -35,7 +35,7 @@ export function NavIconLink({
 					<Comp
 						aria-label={label}
 						className={cn(
-							'inline-flex h-10 w-10 items-center justify-center rounded-md text-foreground',
+							'touch-target relative inline-flex h-10 w-10 items-center justify-center rounded-md text-foreground',
 							'bg-transparent hover:bg-transparent',
 							// light: muted cinza gelo; dark: border (mais claro que surface, senão some)
 							'active:bg-muted dark:active:bg-border',

@@ -66,7 +66,7 @@ export function InputPassword({
 					maxLength={maxLength}
 					value={value}
 					className={cn(
-						'flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 pr-10 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50',
+						'flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 pr-10 text-sm pointer-coarse:h-11 pointer-coarse:text-base ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50',
 						error && 'border-destructive focus-visible:ring-destructive',
 						!error && policyValid && 'border-emerald-600 focus-visible:ring-emerald-600',
 						className
@@ -86,7 +86,7 @@ export function InputPassword({
 				/>
 				<button
 					type="button"
-					className="absolute top-1/2 right-2 -translate-y-1/2 text-muted-foreground"
+					className="touch-target absolute top-1/2 right-3 -translate-y-1/2 text-muted-foreground"
 					onClick={() => setVisible((current) => !current)}
 					aria-label={visible ? hidePasswordLabel : showPasswordLabel}
 					tabIndex={-1}

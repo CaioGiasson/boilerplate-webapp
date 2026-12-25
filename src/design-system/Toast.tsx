@@ -85,7 +85,7 @@ export function Toast({ title, description, variant = 'success', durationMs, onD
 			{onDismiss ? (
 				<button
 					type="button"
-					className="shrink-0 cursor-pointer rounded-md p-1.5 text-muted-foreground hover:bg-foreground/10 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+					className="touch-target relative shrink-0 cursor-pointer rounded-md p-1.5 text-muted-foreground hover:bg-foreground/10 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
 					aria-label={t('close')}
 					data-testid="toast-dismiss"
 					onClick={(event) => {

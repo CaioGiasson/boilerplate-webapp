@@ -195,7 +195,7 @@ export function LoginForm() {
 				<div className="flex flex-col items-center gap-2 text-sm">
 					<button
 						type="button"
-						className="font-medium text-primary underline-offset-4 hover:underline"
+						className="pointer-coarse:inline-flex pointer-coarse:min-h-11 pointer-coarse:items-center font-medium text-primary underline-offset-4 hover:underline"
 						onClick={() => {
 							setUseRecoveryCode((current) => !current)
 							setSecondFactor('')
@@ -206,7 +206,7 @@ export function LoginForm() {
 					</button>
 					<button
 						type="button"
-						className="text-muted-foreground underline-offset-4 hover:underline"
+						className="pointer-coarse:inline-flex pointer-coarse:min-h-11 pointer-coarse:items-center text-muted-foreground underline-offset-4 hover:underline"
 						onClick={() => {
 							setChallengeToken(null)
 							setSecondFactor('')
@@ -261,7 +261,7 @@ export function LoginForm() {
 				<p className="text-right text-sm">
 					<Link
 						href="/forgot-password"
-						className="font-medium text-primary underline-offset-4 hover:underline"
+						className="touch-target relative font-medium text-primary underline-offset-4 hover:underline"
 						data-testid="forgot-password-link"
 					>
 						{t('forgotPasswordLink')}

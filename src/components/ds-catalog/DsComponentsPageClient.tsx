@@ -44,7 +44,7 @@ export function DsComponentsPageClient() {
 				grouped.map((group) => (
 					<section key={group.category} className="space-y-4">
 						<h2 className="text-lg font-semibold">{t(`categories.${group.category}`)}</h2>
-						<div className="grid gap-4">
+						<div className="grid grid-cols-1 gap-4">
 							{group.items.map((entry) => (
 								<article
 									key={entry.id}

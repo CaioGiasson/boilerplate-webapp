@@ -5,9 +5,10 @@ import FileManager from '@/services/Storage/File.manager'
 const OWNER_ID = 'a'.repeat(24)
 
 /** Conta com a cota grátis já cheia. */
-function managerFor(extraStorageMb: number) {
+function managerFor(extraStorageMb: number, plan: object | null = null) {
 	const prisma = {
 		user: { findUnique: async () => ({ extraStorageMb }) },
+		subscription: { findUnique: async () => plan },
 		file: {
 			aggregate: async () => ({ _sum: { sizeBytes: USER_STORAGE_QUOTA_BYTES + 1 } }),
 			findUnique: async () => null,
@@ -38,7 +39,11 @@ it.each([
 		(manager: FileManager) =>
 			manager.requestDirectUpload({ ownerId: OWNER_ID, mimeType: 'application/pdf', sizeBytes: 1 }),
 	],
-])('espaço comprado vale para %s acima da cota grátis', async (_name, send) => {
+])('espaço comprado e o do plano valem para %s acima da cota grátis', async (_name, send) => {
 	await expect(send(managerFor(0))).rejects.toMatchObject({ code: 'STORAGE_QUOTA_EXCEEDED' })
 	await expect(send(managerFor(1024))).resolves.toBeDefined()
+
+	const plan = (status: string) => ({ planKey: 'plus', status })
+	await expect(send(managerFor(0, plan('past_due')))).resolves.toBeDefined()
+	await expect(send(managerFor(0, plan('unpaid')))).rejects.toMatchObject({ code: 'STORAGE_QUOTA_EXCEEDED' })
 })

@@ -1,0 +1,28 @@
+/// Assinatura pela Stripe, uma por conta. Cópia do que a Stripe diz: só `syncSubscription` a atualiza.
+model Subscription {
+  id               String    @id @default(auto()) @map("_id") @db.ObjectId
+  userId           String    @unique @db.ObjectId
+  /// Cliente na Stripe.
+  customerId       String
+  /// Chave de `PLANS` (src/constants/plans.ts). Vazio antes da primeira assinatura.
+  planKey          String?
+  /// month | year
+  interval         String?
+  /// Situação na Stripe: active, trialing, past_due, unpaid, canceled…
+  status           String?
+  currentPeriodEnd DateTime?
+  /// Quando termina, se a renovação foi cancelada.
+  endsAt           DateTime?
+  /// Última vez que a página de assinatura foi aberta.
+  checkoutAt       DateTime?
+  /// Sobe a cada gravação: quem leu uma versão antiga não grava por cima.
+  version          Int       @default(0)
+  /// Última conferência na Stripe.
+  checkedAt        DateTime  @default(now())
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+
+  @@index([customerId])
+  @@index([status, checkedAt])
+  @@index([checkoutAt])
+}

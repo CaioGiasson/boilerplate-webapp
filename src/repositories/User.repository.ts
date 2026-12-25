@@ -4,7 +4,6 @@ import type { SettingEntry } from '@/managers/Settings.manager'
 import { escapeRegex } from '@/utils/escapeRegex'
 import { canonicalizeNickname } from '@/utils/nickname'
 import { mapUser, type UserEntity } from '@/repositories/User.dto'
-import { storageQuotaBytes } from '@/constants/storageQuota'
 import { activeWhere, anonymizedNickname, isAnonymized, isUniqueConstraintError } from '@/repositories/User.helpers'
 import { keysetOrderBy, keysetWhere, type KeysetCursor, type PageOrder } from '@/utils/pagination'
 
@@ -440,13 +439,12 @@ export default class UserRepository {
 		}
 	}
 
-	/** Cota padrão mais o espaço comprado. */
-	async findStorageQuotaBytes(id: string): Promise<number> {
+	async findExtraStorageMb(id: string): Promise<number> {
 		try {
 			const user = await this.prisma.user.findUnique({ where: { id }, select: { extraStorageMb: true } })
-			return storageQuotaBytes(user?.extraStorageMb ?? 0)
+			return user?.extraStorageMb ?? 0
 		} catch (error: unknown) {
-			throw new RepositoryError('Failed to read storage quota', error)
+			throw new RepositoryError('Failed to read purchased storage', error)
 		}
 	}
 

@@ -6,8 +6,9 @@ import ProcessBillingWebhook from '@/useCases/processBillingWebhook.usecase'
 import RefreshPurchase from '@/useCases/refreshPurchase.usecase'
 import RefundPurchase from '@/useCases/refundPurchase.usecase'
 import StartCheckout from '@/useCases/startCheckout.usecase'
-import SweepPurchases from '@/useCases/sweepPurchases.usecase'
+import SweepBilling from '@/useCases/sweepBilling.usecase'
 import SyncPurchase from '@/useCases/syncPurchase.usecase'
+import type SyncSubscription from '@/useCases/syncSubscription.usecase'
 import { formatMoney } from '@/utils/money'
 import { buildUser } from '../factories'
 import { mockPrismaRuntime } from '../helpers/mockDbCommander'
@@ -76,6 +77,7 @@ function setup({ purchase = purchaseRow() as PurchaseRecord | null, payment = pa
 			findMany: async () => users.filter(({ role }) => role === 'ADMIN'),
 			updateMany: async ({ data }: { data: { extraStorageMb: number } }) => Object.assign(state, data),
 		},
+		subscription: { findMany: async () => [] },
 		purchase: {
 			create,
 			findUnique: async () => state.purchase && { ...state.purchase },
@@ -339,9 +341,10 @@ describe('webhook', () => {
 			type: 'x',
 			purchaseId: null,
 			paymentIntentId: null,
+			subscriberId: null,
 			...event,
 		})
-		return new ProcessBillingWebhook(sync, billing).run({ rawBody: '{}', signature: 'v1' })
+		return new ProcessBillingWebhook(sync, {} as SyncSubscription, billing).run({ rawBody: '{}', signature: 'v1' })
 	}
 
 	it('acha a compra pelo id, pelo pagamento gravado ou perguntando à Stripe', async () => {
@@ -369,12 +372,12 @@ describe('webhook', () => {
 
 it('a tarefa periódica entrega o que o webhook perdeu, e uma falha não a interrompe', async () => {
 	const { state, billing, sync } = setup()
-	await expect(new SweepPurchases(sync).run()).resolves.toEqual({ checked: 2, failed: 0 })
+	await expect(new SweepBilling(sync, {} as SyncSubscription).run()).resolves.toEqual({ checked: 2, failed: 0 })
 	expect(state.extraStorageMb).toBe(units)
 
 	const before = state.purchase!.checkedAt
 	state.purchase!.checkedAt = new Date(0)
 	billing.readPayment.mockRejectedValue(new Error('fora do ar'))
-	await expect(new SweepPurchases(sync).run()).resolves.toEqual({ checked: 0, failed: 2 })
+	await expect(new SweepBilling(sync, {} as SyncSubscription).run()).resolves.toEqual({ checked: 0, failed: 2 })
 	expect(state.purchase!.checkedAt.getTime()).toBeGreaterThanOrEqual(before.getTime())
 })

@@ -60,7 +60,7 @@ Inventário completo por arquivo em [`requests/README.md`](requests/README.md); 
 - **Arquivos**: `files/uploads`, `files/uploads/[id]`, `files/uploads/[id]/complete`
 - **Admin**: `admin/users`, `admin/users/[id]/impersonation-token`, `admin/audit-events`, `admin/moderation/{cases,cases/[id],decisions}`
 - **Moderação**: `moderation/reports`, `moderation/appeal` (GET/POST, sem sessão: a credencial é o link assinado, `appealToken.ts`)
-- **Compras**: `purchases`, `purchases/checkout`, `purchases/[id]/refresh`, `admin/purchases`, `admin/purchases/[id]/refund`, `webhooks/stripe` (sem sessão nem `Origin`: a credencial é a assinatura do corpo)
+- **Compras**: `purchases`, `purchases/checkout`, `purchases/[id]/refresh`, `admin/purchases`, `admin/purchases/[id]/refund`, `subscription`, `subscription/{checkout,portal,refresh}`, `webhooks/stripe` (sem sessão nem `Origin`: a credencial é a assinatura do corpo)
 - **IA**: `ai/summaries` (SSE)
 - **Notificações**: `notifications`, `notifications/read-all`, `notifications/[id]/read`
 - **Push**: `push/vapid-public-key`, `push/subscriptions` (POST/DELETE), `push/test`

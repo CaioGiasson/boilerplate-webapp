@@ -35,6 +35,9 @@ export type EmailTexts = {
 	moderationRemoved: ModerationTexts & { howToAppeal: string; action: string }
 	moderationRestored: ModerationTexts
 	moderationUpheld: ModerationTexts
+	subscriptionStarted: PurchaseTexts
+	subscriptionPaymentFailed: PurchaseTexts
+	subscriptionEnded: PurchaseTexts
 	purchasePaid: PurchaseTexts
 	purchaseFailed: PurchaseTexts
 	purchaseRefunded: PurchaseTexts
@@ -143,6 +146,27 @@ export const EMAIL_TEXTS: Record<AppLocale, EmailTexts> = {
 			title: { account: 'Seu recurso foi negado' },
 			body: { account: 'A administração leu o seu recurso e manteve o banimento da conta.' },
 			reason: 'Motivo:',
+		},
+		subscriptionStarted: {
+			subject: `Assinatura ativa no ${app}`,
+			title: 'Assinatura ativa',
+			body: ({ product, amount }) =>
+				`Seu plano ${product} está ativo, por ${amount}. Você pode trocar ou cancelar quando quiser.`,
+			action: 'Ver minha assinatura',
+		},
+		subscriptionPaymentFailed: {
+			subject: `Não conseguimos cobrar sua assinatura do ${app}`,
+			title: 'Pagamento da assinatura recusado',
+			body: ({ product }) =>
+				`A cobrança do plano ${product} não passou. Você continua com o plano enquanto tentamos de novo. Confira o cartão para não perder o acesso.`,
+			action: 'Conferir o pagamento',
+		},
+		subscriptionEnded: {
+			subject: `Sua assinatura do ${app} terminou`,
+			title: 'Assinatura encerrada',
+			body: ({ product }) =>
+				`O plano ${product} terminou. Seus arquivos continuam guardados, e você pode assinar de novo quando quiser.`,
+			action: 'Ver os planos',
 		},
 		purchasePaid: {
 			subject: `Pagamento confirmado no ${app}`,
@@ -288,6 +312,27 @@ export const EMAIL_TEXTS: Record<AppLocale, EmailTexts> = {
 			body: { account: 'The administrators read your appeal and kept the account ban.' },
 			reason: 'Reason:',
 		},
+		subscriptionStarted: {
+			subject: `Your ${app} subscription is active`,
+			title: 'Subscription active',
+			body: ({ product, amount }) =>
+				`Your ${product} plan is active, for ${amount}. You can switch or cancel whenever you want.`,
+			action: 'See my subscription',
+		},
+		subscriptionPaymentFailed: {
+			subject: `We could not charge your ${app} subscription`,
+			title: 'Subscription payment declined',
+			body: ({ product }) =>
+				`The charge for the ${product} plan did not go through. You keep the plan while we try again. Check your card so you do not lose access.`,
+			action: 'Check the payment',
+		},
+		subscriptionEnded: {
+			subject: `Your ${app} subscription ended`,
+			title: 'Subscription ended',
+			body: ({ product }) =>
+				`The ${product} plan ended. Your files are still stored, and you can subscribe again whenever you want.`,
+			action: 'See the plans',
+		},
 		purchasePaid: {
 			subject: `Payment confirmed on ${app}`,
 			title: 'Payment confirmed',
@@ -431,6 +476,27 @@ export const EMAIL_TEXTS: Record<AppLocale, EmailTexts> = {
 			title: { account: 'Tu apelación fue rechazada' },
 			body: { account: 'La administración leyó tu apelación y mantuvo la suspensión de la cuenta.' },
 			reason: 'Motivo:',
+		},
+		subscriptionStarted: {
+			subject: `Tu suscripción a ${app} está activa`,
+			title: 'Suscripción activa',
+			body: ({ product, amount }) =>
+				`Tu plan ${product} está activo, por ${amount}. Puedes cambiarlo o cancelarlo cuando quieras.`,
+			action: 'Ver mi suscripción',
+		},
+		subscriptionPaymentFailed: {
+			subject: `No pudimos cobrar tu suscripción a ${app}`,
+			title: 'Pago de la suscripción rechazado',
+			body: ({ product }) =>
+				`El cobro del plan ${product} no pasó. Conservas el plan mientras lo intentamos de nuevo. Revisa la tarjeta para no perder el acceso.`,
+			action: 'Revisar el pago',
+		},
+		subscriptionEnded: {
+			subject: `Tu suscripción a ${app} terminó`,
+			title: 'Suscripción terminada',
+			body: ({ product }) =>
+				`El plan ${product} terminó. Tus archivos siguen guardados y puedes suscribirte de nuevo cuando quieras.`,
+			action: 'Ver los planes',
 		},
 		purchasePaid: {
 			subject: `Pago confirmado en ${app}`,

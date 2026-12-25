@@ -54,18 +54,20 @@ Bucket DigitalOcean Spaces **privado**; leitura por URL assinada (ADR-002).
 
 ## Integrações opcionais (todas desligadas por padrão)
 
-| Recurso          | Como liga                                                                                             | Sem ele                                                            |
-| ---------------- | ----------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------ |
-| E-mail (Brevo)   | `EMAIL_PROVIDER=brevo` + `BREVO_API_KEY` + `EMAIL_FROM` (obrigatório em produção)                     | `none`/`disabled` só fora de produção                              |
-| Login com Google | `GOOGLE_OAUTH_CLIENT_ID/SECRET/REDIRECT_URI`                                                          | O botão "Continuar com Google" não aparece                         |
-| IA (AI Service)  | `AI_PROVIDER` (`anthropic`, `openai` ou os dois) + chave de cada um **e** a feature flag `ai_enabled` | `503`; única rota: `POST /api/v1/ai/summaries` (exemplo, sem tela) |
-| Web Push         | `VAPID_PUBLIC_KEY` + `VAPID_PRIVATE_KEY` + `VAPID_SUBJECT` (as três)                                  | Só o sino in-app; toggle explica o motivo                          |
-| 2FA (TOTP)       | `TWO_FACTOR_ENCRYPTION_KEY` (32 bytes em base64; `npm run two-factor:key`)                            | Seção do perfil some; ninguém ativa                                |
-| Captcha          | `TURNSTILE_SITE_KEY` + `TURNSTILE_SECRET_KEY` (as duas)                                               | Cadastro, login e recuperação de senha só com limite de tentativas |
-| Compras (Stripe) | `STRIPE_SECRET_KEY` + `STRIPE_WEBHOOK_SECRET` (as duas)                                               | `/store` responde 404 e as abas somem                              |
-| Swagger UI       | `SWAGGER_ENABLED=true` + `SWAGGER_USER`/`SWAGGER_PASSWORD`                                            | `/api/docs` responde 404                                           |
+| Recurso                        | Como liga                                                                                             | Sem ele                                                            |
+| ------------------------------ | ----------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------ |
+| E-mail (Brevo)                 | `EMAIL_PROVIDER=brevo` + `BREVO_API_KEY` + `EMAIL_FROM` (obrigatório em produção)                     | `none`/`disabled` só fora de produção                              |
+| Login com Google               | `GOOGLE_OAUTH_CLIENT_ID/SECRET/REDIRECT_URI`                                                          | O botão "Continuar com Google" não aparece                         |
+| IA (AI Service)                | `AI_PROVIDER` (`anthropic`, `openai` ou os dois) + chave de cada um **e** a feature flag `ai_enabled` | `503`; única rota: `POST /api/v1/ai/summaries` (exemplo, sem tela) |
+| Web Push                       | `VAPID_PUBLIC_KEY` + `VAPID_PRIVATE_KEY` + `VAPID_SUBJECT` (as três)                                  | Só o sino in-app; toggle explica o motivo                          |
+| 2FA (TOTP)                     | `TWO_FACTOR_ENCRYPTION_KEY` (32 bytes em base64; `npm run two-factor:key`)                            | Seção do perfil some; ninguém ativa                                |
+| Captcha                        | `TURNSTILE_SITE_KEY` + `TURNSTILE_SECRET_KEY` (as duas)                                               | Cadastro, login e recuperação de senha só com limite de tentativas |
+| Compras e assinaturas (Stripe) | `STRIPE_SECRET_KEY` + `STRIPE_WEBHOOK_SECRET` (as duas)                                               | `/store` responde 404 e as abas somem                              |
+| Swagger UI                     | `SWAGGER_ENABLED=true` + `SWAGGER_USER`/`SWAGGER_PASSWORD`                                            | `/api/docs` responde 404                                           |
 
 **Compras únicas** (`/store`, Stripe Checkout, cartão e Pix): o produto pronto é espaço extra; o projeto derivado põe os seus em `src/constants/products.ts`. O preço é sempre o do servidor. Webhook, volta da pessoa e tarefa `billing.sweep` fazem a mesma coisa: perguntar o estado à Stripe e acertar a entrega. Reembolso só pelo admin, total ou parcial, e recolhe em proporção; contestação aberta suspende o que foi entregue. Nunca há bloqueio de conta por contestação. [`docs/operators/billing.md`](docs/operators/billing.md).
+
+**Assinaturas** (mesma tela e mesmas chaves): planos em `src/constants/plans.ts`, por mês ou por ano; os prontos dão espaço. Uma por pessoa. Trocar de plano, cancelar e trocar o cartão ficam no portal da Stripe. Pagamento recusado mantém o plano enquanto a Stripe tenta de novo. Excluir ou banir a conta cancela a renovação; o que já foi pago não é devolvido sozinho.
 
 **Moderação** (flag `moderation_enabled`, desligada): denúncia, remoção, recurso e banimento, por tipo de conteúdo. O único tipo pronto é `account` (remover é banir); o projeto derivado registra os seus. Só admin remove, sempre com motivo; o dono é avisado e recorre uma vez por remoção. Nunca revele ao dono quem denunciou nem que há denúncia em análise. [`docs/operators/moderation.md`](docs/operators/moderation.md).
 

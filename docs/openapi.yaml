@@ -1180,6 +1180,222 @@ paths:
                             schema:
                                 $ref: '#/components/schemas/ApiError'
 
+    /api/v1/subscription:
+        get:
+            tags: [billing]
+            summary: Minha assinatura
+            security:
+                - SessionCookie: []
+            responses:
+                '200':
+                    description: Assinatura, ou `null` para quem nunca abriu a página de assinar
+                    content:
+                        application/json:
+                            schema:
+                                allOf:
+                                    - $ref: '#/components/schemas/ApiSuccess'
+                                    - type: object
+                                      properties:
+                                          data:
+                                              type: object
+                                              properties:
+                                                  subscription:
+                                                      nullable: true
+                                                      allOf:
+                                                          - $ref: '#/components/schemas/Subscription'
+                '401':
+                    $ref: '#/components/responses/Unauthorized'
+    /api/v1/subscription/checkout:
+        post:
+            tags: [billing]
+            summary: Abrir a página para assinar um plano
+            description: Leve a pessoa a `checkoutUrl`. A página aberta antes deixa de valer. Recusado durante impersonamento.
+            security:
+                - SessionCookie: []
+            parameters:
+                - $ref: '#/components/parameters/OriginHeader'
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema:
+                            type: object
+                            required: [planKey, interval]
+                            properties:
+                                planKey: { type: string, example: plus }
+                                interval: { type: string, enum: [month, year] }
+                                locale: { type: string, enum: [pt, en, es] }
+            responses:
+                '201':
+                    description: Página aberta
+                    content:
+                        application/json:
+                            schema:
+                                allOf:
+                                    - $ref: '#/components/schemas/ApiSuccess'
+                                    - type: object
+                                      properties:
+                                          data:
+                                              type: object
+                                              properties:
+                                                  checkoutUrl: { type: string, format: uri }
+                '400':
+                    $ref: '#/components/responses/ValidationError'
+                '401':
+                    $ref: '#/components/responses/Unauthorized'
+                '403':
+                    description: Pedido de outro site ou impersonamento
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/ApiError'
+                '404':
+                    description: Plano fora de venda ou Stripe desligada
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/ApiError'
+                '409':
+                    description: Já existe uma assinatura (`ALREADY_SUBSCRIBED`) ou dois pedidos ao mesmo tempo (`CONCURRENT_WRITE`)
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/ApiError'
+                '429':
+                    $ref: '#/components/responses/RateLimited'
+                '502':
+                    description: A Stripe falhou
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/ApiError'
+                '503':
+                    description: Stripe desligada ou fora do ar
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/ApiError'
+    /api/v1/subscription/portal:
+        post:
+            tags: [billing]
+            summary: Abrir o portal da Stripe
+            description: Troca de plano, cancelamento, cartão e faturas. Recusado durante impersonamento.
+            security:
+                - SessionCookie: []
+            parameters:
+                - $ref: '#/components/parameters/OriginHeader'
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema:
+                            type: object
+                            properties:
+                                locale: { type: string, enum: [pt, en, es] }
+            responses:
+                '201':
+                    description: Portal aberto
+                    content:
+                        application/json:
+                            schema:
+                                allOf:
+                                    - $ref: '#/components/schemas/ApiSuccess'
+                                    - type: object
+                                      properties:
+                                          data:
+                                              type: object
+                                              properties:
+                                                  portalUrl: { type: string, format: uri }
+                '400':
+                    $ref: '#/components/responses/ValidationError'
+                '401':
+                    $ref: '#/components/responses/Unauthorized'
+                '403':
+                    description: Pedido de outro site ou impersonamento
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/ApiError'
+                '404':
+                    description: A pessoa nunca assinou, ou a Stripe não a conhece (`PAYMENT_NOT_FOUND`)
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/ApiError'
+                '429':
+                    $ref: '#/components/responses/RateLimited'
+                '502':
+                    description: A Stripe falhou
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/ApiError'
+                '503':
+                    description: Stripe desligada ou fora do ar
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/ApiError'
+    /api/v1/subscription/refresh:
+        post:
+            tags: [billing]
+            summary: Conferir a assinatura na Stripe agora
+            description: Usada na volta da página de assinar e do portal.
+            security:
+                - SessionCookie: []
+            parameters:
+                - $ref: '#/components/parameters/OriginHeader'
+            responses:
+                '200':
+                    description: Assinatura atualizada
+                    content:
+                        application/json:
+                            schema:
+                                allOf:
+                                    - $ref: '#/components/schemas/ApiSuccess'
+                                    - type: object
+                                      properties:
+                                          data:
+                                              type: object
+                                              properties:
+                                                  subscription:
+                                                      nullable: true
+                                                      allOf:
+                                                          - $ref: '#/components/schemas/Subscription'
+                '401':
+                    $ref: '#/components/responses/Unauthorized'
+                '403':
+                    description: Pedido de outro site
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/ApiError'
+                '404':
+                    description: A Stripe não conhece a assinatura (`PAYMENT_NOT_FOUND`)
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/ApiError'
+                '409':
+                    description: A assinatura mudou várias vezes durante a conferência (`CONCURRENT_WRITE`)
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/ApiError'
+                '429':
+                    $ref: '#/components/responses/RateLimited'
+                '502':
+                    description: A Stripe falhou
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/ApiError'
+                '503':
+                    description: Stripe desligada ou fora do ar
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/ApiError'
     /api/v1/admin/purchases:
         get:
             tags: [admin]
@@ -3041,6 +3257,16 @@ components:
                 refundedCents: { type: integer }
                 disputed: { type: boolean, description: Contestada no banco; o produto fica suspenso }
                 createdAt: { type: string, format: date-time }
+        Subscription:
+            type: object
+            properties:
+                planKey: { type: string, nullable: true, example: plus }
+                interval: { type: string, nullable: true, example: month }
+                status: { type: string, nullable: true, description: Situação na Stripe, example: active }
+                active: { type: boolean, description: Os benefícios do plano valem agora }
+                open: { type: boolean, description: Ainda existe na Stripe; mude pelo portal }
+                currentPeriodEnd: { type: string, format: date-time, nullable: true }
+                endsAt: { type: string, format: date-time, nullable: true, description: Preenchido quando não renova }
         ModerationCaseRow:
             type: object
             properties:

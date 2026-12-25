@@ -1,0 +1,30 @@
+@baseUrl = http://localhost:3000
+
+### Needs STRIPE_SECRET_KEY and STRIPE_WEBHOOK_SECRET (docs/operators/billing.md)
+
+### My subscription; `null` if I never opened the subscription page
+GET {{baseUrl}}/api/v1/subscription
+
+### Open the page to subscribe. 409 ALREADY_SUBSCRIBED if there is an open subscription
+POST {{baseUrl}}/api/v1/subscription/checkout
+Content-Type: application/json
+Origin: {{baseUrl}}
+
+{
+  "planKey": "plus",
+  "interval": "month",
+  "locale": "pt"
+}
+
+### Open the Stripe portal: switch plan, cancel, card, invoices
+POST {{baseUrl}}/api/v1/subscription/portal
+Content-Type: application/json
+Origin: {{baseUrl}}
+
+{
+  "locale": "pt"
+}
+
+### Ask Stripe for the current state
+POST {{baseUrl}}/api/v1/subscription/refresh
+Origin: {{baseUrl}}

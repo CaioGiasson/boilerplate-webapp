@@ -1,10 +1,12 @@
+import type { PlanInterval, PlanKey } from '@/constants/plans'
 import type { ProductKey } from '@/constants/products'
 import type { AppLocale } from '@/constants/texts'
 import { fetchApi, parseApiResponse } from '@/lib/api-error'
 import type { AdminPurchaseRow } from '@/useCases/listAdminPurchases.usecase'
 import type { PurchaseView } from '@/useCases/shared/purchaseView'
+import type { SubscriptionView } from '@/useCases/shared/subscriptionView'
 
-export type { AdminPurchaseRow, PurchaseView }
+export type { AdminPurchaseRow, PurchaseView, SubscriptionView }
 
 type PurchasesPage<T> = { items: T[]; pageInfo: { nextCursor: string | null; hasNext: boolean; limit: number } }
 
@@ -47,4 +49,27 @@ export function refundPurchaseRequest(
 	input: { amountCents: number; seenRefundedCents: number; requestId: string }
 ): Promise<PurchaseView> {
 	return postJson(`/api/v1/admin/purchases/${encodeURIComponent(id)}/refund`, input)
+}
+
+type SubscriptionPayload = { subscription: SubscriptionView | null }
+
+export async function getSubscriptionRequest(): Promise<SubscriptionView | null> {
+	const response = await fetchApi('/api/v1/subscription', { credentials: 'include' })
+	return (await parseApiResponse<SubscriptionPayload>(response)).subscription
+}
+
+export async function refreshSubscriptionRequest(): Promise<SubscriptionView | null> {
+	return (await postJson<SubscriptionPayload>('/api/v1/subscription/refresh')).subscription
+}
+
+export function startSubscriptionRequest(input: {
+	planKey: PlanKey
+	interval: PlanInterval
+	locale: AppLocale
+}): Promise<{ checkoutUrl: string }> {
+	return postJson('/api/v1/subscription/checkout', input)
+}
+
+export function openPortalRequest(input: { locale: AppLocale }): Promise<{ portalUrl: string }> {
+	return postJson('/api/v1/subscription/portal', input)
 }

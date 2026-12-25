@@ -42,6 +42,7 @@ After login/register, the session cookie (`app-session`) is stored automatically
 | [system/ping.http](./system/ping.http)                                 | `GET`/`HEAD /api/ping`                                                       |
 | [admin/admin.http](./admin/admin.http)                                 | Admin users list, audit log, impersonation token, `POST /auth/impersonate`   |
 | [billing/purchases.http](./billing/purchases.http)                     | Store checkout, purchases, refund, Stripe webhook                            |
+| [billing/subscription.http](./billing/subscription.http)               | Subscription state, checkout, Stripe portal                                  |
 | [moderation/moderation.http](./moderation/moderation.http)             | Report, moderation queue, decisions, appeal                                  |
 | [ai/ai.http](./ai/ai.http)                                             | `POST /api/v1/ai/summaries` (Server-Sent Events)                             |
 | [images/images.http](./images/images.http)                             | List, create, CRUD, visibility, report, import, tags                         |
@@ -84,6 +85,10 @@ After login/register, the session cookie (`app-session`) is stored automatically
 | GET    | `/api/v1/purchases`                            | Yes                    | `v1/purchases/route.ts`                            |
 | POST   | `/api/v1/purchases/checkout`                   | Yes                    | `v1/purchases/checkout/route.ts`                   |
 | POST   | `/api/v1/purchases/[id]/refresh`               | Yes                    | `v1/purchases/[id]/refresh/route.ts`               |
+| GET    | `/api/v1/subscription`                         | Yes                    | `v1/subscription/route.ts`                         |
+| POST   | `/api/v1/subscription/checkout`                | Yes                    | `v1/subscription/checkout/route.ts`                |
+| POST   | `/api/v1/subscription/portal`                  | Yes                    | `v1/subscription/portal/route.ts`                  |
+| POST   | `/api/v1/subscription/refresh`                 | Yes                    | `v1/subscription/refresh/route.ts`                 |
 | GET    | `/api/v1/admin/purchases`                      | Yes (ADMIN)            | `v1/admin/purchases/route.ts`                      |
 | POST   | `/api/v1/admin/purchases/[id]/refund`          | Yes (ADMIN)            | `v1/admin/purchases/[id]/refund/route.ts`          |
 | POST   | `/api/v1/webhooks/stripe`                      | No (signed body)       | `v1/webhooks/stripe/route.ts`                      |

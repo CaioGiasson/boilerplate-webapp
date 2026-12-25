@@ -55,6 +55,7 @@ function fakeDb({ record = null as Row | null, owner = {} as object, enabled = t
 			update: jest.fn(async ({ data }: { data: Row }) => Object.assign(state.record as Row, data)),
 		},
 		contentReport: { findUnique: jest.fn(async () => (reported ? { id: 'r' } : null)), create: reportCreate },
+		subscription: { updateMany: jest.fn() },
 		activeSession: { deleteMany: sessionsDeleted },
 		auditEvent: { create: jest.fn(async ({ data }: { data: Row }) => audit.push(data)) },
 	})

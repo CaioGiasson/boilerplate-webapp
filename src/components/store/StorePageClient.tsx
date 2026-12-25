@@ -3,9 +3,11 @@
 import * as React from 'react'
 import { useFormatter, useLocale, useTranslations } from 'next-intl'
 import { useAuth } from '@/components/auth/AuthProvider'
+import { PlansSection } from '@/components/store/PlansSection'
 import { PurchaseStatusBadge } from '@/components/store/PurchaseStatusBadge'
 import { useProductName } from '@/components/store/useProductName'
 import { useReturnedPurchase } from '@/components/store/useReturnedPurchase'
+import type { SubscriptionReturn } from '@/components/store/useSubscription'
 import { PRODUCTS, productsForSale, type ProductKey } from '@/constants/products'
 import type { AppLocale } from '@/constants/texts'
 import { Button } from '@/design-system/Button'
@@ -24,7 +26,9 @@ const RETURN_TEXT = {
 	error: 'returnError',
 } as const
 
-export function StorePageClient({ returnedPurchaseId }: { returnedPurchaseId?: string }) {
+type StoreReturn = { returnedPurchaseId?: string; subscriptionReturn?: SubscriptionReturn }
+
+export function StorePageClient(props: StoreReturn) {
 	const { user, loading } = useAuth()
 	const router = useRouter()
 
@@ -33,10 +37,10 @@ export function StorePageClient({ returnedPurchaseId }: { returnedPurchaseId?: s
 	}, [loading, user, router])
 
 	if (loading || !user) return null
-	return <Store key={user.id} impersonating={Boolean(user.impersonation)} returnedPurchaseId={returnedPurchaseId} />
+	return <Store key={user.id} impersonating={Boolean(user.impersonation)} {...props} />
 }
 
-function Store({ impersonating, returnedPurchaseId }: { impersonating: boolean; returnedPurchaseId?: string }) {
+function Store({ impersonating, returnedPurchaseId, subscriptionReturn }: StoreReturn & { impersonating: boolean }) {
 	const t = useTranslations('billing')
 	const format = useFormatter()
 	const locale = useLocale() as AppLocale
@@ -99,10 +103,13 @@ function Store({ impersonating, returnedPurchaseId }: { impersonating: boolean; 
 				</p>
 			) : null}
 
+			<PlansSection impersonating={impersonating} returned={subscriptionReturn} />
+
+			<h2 className="text-lg font-semibold">{t('productsTitle')}</h2>
 			<ul className="grid gap-4 sm:grid-cols-2">
 				{productsForSale().map((key) => (
 					<li key={key} className="flex flex-col gap-3 rounded-lg border border-border bg-surface p-4">
-						<h2 className="font-semibold">{t(`products.${key}.name`)}</h2>
+						<h3 className="font-semibold">{t(`products.${key}.name`)}</h3>
 						<p className="flex-1 text-sm text-muted-foreground">{t(`products.${key}.description`)}</p>
 						<div className="flex items-center justify-between gap-3">
 							<span className="text-lg font-semibold tabular-nums">

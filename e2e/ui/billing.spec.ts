@@ -45,3 +45,19 @@ test('compra com cartão na loja, vê o espaço no perfil, e o admin reembolsa',
 	await page.goto('/pt/store')
 	await expect(store.getByRole('listitem').filter({ hasText: t.refunded })).toBeVisible()
 })
+
+test('assina um plano por ano e cancela pelo portal', async ({ page }) => {
+	expect((await register(page.request, newUser())).status()).toBe(201)
+	await page.goto('/pt/store')
+	const plans = page.getByTestId('plans')
+	await plans.getByRole('tab', { name: t.intervals.year }).click()
+	await plans.getByRole('button', { name: t.subscribePlan.replace('{plan}', t.plans.pro.name) }).click()
+	await page.getByRole('button', { name: 'Assinar com cartão' }).click()
+
+	await expect(plans.getByRole('status')).toHaveText(t.subscriptionActive)
+	await expect(plans.getByRole('heading', { name: t.plans.pro.name })).toBeVisible()
+	await plans.getByRole('button', { name: t.managePlan }).click()
+	await page.getByRole('button', { name: 'Cancelar no fim do período' }).click()
+	await page.getByRole('link', { name: 'Voltar para o app' }).click()
+	await expect(plans).toContainText(t.planEnds.split('{date}')[0])
+})

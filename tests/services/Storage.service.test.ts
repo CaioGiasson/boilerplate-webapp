@@ -29,6 +29,7 @@ describe('StorageService com o armazenamento sem resposta', () => {
 			spacesAccessKeyId: 'chave',
 			spacesSecretAccessKey: 'segredo',
 			spacesPublicBaseUrl: `http://127.0.0.1:${port}/imagens`,
+			environment: 'dev',
 		}
 		const storage = new StorageService(config, 50)
 
@@ -49,6 +50,7 @@ describe('StorageService: envio direto', () => {
 			spacesAccessKeyId: 'chave',
 			spacesSecretAccessKey: 'segredo',
 			spacesPublicBaseUrl: `${fakes.origin}/app`,
+			environment: 'dev',
 		})
 	})
 

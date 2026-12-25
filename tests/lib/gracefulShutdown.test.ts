@@ -121,7 +121,9 @@ describe('desligamento', () => {
 	})
 
 	it('fecha o servidor que só recebe a primeira requisição durante o desligamento', async () => {
-		shutdown.registerShutdownHook(() => wait(200))
+		shutdown.registerShutdownHook(async () => {
+			await wait(200)
+		})
 		shutdown.registerGracefulShutdown()
 		server = createServer((_request, response) => response.end('ok'))
 		await new Promise<void>((resolve) => server?.listen(0, '127.0.0.1', resolve))

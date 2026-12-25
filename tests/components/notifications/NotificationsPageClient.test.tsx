@@ -6,7 +6,7 @@ import { NotificationsPageClient } from '@/components/notifications/Notification
 import { renderInJsdom } from '../../helpers/renderInJsdom'
 
 const listNotificationsRequest = jest.fn()
-const markNotificationReadRequest = jest.fn(async () => undefined)
+const markNotificationReadRequest = jest.fn(async (_id: string) => undefined)
 const markAllNotificationsReadRequest = jest.fn(async () => undefined)
 const toast = jest.fn()
 const replace = jest.fn()
@@ -30,7 +30,7 @@ jest.mock('@/design-system/Toast', () => ({ useToast: () => ({ toast }) }))
 jest.mock('@/components/auth/AuthProvider', () => ({ useAuth: () => authState }))
 jest.mock('@/lib/notifications-client', () => ({
 	listNotificationsRequest: (...args: unknown[]) => listNotificationsRequest(...args),
-	markNotificationReadRequest: (...args: unknown[]) => markNotificationReadRequest(...args),
+	markNotificationReadRequest: (id: string) => markNotificationReadRequest(id),
 	markAllNotificationsReadRequest: () => markAllNotificationsReadRequest(),
 }))
 

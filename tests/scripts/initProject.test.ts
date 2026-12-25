@@ -99,7 +99,7 @@ describe('applyRules', () => {
 	it('é idempotente: segunda passada não altera nada', () => {
 		const rules = buildRules({ name: 'Loja', slug: 'loja' })
 		const first = applyRules(readFile, rules)
-		const second = applyRules((file) => first.changed.get(file) ?? FILES[file] ?? null, rules)
+		const second = applyRules((file: string) => first.changed.get(file) ?? FILES[file] ?? null, rules)
 
 		expect(second.changed.size).toBe(0)
 		expect(second.unmatched.length).toBeGreaterThan(0)

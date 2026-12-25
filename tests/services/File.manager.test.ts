@@ -211,7 +211,7 @@ describe('FileManager exclusão', () => {
 	})
 
 	it('arquivos legados sem thumbnailKey apagam só o objeto principal', async () => {
-		const deleteObject = jest.fn(async () => undefined)
+		const deleteObject = jest.fn(async (_key: string) => undefined)
 		const manager = new FileManager(
 			{ deleteObject } as never,
 			{

@@ -34,7 +34,7 @@ function loadServiceWorker(fetchImpl: FetchImpl) {
 	const cachesByName = new Map<string, FakeCache>()
 	const skipWaiting = jest.fn()
 	const claim = jest.fn()
-	const showNotification = jest.fn(async () => undefined)
+	const showNotification = jest.fn(async (_title: string, _options?: object) => undefined)
 	const matchAll = jest.fn(async () => [] as Array<Record<string, unknown>>)
 	const openWindow = jest.fn(async () => undefined)
 

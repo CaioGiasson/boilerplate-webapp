@@ -27,7 +27,7 @@ describe('UseCaseMasterPort', () => {
 	const $transaction = jest.fn(async (fn: (client: unknown) => Promise<unknown>) => fn(txClient))
 
 	beforeEach(() => {
-		jest.spyOn(Db, 'runInTransaction').mockImplementation($transaction as typeof Db.runInTransaction)
+		jest.spyOn(Db, 'runInTransaction').mockImplementation($transaction as unknown as typeof Db.runInTransaction)
 	})
 
 	afterEach(() => {

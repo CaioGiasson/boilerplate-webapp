@@ -35,7 +35,6 @@ describe('auth.middleware e sessão de impersonamento', () => {
 
 	beforeEach(() => {
 		process.env.JWT_SECRET = STRONG_SECRET
-		process.env.NODE_ENV = 'test'
 		existsForJti.mockReset().mockResolvedValue(false)
 		upsertFromClaims.mockReset()
 		sessionEventExists.mockReset().mockResolvedValue(false)

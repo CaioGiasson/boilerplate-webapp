@@ -20,6 +20,10 @@ function serializeLogData(data: unknown): string {
 			name: data.name,
 			message: redactString(data.message),
 		}
+		// `fetch failed` só diz o motivo (DNS, conexão recusada, prazo) na causa.
+		if (data.cause instanceof Error) {
+			payload.cause = redactString(data.cause.message)
+		}
 		if (process.env.NODE_ENV !== 'production' && data.stack) {
 			payload.stack = redactString(data.stack)
 		}

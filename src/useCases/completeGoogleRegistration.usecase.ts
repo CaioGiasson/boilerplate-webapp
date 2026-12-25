@@ -6,16 +6,16 @@ import SettingsManager, { SETTINGS_KEYS, type SettingEntry } from '@/managers/Se
 import { ConflictError, UnauthorizedError, ValidationError } from '@/errors'
 import { getJwtTtlSeconds } from '@/config/env'
 import { LEGAL_VERSIONS } from '@/constants/legal'
-import { PROFILE_PHOTO_MAX_BYTES, PROFILE_PHOTO_MIME_TYPES } from '@/useCases/uploadUserPhoto.usecase'
+import { PROFILE_PHOTO_MIME_TYPES } from '@/useCases/uploadUserPhoto.usecase'
 import FileManager from '@/services/Storage/File.manager'
 import RemoteFetchService from '@/services/Storage/RemoteFetch.service'
 import { allocateGoogleNickname } from '@/utils/googleNickname'
-import { verifyGoogleOAuthPendingToken } from '@/utils/googleOAuthCookies'
+import { verifyGoogleOAuthPendingToken, type GoogleOAuthPendingClaims } from '@/utils/googleOAuthCookies'
 import { toPublicUserWithSignedPhoto } from '@/utils/publicUserAccess'
 import { validateAdultBirthDate } from '@/utils/ageGate'
 import { resolveSessionDeviceId, signSessionToken } from '@/utils/session'
 import { safeReturnUrl } from '@/utils/safeReturnUrl'
-import type { Prisma } from '@prisma/client'
+import { runTransactionThenStorage, type RootPrismaClient } from '@/utils/workUnitPhases'
 
 type Input = {
 	birthDate: string
@@ -36,6 +36,11 @@ type Output = {
 export default class CompleteGoogleRegistration extends UseCaseMasterPort<Input, Output> {
 	constructor(private readonly remoteFetchService = new RemoteFetchService()) {
 		super()
+	}
+
+	/** Duas fases (ADR-007): a foto vem da rede e pode demorar mais que o limite de 5 s de uma `$transaction`. */
+	protected override get transactional(): boolean {
+		return false
 	}
 
 	async validate(input: Input): Promise<void> {
@@ -60,17 +65,45 @@ export default class CompleteGoogleRegistration extends UseCaseMasterPort<Input,
 		}
 	}
 
-	async execute(input: Input, injectables: Injectables): Promise<Output> {
+	async execute(input: Input): Promise<Output> {
 		const pending = await verifyGoogleOAuthPendingToken(input.pendingCookie!.trim())
 		if (pending.flow !== 'register') {
 			throw new UnauthorizedError('Invalid Google registration session')
 		}
 
+		const register = () =>
+			runTransactionThenStorage({
+				transactionPhase: (injectables) => this.register(input, pending, injectables),
+				storagePhase: async (root, { user, isNew, session }) => {
+					const avatar =
+						isNew && pending.picture
+							? await this.importAvatarBestEffort(user.id, pending.picture, root)
+							: null
+					return {
+						user: await toPublicUserWithSignedPhoto(avatar ? { ...user, ...avatar } : user),
+						...session,
+					}
+				},
+			})
+
+		try {
+			return await register()
+		} catch (error: unknown) {
+			if (!isUniqueConstraintError(error)) throw error
+		}
+
+		// Outra requisição criou a conta ou pegou o nickname. A violação aborta a transação, então o caminho é uma nova.
+		try {
+			return await register()
+		} catch (error: unknown) {
+			if (isUniqueConstraintError(error)) throw new ConflictError('Could not complete registration')
+			throw error
+		}
+	}
+
+	private async register(input: Input, pending: GoogleOAuthPendingClaims, injectables: Injectables) {
 		const birthCheck = validateAdultBirthDate(input.birthDate.trim())
 		if (!birthCheck.ok) {
-			if (birthCheck.reason === 'underage') {
-				throw new ValidationError('You must be at least 18 years old')
-			}
 			throw new ValidationError('Invalid birth date')
 		}
 
@@ -78,14 +111,12 @@ export default class CompleteGoogleRegistration extends UseCaseMasterPort<Input,
 		const existing = await userRepository.findByEmail(pending.email)
 		if (existing) {
 			// Race: another request created the account — treat as login if already Google-linked or passwordless.
-			if (existing.googleLinkedAt || !existing.passwordHash) {
-				let user = existing
-				if (!user.googleLinkedAt) {
-					user = await userRepository.linkGoogle(user.id)
-				}
-				return this.mintSession(user, input.deviceCookie, pending.returnUrl, injectables)
+			if (!existing.googleLinkedAt && existing.passwordHash) {
+				throw new ConflictError('Could not complete registration')
 			}
-			throw new ConflictError('Could not complete registration')
+			const user = existing.googleLinkedAt ? existing : await userRepository.linkGoogle(existing.id)
+			const session = await this.mintSession(user, input.deviceCookie, pending.returnUrl, injectables)
+			return { user, isNew: false, session }
 		}
 
 		const nickname = await allocateGoogleNickname(pending.email, async (candidate) => {
@@ -93,51 +124,25 @@ export default class CompleteGoogleRegistration extends UseCaseMasterPort<Input,
 			return Boolean(taken)
 		})
 
-		const name = pending.name?.trim() || nickname
 		const acceptedAt = new Date()
-		const settings = defaultSettings()
-
-		try {
-			const user = await userRepository.create({
-				nickname,
-				email: pending.email,
-				passwordHash: null,
-				name,
-				photoUrl: null,
-				googleLinkedAt: acceptedAt,
-				emailVerifiedAt: pending.emailVerified ? acceptedAt : null,
-				settings,
-				acceptedTermsAt: acceptedAt,
-				acceptedPrivacyAt: acceptedAt,
-				termsVersion: LEGAL_VERSIONS.terms,
-				privacyVersion: LEGAL_VERSIONS.privacy,
-				dateOfBirth: birthCheck.date,
-				ageVerifiedAt: acceptedAt,
-			})
-
-			const avatar = pending.picture
-				? await this.importAvatarBestEffort(user.id, pending.picture, injectables.prisma)
-				: null
-			if (avatar) {
-				await userRepository.updateProfile(user.id, avatar)
-			}
-
-			const finalUser = avatar ? { ...user, ...avatar } : user
-			return this.mintSession(finalUser, input.deviceCookie, pending.returnUrl, injectables)
-		} catch (error: unknown) {
-			if (isUniqueConstraintError(error)) {
-				const raced = await userRepository.findByEmail(pending.email)
-				if (raced && (raced.googleLinkedAt || !raced.passwordHash)) {
-					let user = raced
-					if (!user.googleLinkedAt) {
-						user = await userRepository.linkGoogle(user.id)
-					}
-					return this.mintSession(user, input.deviceCookie, pending.returnUrl, injectables)
-				}
-				throw new ConflictError('Could not complete registration')
-			}
-			throw error
-		}
+		const user = await userRepository.create({
+			nickname,
+			email: pending.email,
+			passwordHash: null,
+			name: pending.name?.trim() || nickname,
+			photoUrl: null,
+			googleLinkedAt: acceptedAt,
+			emailVerifiedAt: pending.emailVerified ? acceptedAt : null,
+			settings: defaultSettings(),
+			acceptedTermsAt: acceptedAt,
+			acceptedPrivacyAt: acceptedAt,
+			termsVersion: LEGAL_VERSIONS.terms,
+			privacyVersion: LEGAL_VERSIONS.privacy,
+			dateOfBirth: birthCheck.date,
+			ageVerifiedAt: acceptedAt,
+		})
+		const session = await this.mintSession(user, input.deviceCookie, pending.returnUrl, injectables)
+		return { user, isNew: true, session }
 	}
 
 	private async mintSession(
@@ -145,7 +150,7 @@ export default class CompleteGoogleRegistration extends UseCaseMasterPort<Input,
 		deviceCookie: string | null | undefined,
 		returnUrl: string,
 		injectables: Injectables
-	): Promise<Output> {
+	): Promise<Omit<Output, 'user'>> {
 		const device = resolveSessionDeviceId(deviceCookie)
 		const { token, jti, exp } = await signSessionToken({
 			userId: user.id,
@@ -168,7 +173,6 @@ export default class CompleteGoogleRegistration extends UseCaseMasterPort<Input,
 		}
 
 		return {
-			user: await toPublicUserWithSignedPhoto(user),
 			token,
 			ttlSeconds: getJwtTtlSeconds(),
 			device,
@@ -179,19 +183,23 @@ export default class CompleteGoogleRegistration extends UseCaseMasterPort<Input,
 	private async importAvatarBestEffort(
 		ownerId: string,
 		pictureUrl: string,
-		prisma: Prisma.TransactionClient
+		root: RootPrismaClient
 	): Promise<{ photoUrl: string; photoThumbnailUrl: string } | null> {
 		try {
 			const remote = await this.remoteFetchService.fetchImage(pictureUrl)
 			if (!PROFILE_PHOTO_MIME_TYPES.includes(remote.mimeType as (typeof PROFILE_PHOTO_MIME_TYPES)[number])) {
 				return null
 			}
-			if (remote.buffer.byteLength > PROFILE_PHOTO_MAX_BYTES) {
-				return null
-			}
-			const fileManager = FileManager.create(prisma)
+			const fileManager = FileManager.create(root)
 			const stored = await fileManager.storeAvatar({ buffer: remote.buffer, ownerId })
-			return { photoUrl: stored.url, photoThumbnailUrl: stored.thumbnailUrl }
+			const avatar = { photoUrl: stored.url, photoThumbnailUrl: stored.thumbnailUrl }
+			try {
+				await new UserRepository(root).updateProfile(ownerId, avatar)
+			} catch (error: unknown) {
+				await fileManager.orphanByUrl(stored.url)
+				throw error
+			}
+			return avatar
 		} catch (error: unknown) {
 			LogManager.error('Failed to import Google profile photo', error)
 			return null

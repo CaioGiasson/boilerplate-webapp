@@ -54,14 +54,13 @@ export async function runStorageSideEffectThenTransaction<TResult>(params: {
 
 /**
  * Phase B — Mongo transaction first.
- * Phase A — storage cleanup on root after commit (safe when TX must precede Spaces).
+ * Phase A — storage work on root after commit (safe when TX must precede Spaces), e.g. cleanup or an optional photo
+ * for a row that the transaction creates.
  */
-export async function runTransactionThenStorageCleanup<TResult>(params: {
+export async function runTransactionThenStorage<TResult, TFinal>(params: {
 	transactionPhase: (injectables: Injectables) => Promise<TResult>
-	storageCleanup: (root: RootPrismaClient, result: TResult) => Promise<void>
-}): Promise<TResult> {
+	storagePhase: (root: RootPrismaClient, result: TResult) => Promise<TFinal>
+}): Promise<TFinal> {
 	const result = await runInTransaction((prisma: Prisma.TransactionClient) => params.transactionPhase({ prisma }))
-	const root = getRootPrismaClient()
-	await params.storageCleanup(root, result)
-	return result
+	return params.storagePhase(getRootPrismaClient(), result)
 }

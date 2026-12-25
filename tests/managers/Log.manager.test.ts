@@ -24,6 +24,17 @@ describe('LogManager', () => {
 		else process.env[key] = value
 	}
 
+	it('registra a causa do erro, sem vazar segredo', () => {
+		process.env.LOG_FORMAT = 'json'
+		const data = (cause: string) => {
+			LogManager.error('Falhou', new TypeError('fetch failed', { cause: new Error(cause) }))
+			return JSON.parse(String(stderr.mock.lastCall[0])).data
+		}
+
+		expect(data('connect ECONNREFUSED')).toMatchObject({ message: 'fetch failed', cause: 'connect ECONNREFUSED' })
+		expect(data('mongodb://user:pass@host').cause).toBe('[redacted]')
+	})
+
 	it('LOG_FORMAT=json escreve uma linha JSON válida com requestId e dados', () => {
 		process.env.LOG_FORMAT = 'json'
 

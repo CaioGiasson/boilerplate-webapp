@@ -22,7 +22,7 @@ export async function runInTransaction<T>(func: (tx: Prisma.TransactionClient) =
 	})
 }
 
-/** Read-only path without opening a Prisma transaction (DATA-05). */
+/** Path without a Prisma transaction: read-only use cases, or a single write around an external call. */
 export async function runWithoutTransaction<T>(func: (client: PrismaClient) => Promise<T>): Promise<T> {
 	return func(getPrismaClient())
 }

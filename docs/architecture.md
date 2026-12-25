@@ -110,7 +110,7 @@ Use cases estendem [`UseCaseMasterPort`](../src/masterPorts/UseCase.masterport.t
 **Transações:**
 
 - Default `transactional = true` → `$transaction` (mutações Mongo puras).
-- Leituras puras override `transactional = false` → sem TX.
+- Leituras puras, e use cases que chamam serviço externo em volta de uma única escrita, usam `transactional = false` → sem TX.
 - Uploads/deletes com Spaces override `transactional = false` e usam **fases** ADR-007 (`src/utils/workUnitPhases.ts`).
 
 Repositories recebem `Prisma.TransactionClient` do injectable na fase B — **não** chamar `getPrismaClient()` direto em use cases (ESLint + ADR-008).

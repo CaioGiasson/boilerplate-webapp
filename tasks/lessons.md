@@ -10,9 +10,9 @@ Atualize este arquivo após correções que um agente poderia repetir. Processo:
 
 **Sintoma:** Latência alta em listagens (`ListUserImages`, GET perfil); contenção no Mongo sem writes.
 
-**Causa:** `UseCaseMasterPort.run()` sempre chama `DbCommander.startTransaction()` — inclusive para leituras puras.
+**Causa:** `UseCaseMasterPort.run()` abre transação por padrão, e o use case de leitura não desligava isso.
 
-**Prevenção:** Novos use cases de leitura devem evitar TX desnecessária (épico DATA-05). Repositories de mutação usam `injectables.prisma` (TX client); não usar `DbCommander.getClient()` no meio de uma TX.
+**Prevenção:** use case só de leitura, ou que chama serviço externo, sobrescreve `transactional` com `false`; com mais de uma escrita, mantém a transação ou usa as fases do ADR-007. `tests/conventions/useCaseTransactions.test.ts` confere os dois lados. Repositories de mutação usam `injectables.prisma`; não chamar `getPrismaClient()` no meio de uma TX.
 
 ---
 

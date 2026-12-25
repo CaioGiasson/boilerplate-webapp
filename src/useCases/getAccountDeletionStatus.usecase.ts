@@ -14,6 +14,10 @@ type Output = {
 
 /** Status da quarentena para a tela de decisão (sessão de deletion decision). */
 export default class GetAccountDeletionStatus extends UseCaseMasterPort<Input, Output> {
+	protected override get transactional(): boolean {
+		return false
+	}
+
 	async validate(input: Input): Promise<void> {
 		if (!input.userId?.trim()) {
 			throw new ValidationError('User id is required')

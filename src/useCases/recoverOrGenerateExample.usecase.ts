@@ -18,6 +18,11 @@ export default class RecoverOrGenerateExample extends UseCaseMasterPort<Input, O
 		this.exampleService = exampleService
 	}
 
+	/** Chama um serviço externo e faz uma única escrita: a chamada externa nunca fica dentro da transação (ADR-007). */
+	protected override get transactional(): boolean {
+		return false
+	}
+
 	async validate(input: Input): Promise<void> {
 		if (!input.identifier) {
 			throw new ValidationError('Identifier is required')

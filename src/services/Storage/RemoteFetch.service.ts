@@ -3,6 +3,7 @@ import { lookup as dnsLookup } from 'node:dns/promises'
 import type { LookupFunction } from 'node:net'
 import { Agent, fetch, type Response } from 'undici'
 import { ValidationError } from '@/errors'
+import LogManager from '@/managers/Log.manager'
 import { PROFILE_PHOTO_MAX_BYTES } from '@/useCases/uploadUserPhoto.usecase'
 import { isBlockedHostname, isBlockedIp, parsePublicHttpUrl, sniffImageMime } from '@/utils/safeImageUrl'
 
@@ -52,6 +53,7 @@ export default class RemoteFetchService {
 			return { buffer, mimeType }
 		} catch (error: unknown) {
 			if (error instanceof ValidationError) throw error
+			LogManager.error('Remote image download failed', error)
 			throw new ValidationError('Could not download image')
 		}
 	}
@@ -120,7 +122,8 @@ export default class RemoteFetchService {
 		let addresses: LookupAddress[]
 		try {
 			addresses = await withDeadline(this.lookup(host), signal)
-		} catch {
+		} catch (error: unknown) {
+			LogManager.error('Remote image host lookup failed', error)
 			throw new ValidationError('Invalid image URL')
 		}
 
@@ -134,9 +137,9 @@ export default class RemoteFetchService {
 function withDeadline<T>(promise: Promise<T>, signal: AbortSignal): Promise<T> {
 	return new Promise((resolve, reject) => {
 		const abort = () => reject(signal.reason)
+		promise.then(resolve, reject).finally(() => signal.removeEventListener('abort', abort))
 		if (signal.aborted) return abort()
 		signal.addEventListener('abort', abort, { once: true })
-		promise.then(resolve, reject).finally(() => signal.removeEventListener('abort', abort))
 	})
 }
 

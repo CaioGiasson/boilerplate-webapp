@@ -61,24 +61,25 @@ jest.mock('@/utils/googleOAuthCookies', () => {
 	}
 })
 
-jest.mock('@/services/Storage/RemoteFetch.service', () => {
-	return jest.fn().mockImplementation(() => ({
-		fetchImage: jest.fn().mockRejectedValue(new Error('skip photo')),
-	}))
-})
+jest.mock('@/services/Storage/File.manager', () => ({ __esModule: true, default: { create: jest.fn() } }))
 
 import CompleteGoogleRegistration from '@/useCases/completeGoogleRegistration.usecase'
 import { mockPrismaRuntime } from '../helpers/mockDbCommander'
-import { ValidationError } from '@/errors'
+import { Prisma } from '@prisma/client'
+import * as Db from '@/managers/Db.manager'
+import { ConflictError, ValidationError } from '@/errors'
+import FileManager from '@/services/Storage/File.manager'
+import type RemoteFetchService from '@/services/Storage/RemoteFetch.service'
+import { toPublicUserWithSignedPhoto } from '@/utils/publicUserAccess'
 import UserRepository from '@/repositories/User.repository'
 import { verifyGoogleOAuthPendingToken } from '@/utils/googleOAuthCookies'
 import { buildUser } from '../factories'
 
 describe('CompleteGoogleRegistration', () => {
-	mockPrismaRuntime({})
-
 	beforeEach(() => {
 		jest.clearAllMocks()
+		mockPrismaRuntime({})
+		jest.spyOn(Db, 'getPrismaClient').mockReturnValue({} as never)
 		jest.mocked(verifyGoogleOAuthPendingToken).mockResolvedValue({
 			flow: 'register',
 			email: 'newuser@example.com',
@@ -104,35 +105,121 @@ describe('CompleteGoogleRegistration', () => {
 		).rejects.toBeInstanceOf(ValidationError)
 	})
 
-	it('cria usuário Google sem senha e emite sessão', async () => {
-		const created = buildUser({
-			id: 'user-new',
-			email: 'newuser@example.com',
-			nickname: 'newuser',
-			name: 'New User',
-			passwordHash: null,
-			googleLinkedAt: new Date(),
-			emailVerifiedAt: new Date(),
-		})
-		;(UserRepository as unknown as jest.Mock).mockImplementation(() => ({
+	const input = { birthDate: '1990-05-05', acceptedTerms: true, acceptedPrivacy: true, pendingCookie: 'pending' }
+	const created = buildUser({
+		id: 'user-new',
+		email: 'newuser@example.com',
+		nickname: 'newuser',
+		name: 'New User',
+		passwordHash: null,
+		googleLinkedAt: new Date(),
+		emailVerifiedAt: new Date(),
+	})
+
+	function mockRepository(overrides: Record<string, jest.Mock> = {}) {
+		const repository = {
 			findByEmail: jest.fn().mockResolvedValue(null),
 			findByNickname: jest.fn().mockResolvedValue(null),
 			create: jest.fn().mockResolvedValue(created),
 			updateProfile: jest.fn(),
 			updateLastLoginDevice: jest.fn().mockResolvedValue(undefined),
 			linkGoogle: jest.fn(),
-		}))
+			...overrides,
+		}
+		;(UserRepository as unknown as jest.Mock).mockImplementation(() => repository)
+		return repository
+	}
 
-		const useCase = new CompleteGoogleRegistration()
-		const result = await useCase.run({
-			birthDate: '1990-05-05',
-			acceptedTerms: true,
-			acceptedPrivacy: true,
-			pendingCookie: 'pending',
-		})
+	it('cria usuário Google sem senha e emite sessão', async () => {
+		mockRepository()
+		const result = await new CompleteGoogleRegistration().run(input)
 
 		expect(result.returnUrl).toBe('/welcome')
 		expect(result.token).toBe('session-token')
 		expect(result.user.email).toBe('newuser@example.com')
+	})
+
+	const uniqueError = () =>
+		new Prisma.PrismaClientKnownRequestError('duplicate', { code: 'P2002', clientVersion: 'test' })
+
+	it('quando outra requisição cria a conta antes, entra nela com uma transação nova', async () => {
+		const repository = mockRepository({
+			findByEmail: jest.fn().mockResolvedValueOnce(null).mockResolvedValue(created),
+			create: jest.fn().mockRejectedValue(uniqueError()),
+		})
+
+		await expect(new CompleteGoogleRegistration().run(input)).resolves.toMatchObject({ token: 'session-token' })
+		expect(repository.create).toHaveBeenCalledTimes(1)
+		expect(Db.runInTransaction).toHaveBeenCalledTimes(2)
+	})
+
+	it('responde conflito quando a violação se repete', async () => {
+		mockRepository({ create: jest.fn().mockRejectedValue(uniqueError()) })
+		await expect(new CompleteGoogleRegistration().run(input)).rejects.toBeInstanceOf(ConflictError)
+	})
+
+	describe('foto da conta Google', () => {
+		const events: string[] = []
+		const fileManager = { storeAvatar: jest.fn(), orphanByUrl: jest.fn() }
+		const remote = { fetchImage: jest.fn() }
+		const avatar = {
+			photoUrl: 'https://cdn.example.com/a.webp',
+			photoThumbnailUrl: 'https://cdn.example.com/t.webp',
+		}
+		const register = () => new CompleteGoogleRegistration(remote as unknown as RemoteFetchService).run(input)
+
+		beforeEach(async () => {
+			events.length = 0
+			const pending = await verifyGoogleOAuthPendingToken('pending')
+			jest.mocked(verifyGoogleOAuthPendingToken).mockResolvedValue({
+				...pending,
+				picture: 'https://lh3.example.com/a',
+			})
+			jest.mocked(Db.runInTransaction).mockImplementation(async (run) => {
+				events.push('início da transação')
+				const result = await run({} as never)
+				events.push('fim da transação')
+				return result
+			})
+			remote.fetchImage.mockImplementation(async () => {
+				events.push('download')
+				return { buffer: Buffer.from('png'), mimeType: 'image/png' }
+			})
+			fileManager.storeAvatar.mockImplementation(async () => {
+				events.push('upload')
+				return { url: avatar.photoUrl, thumbnailUrl: avatar.photoThumbnailUrl }
+			})
+			jest.mocked(FileManager.create).mockReturnValue(fileManager as unknown as FileManager)
+		})
+
+		it('é baixada e guardada depois da transação', async () => {
+			const repository = mockRepository()
+			await register()
+
+			expect(events).toEqual(['início da transação', 'fim da transação', 'download', 'upload'])
+			expect(repository.updateProfile).toHaveBeenCalledWith('user-new', avatar)
+			expect(toPublicUserWithSignedPhoto).toHaveBeenCalledWith(expect.objectContaining(avatar))
+		})
+
+		it('se o download falha, o cadastro continua valendo', async () => {
+			remote.fetchImage.mockRejectedValue(new Error('timeout'))
+			const repository = mockRepository()
+
+			await expect(register()).resolves.toMatchObject({ token: 'session-token' })
+			expect(repository.updateProfile).not.toHaveBeenCalled()
+		})
+
+		it('se o perfil não é atualizado, o arquivo enviado é marcado para limpeza', async () => {
+			mockRepository({ updateProfile: jest.fn().mockRejectedValue(new Error('db')) })
+
+			await expect(register()).resolves.toMatchObject({ token: 'session-token' })
+			expect(fileManager.orphanByUrl).toHaveBeenCalledWith(avatar.photoUrl)
+		})
+
+		it('não é baixada quando a conta já existia', async () => {
+			mockRepository({ findByEmail: jest.fn().mockResolvedValue(created) })
+			await register()
+			expect(remote.fetchImage).not.toHaveBeenCalled()
+		})
 	})
 })

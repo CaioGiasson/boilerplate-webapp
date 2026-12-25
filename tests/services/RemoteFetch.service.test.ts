@@ -2,6 +2,7 @@ import { createServer, type Server, type ServerResponse } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { ValidationError } from '@/errors'
 import RemoteFetchService, { type RemoteFetchOptions } from '@/services/Storage/RemoteFetch.service'
+import { PROFILE_PHOTO_MAX_BYTES } from '@/useCases/uploadUserPhoto.usecase'
 import { isBlockedIp } from '@/utils/safeImageUrl'
 
 const PNG = Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), Buffer.alloc(16)])
@@ -21,6 +22,7 @@ describe('RemoteFetchService.fetchImage', () => {
 		'/lento-1': (response) => setTimeout(() => redirect(response, '/lento-2'), 120),
 		'/lento-2': (response) => setTimeout(() => redirect(response, '/lento-3'), 120),
 		'/lento-3': (response) => setTimeout(() => response.end(PNG), 120),
+		'/grande': (response) => response.end(Buffer.alloc(PROFILE_PHOTO_MAX_BYTES + 1)),
 		'/corpo-parado': (response) => void response.write(PNG),
 	}
 
@@ -112,10 +114,20 @@ describe('RemoteFetchService.fetchImage', () => {
 
 	it.each([
 		['o corpo para no meio', '/corpo-parado', lookup],
-		['o DNS não responde', '/a.png', () => new Promise<never>(() => undefined)],
+		['o DNS não responde', '/a.png', jest.fn(() => new Promise<never>(() => undefined))],
+		[
+			'o DNS trava na hora de conectar',
+			'/a.png',
+			jest.fn(() => new Promise<never>(() => undefined)).mockImplementationOnce(lookup as never),
+		],
 	])('desiste no prazo quando %s', async (_reason, path, dns) => {
-		await expect(service({ timeoutMs: 100, lookup: dns }).fetchImage(url(path))).rejects.toBeInstanceOf(
+		await expect(service({ timeoutMs: 300, lookup: dns }).fetchImage(url(path))).rejects.toBeInstanceOf(
 			ValidationError
 		)
+		expect(paths).toEqual(path === '/corpo-parado' ? [path] : [])
+	})
+
+	it('recusa imagem acima do limite', async () => {
+		await expect(service().fetchImage(url('/grande'))).rejects.toThrow('Image exceeds size limit')
 	})
 })

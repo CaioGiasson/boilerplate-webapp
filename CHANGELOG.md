@@ -13,7 +13,7 @@ O que muda para quem usa ou opera o app, por versão. Processo: [`docs/operators
 
 ### Corrigido
 
-- A foto da conta Google volta a ser importada no cadastro: o download falhava em toda conexão no Node 20 ou mais novo.
+- A foto da conta Google volta a ser importada no cadastro: o download falhava em toda conexão no Node 20 ou mais novo. Se a foto demorar ou falhar, o cadastro continua valendo.
 - Um IP forjado em cabeçalho não escapa mais do limite de tentativas de login. No IPv6 o limite conta por rede /64.
 - O Mongo do compose fica saudável também quando a senha gerada começa com hífen.
 - Atrás de um proxy, o login não responde mais `Invalid origin` e o retorno do Google não leva mais a `0.0.0.0:3000`.

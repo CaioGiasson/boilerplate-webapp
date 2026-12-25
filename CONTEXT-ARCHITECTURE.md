@@ -45,6 +45,7 @@ Validadas no boot por `validateEnv()` (`src/config/env.ts`, chamada em `instrume
 - **2FA**: `TWO_FACTOR_ENCRYPTION_KEY` (32 bytes em base64; opcional, mas **inválida recusa o boot**)
 - **Captcha**: `TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY` (as duas ou nenhuma), `TURNSTILE_FAKE_URL` (só E2E)
 - **Compras**: `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` (as duas ou nenhuma; chave de teste recusada em produção), `STRIPE_FAKE_URL` (demo e E2E)
+- **SEO e métricas**: `INDEXNOW_KEY`, `ANALYTICS_SCRIPT_URL` e `ANALYTICS_WEBSITE_ID` (as duas ou nenhuma)
 - **Jobs**: `JOBS_WORKER` (`off` desliga), `JOBS_POLL_INTERVAL_MS`, `JOBS_SUCCEEDED_RETENTION_DAYS`, `JOBS_FAILED_RETENTION_DAYS`
 - **Retenção**: `AUDIT_LOG_RETENTION_DAYS` (365), `AI_LOG_RETENTION_DAYS`, `NOTIFICATION_RETENTION_DAYS`
 - **E2E**: `E2E_DATABASE_URL`, `E2E_PORT`
@@ -69,7 +70,7 @@ Inventário completo por arquivo em [`requests/README.md`](requests/README.md); 
 
 Envelope: `ApiPresenter` (`success` + `message` + `data` / `success: false` + `code` + `requestId`, e `data` quando o erro traz). Erros por `AppError` (`src/errors`), tratados em `handleRoute`.
 
-`robots.txt` e `sitemap.xml` saem de `src/app/robots.ts` e `src/app/sitemap.ts` (origem de `APP_BASE_URL`; páginas públicas em `src/constants/publicPages.ts`, com `alternates` por idioma). São `force-dynamic` (leem `APP_BASE_URL` por requisição, não do build). `openGraph` básico (título e nome do site) fica no layout de `[locale]`; sem `metadataBase`, que gravaria a origem do build nos ícones das páginas estáticas.
+**Buscadores:** toda página nasce com `noindex` (layout de `[locale]`); as de `src/constants/publicPages.ts` se abrem com `buildPublicPageMetadata` (`src/lib/seo.ts`: canônico, `hreflang`, Open Graph) e entram no `sitemap.xml`. `robots.txt` e `sitemap.xml` são `force-dynamic`, e a origem vem sempre de `APP_BASE_URL`: sem `metadataBase`, que gravaria a do build. [`docs/operators/seo.md`](docs/operators/seo.md).
 
 ## Borda HTTP de conta e segurança
 

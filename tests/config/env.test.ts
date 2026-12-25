@@ -3,7 +3,10 @@ import {
 	EXAMPLE_MONGO_ROOT_PASSWORD,
 	assertAppBaseUrl,
 	assertDatabaseUrl,
+	assertAnalyticsConfig,
 	assertGoogleOAuthFakeUrl,
+	assertIndexNowKey,
+	getAnalyticsConfig,
 	assertStripeConfig,
 	assertTurnstileConfig,
 	getStripeConfig,
@@ -226,6 +229,39 @@ describe('Turnstile', () => {
 		const fake = { ...keys, TURNSTILE_FAKE_URL: 'http://127.0.0.1:3101/turnstile/siteverify' }
 		expect(() => assertTurnstileConfig(env({ ...fake, ENVIRONMENT: 'dev' }))).not.toThrow()
 		expect(() => assertTurnstileConfig(env({ ...fake, ENVIRONMENT: 'prod' }))).toThrow('only works on localhost')
+	})
+})
+
+describe('métricas e IndexNow', () => {
+	const env = (values: Record<string, string>) => values as unknown as NodeJS.ProcessEnv
+	const metrics = { ANALYTICS_SCRIPT_URL: 'https://metricas.example.com/js/s.js', ANALYTICS_WEBSITE_ID: 'site' }
+
+	it('as métricas só ligam com as duas variáveis', () => {
+		expect(getAnalyticsConfig(env({}))).toBeNull()
+		expect(getAnalyticsConfig(env(metrics))).toEqual({
+			scriptUrl: metrics.ANALYTICS_SCRIPT_URL,
+			origin: 'https://metricas.example.com',
+			websiteId: 'site',
+		})
+	})
+
+	it('recusa o boot com uma só, ou com endereço sem https', () => {
+		expect(() => assertAnalyticsConfig(env({}))).not.toThrow()
+		expect(() => assertAnalyticsConfig(env(metrics))).not.toThrow()
+		expect(() => assertAnalyticsConfig(env({ ANALYTICS_WEBSITE_ID: 'site' }))).toThrow('must be set together')
+		for (const url of ['/script.js', 'http://metricas.example.com/s.js', 'data:text/javascript,1']) {
+			expect(() => assertAnalyticsConfig(env({ ...metrics, ANALYTICS_SCRIPT_URL: url }))).toThrow('https URL')
+		}
+		const local = { ...metrics, ANALYTICS_SCRIPT_URL: 'http://localhost:3001/script.js' }
+		expect(() => assertAnalyticsConfig(env(local))).not.toThrow()
+		expect(() => assertAnalyticsConfig(env({ ...local, ENVIRONMENT: 'prod' }))).toThrow('https URL')
+	})
+
+	it('recusa o boot com chave do IndexNow fora do formato', () => {
+		expect(() => assertIndexNowKey(env({}))).not.toThrow()
+		expect(() => assertIndexNowKey(env({ INDEXNOW_KEY: 'a1b2c3d4-e5' }))).not.toThrow()
+		expect(() => assertIndexNowKey(env({ INDEXNOW_KEY: 'curta' }))).toThrow('INDEXNOW_KEY')
+		expect(() => assertIndexNowKey(env({ INDEXNOW_KEY: '../segredo' }))).toThrow('INDEXNOW_KEY')
 	})
 })
 

@@ -352,6 +352,14 @@ const es: AppMessages = {
 		signedInAs: 'Conectado como',
 		guestPrompt: 'Inicia sesión o crea una cuenta para acceder a tu perfil y configuración.',
 	},
+	/** Título e resumo das páginas públicas nos buscadores. */
+	publicPages: {
+		homeDescription: 'Crea tu cuenta, gestiona tu perfil y guarda tus archivos.',
+		loginTitle: 'Iniciar sesión',
+		loginDescription: 'Inicia sesión en tu cuenta con correo y contraseña.',
+		registerTitle: 'Crear cuenta',
+		registerDescription: 'Crea tu cuenta en pocos pasos.',
+	},
 	documentTitle: {
 		profile: 'Mi perfil',
 		settings: 'Configuración',

@@ -107,7 +107,7 @@ Todos recebem `Prisma.TransactionClient` e lançam `RepositoryError` em falha de
 Índice completo e flags: [`scripts/README.md`](scripts/README.md).
 
 - **Verificação**: `healthcheck`, `test-environment`, `test-email`, `check:lockfile-native`, `smoke:multi-instance`, `smoke:image`, `smoke:vm`, `analyze`
-- **Operador**: `e2e:prepare`, `jobs:status`, `change-user-password`, `change-user-role`, `promote-admin`, `user-allow`, `user-revoke`, `restrict-login`, `two-factor:reset`, `toggle-feature-flag`, `unconfirm-account`, `list-users`
+- **Operador**: `e2e:prepare`, `jobs:status`, `change-user-password`, `change-user-role`, `promote-admin`, `user-allow`, `user-revoke`, `restrict-login`, `two-factor:reset`, `toggle-feature-flag`, `indexnow`, `unconfirm-account`, `list-users`
 - **Dados**: `db:backup`, `db:restore`, `db:ensure-indexes`, `user-role:backfill`, `nickname:backfill`, `email:backfill-verified`, `files:backfill-thumbnails`
 - **Spaces**: `spaces:cors`, `spaces:make-private`, `spaces:migrate-keys`, `spaces:purge-orphans`
 - **Cron**: `cron -- retention-purge`, `cron:retention`

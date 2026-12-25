@@ -59,6 +59,14 @@ describe('buildContentSecurityPolicy', () => {
 		])
 	})
 
+	it('a origem das métricas entra só quando configurada, para baixar o script e enviar', () => {
+		const analyticsOrigin = 'https://metricas.example.com'
+		expect(buildContentSecurityPolicy(production)).not.toContain(analyticsOrigin)
+		const directives = buildContentSecurityPolicy({ ...production, analyticsOrigin }).split('; ')
+		const names = directives.filter((directive) => directive.includes(analyticsOrigin)).map((d) => d.split(' ')[0])
+		expect(names).toEqual(['script-src', 'connect-src'])
+	})
+
 	it('libera as imagens do armazenamento local', () => {
 		const local = { nodeEnv: 'development', spacesEndpoint: 'http://127.0.0.1:3201', spacesBucket: 'demo' }
 		expect(spacesImageSrcOrigins(local)).toContain('http://127.0.0.1:3201')

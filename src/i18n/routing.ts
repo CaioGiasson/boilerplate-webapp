@@ -6,6 +6,8 @@ export const routing = defineRouting({
 	locales: [...locales],
 	defaultLocale: DEFAULT_LOCALE,
 	localePrefix: 'always',
+	// O `hreflang` sai de `src/lib/seo.ts`, só nas páginas públicas e com a origem de `APP_BASE_URL`.
+	alternateLinks: false,
 	localeCookie: {
 		name: COOKIE_KEYS.LOCALE,
 	},

@@ -49,6 +49,14 @@ Mapeamento `npm run …` → efeito. Setup geral: [`README.md`](../README.md). G
 
 Doc migração de keys: [`docs/operators/spaces-key-migration.md`](../docs/operators/spaces-key-migration.md).
 
+## Buscadores
+
+| Comando            | Script         | Efeito                                                  | Flags                     | Prod? |
+| ------------------ | -------------- | ------------------------------------------------------- | ------------------------- | ----- |
+| `npm run indexnow` | `indexnow.mjs` | Avisa Bing, Yandex e outros sobre as páginas do sitemap | `--dry-run` · `--confirm` | 🔴    |
+
+Guia: [`docs/operators/seo.md`](../docs/operators/seo.md).
+
 ## Cron / retenção
 
 | Comando                           | Script                          | Efeito                                | Flags                     | Prod? |

@@ -336,6 +336,13 @@ export type AppMessages = {
 		signedInAs: string
 		guestPrompt: string
 	}
+	publicPages: {
+		homeDescription: string
+		loginTitle: string
+		loginDescription: string
+		registerTitle: string
+		registerDescription: string
+	}
 	documentTitle: {
 		profile: string
 		settings: string

@@ -10,8 +10,8 @@ type AppealPageProps = {
 
 export async function generateMetadata({ params }: AppealPageProps): Promise<Metadata> {
 	const { locale } = await params
-	// O link é pessoal: fora dos buscadores e sem seguir como referência para outros sites.
-	return { ...(await buildDocumentMetadata(locale, 'appeal')), robots: { index: false }, referrer: 'no-referrer' }
+	// O link é pessoal: não segue como referência para outros sites.
+	return { ...(await buildDocumentMetadata(locale, 'appeal')), referrer: 'no-referrer' }
 }
 
 export default async function AppealPage({ params, searchParams }: AppealPageProps) {

@@ -69,7 +69,7 @@ describe('ImpersonationBanner', () => {
 		unmount()
 	})
 
-	it('relê a sessão quando o tempo acaba', () => {
+	it('relê a sessão quando o tempo acaba e repete enquanto o servidor não a encerra', () => {
 		currentUser = { nickname: 'bob', impersonation: { expiresAt: '2026-10-26T12:00:05.000Z' } }
 		const { unmount } = renderInJsdom(<ImpersonationBanner />)
 
@@ -77,7 +77,13 @@ describe('ImpersonationBanner', () => {
 			jest.advanceTimersByTime(6_000)
 		})
 
-		expect(refresh).toHaveBeenCalled()
+		expect(refresh).toHaveBeenCalledTimes(1)
+		act(() => {
+			jest.advanceTimersByTime(10_000)
+		})
+		expect(refresh).toHaveBeenCalledTimes(3)
 		unmount()
+		jest.advanceTimersByTime(10_000)
+		expect(refresh).toHaveBeenCalledTimes(3)
 	})
 })

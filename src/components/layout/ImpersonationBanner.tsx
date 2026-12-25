@@ -8,6 +8,8 @@ import { Icon } from '@/design-system/Icon'
 import { useAuth } from '@/components/auth/AuthProvider'
 
 export const APP_BANNER_HEIGHT_VAR = '--app-banner-h'
+/** Com o relógio do computador adiantado, a faixa zera antes de o servidor encerrar a sessão. */
+const EXPIRED_RECHECK_MS = 5000
 
 export function formatRemaining(seconds: number): string {
 	const safe = Math.max(0, seconds)
@@ -22,7 +24,7 @@ function secondsUntil(iso: string): number {
 
 /**
  * Faixa no topo de toda tela enquanto a sessão é de impersonamento. Fica no fluxo e publica a própria altura
- * em `--app-banner-h` para o shell descontar do `100vh`. Ao zerar o tempo, relê a sessão (que já expirou).
+ * em `--app-banner-h` para o shell descontar do `100vh`. Ao zerar o tempo, relê a sessão até o servidor encerrá-la.
  */
 export function ImpersonationBanner() {
 	const t = useTranslations('impersonation')
@@ -42,7 +44,10 @@ export function ImpersonationBanner() {
 
 	const expired = remaining <= 0
 	React.useEffect(() => {
-		if (expiresAt && expired) void refresh()
+		if (!expiresAt || !expired) return
+		void refresh()
+		const interval = window.setInterval(() => void refresh(), EXPIRED_RECHECK_MS)
+		return () => window.clearInterval(interval)
 	}, [expiresAt, expired, refresh])
 
 	React.useEffect(() => {

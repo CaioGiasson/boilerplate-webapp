@@ -92,6 +92,7 @@ describe('AuthProvider', () => {
 		expect(auth).toMatchObject({ user: { nickname: 'ada' }, loading: false })
 		await wait(120_000)
 		expect(fetchMock).toHaveBeenCalledTimes(3)
+		expect(toast.mock.calls).toEqual([[{ variant: 'error', title: 'server' }]])
 	})
 
 	it('voltar para a aba sem mudança mantém o mesmo objeto, mesmo com a URL da foto assinada de novo', async () => {
@@ -104,6 +105,14 @@ describe('AuthProvider', () => {
 		fetchMock.mockResolvedValue(answer(200, { ...ADA, id: 'u2', nickname: 'grace' }))
 		await returnToTab()
 		expect(auth.user?.nickname).toBe('grace')
+	})
+
+	it('voltar para a aba depois de salvar o perfil mantém o mesmo objeto', async () => {
+		await mount()
+		const saved = { ...ADA } as never
+		act(() => auth.setUser(saved))
+		await returnToTab()
+		expect(auth.user).toBe(saved)
 	})
 
 	it('resposta de uma consulta anterior ao login não desfaz o login', async () => {

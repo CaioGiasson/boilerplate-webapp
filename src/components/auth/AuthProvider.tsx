@@ -21,10 +21,18 @@ const AuthContext = React.createContext<AuthContextValue | null>(null)
 
 const MAX_RETRY_DELAY_MS = 30_000
 
-/** A URL assinada da foto muda a cada consulta e não conta como mudança. */
+/** A URL assinada da foto muda a cada consulta, e só `/auth/me` traz `impersonation`: nenhum dos dois conta como mudança. */
 function isSameAccountState(a: AuthUser | null, b: AuthUser | null): boolean {
-	const comparable = (user: AuthUser | null) =>
-		JSON.stringify(user && { ...user, photoUrl: Boolean(user.photoUrl), photoThumbnailUrl: null })
+	const comparable = (user: AuthUser | null) => {
+		if (!user) return ''
+		const stable = {
+			...user,
+			photoUrl: Boolean(user.photoUrl),
+			photoThumbnailUrl: null,
+			impersonation: user.impersonation ?? null,
+		}
+		return JSON.stringify(Object.entries(stable).sort(([x], [y]) => x.localeCompare(y)))
+	}
 	return comparable(a) === comparable(b)
 }
 
@@ -47,6 +55,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 	const userRef = React.useRef<AuthUser | null>(null)
 	/** Muda a cada consulta, login ou saída: a resposta de uma consulta anterior não vale mais. */
 	const versionRef = React.useRef(0)
+	/** Sem saber quem é a pessoa, a tela fica carregando: avisa uma vez o motivo. */
+	const warnedRef = React.useRef(false)
 	const [failures, setFailures] = React.useState(0)
 	const { toast } = useToast()
 	const tError = useTranslations('apiError')
@@ -80,9 +90,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 			let current: AuthUser | null
 			try {
 				current = await fetchCurrentUser()
-			} catch {
+			} catch (error: unknown) {
+				if (version !== versionRef.current) return
 				// Quem estava na tela continua, e a consulta se repete até o servidor responder.
-				if (version === versionRef.current) setFailures((count) => count + 1)
+				setFailures((count) => count + 1)
+				if (!userRef.current && !warnedRef.current) {
+					warnedRef.current = true
+					toast({ variant: 'error', title: tError(classifyThrownError(error)) })
+				}
 				return
 			}
 			if (version !== versionRef.current) return
@@ -93,7 +108,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 			}
 			setUser(current)
 		},
-		[setUser]
+		[setUser, tError, toast]
 	)
 
 	const refresh = React.useCallback(() => check({ keepIfSame: false }), [check])

@@ -10,7 +10,7 @@ import { ConflictError, ServiceUnavailableError, UnauthorizedError, ValidationEr
 import { hashPassword } from '@/utils/password'
 import { hashRecoveryCode, totpCode, totpStep } from '@/utils/totp'
 import { decryptSecret, encryptSecret, parseTwoFactorKey } from '@/utils/twoFactorCrypto'
-import { signTwoFactorChallenge } from '@/utils/twoFactorChallenge'
+import { signTwoFactorChallenge, verifyTwoFactorChallenge } from '@/utils/twoFactorChallenge'
 import { mockPrismaRuntime } from '../helpers/mockDbCommander'
 
 const completeLogin = jest.fn()
@@ -346,6 +346,19 @@ describe('VerifyTwoFactorLogin', () => {
 		fakeDb({ passwordHash: 'hash' })
 		await expect(run({ code: currentCode() })).rejects.toBeInstanceOf(UnauthorizedError)
 		expect(completeLogin).not.toHaveBeenCalled()
+	})
+
+	it('desafio emitido antes da troca de senha é recusado sem gastar o código; depois dela, vale', async () => {
+		const { user } = enabledUser()
+		const challengeToken = await signTwoFactorChallenge(USER_ID)
+		const { issuedAtMs } = await verifyTwoFactorChallenge(challengeToken)
+
+		user.sessionsRevokedAt = new Date(issuedAtMs + 1)
+		await expect(run({ code: currentCode(), challengeToken })).rejects.toBeInstanceOf(UnauthorizedError)
+		expect(completeLogin).not.toHaveBeenCalled()
+
+		user.sessionsRevokedAt = new Date(issuedAtMs - 1)
+		await expect(run({ code: currentCode(), challengeToken })).resolves.toMatchObject({ kind: 'session' })
 	})
 
 	it('sem a chave de cifra falha fechado (503) e não abre sessão', async () => {

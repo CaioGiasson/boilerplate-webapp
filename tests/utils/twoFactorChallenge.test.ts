@@ -17,10 +17,12 @@ afterAll(() => {
 })
 
 describe('desafio do 2FA', () => {
-	it('ida e volta devolve o userId', async () => {
+	it('ida e volta devolve o userId e a emissão em milissegundos', async () => {
+		const now = jest.spyOn(Date, 'now').mockReturnValue(Date.now())
 		const token = await signTwoFactorChallenge('user-1')
 
-		await expect(verifyTwoFactorChallenge(token)).resolves.toBe('user-1')
+		await expect(verifyTwoFactorChallenge(token)).resolves.toEqual({ userId: 'user-1', issuedAtMs: Date.now() })
+		now.mockRestore()
 	})
 
 	it('o desafio nunca vale como token de sessão (audiência própria)', async () => {

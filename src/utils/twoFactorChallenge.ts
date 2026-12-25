@@ -14,8 +14,9 @@ function challengeAudience(): string {
 
 /** Emitido após a senha correta quando a conta tem 2FA; só serve para `POST /auth/2fa/verify`. */
 export async function signTwoFactorChallenge(userId: string): Promise<string> {
-	const nowSeconds = Math.floor(Date.now() / 1000)
-	return new SignJWT({ userId, purpose: PURPOSE })
+	const issuedAtMs = Date.now()
+	const nowSeconds = Math.floor(issuedAtMs / 1000)
+	return new SignJWT({ userId, purpose: PURPOSE, iatMs: issuedAtMs })
 		.setProtectedHeader({ alg: 'HS256' })
 		.setIssuer(getJwtIssuer())
 		.setAudience(challengeAudience())
@@ -24,8 +25,14 @@ export async function signTwoFactorChallenge(userId: string): Promise<string> {
 		.sign(getJwtSecret())
 }
 
-/** Devolve o `userId`. Qualquer falha (assinatura, expiração, finalidade) responde o mesmo 401. */
-export async function verifyTwoFactorChallenge(token: string): Promise<string> {
+export type TwoFactorChallenge = {
+	userId: string
+	/** Emissão em milissegundos, para comparar com `User.sessionsRevokedAt`. */
+	issuedAtMs: number
+}
+
+/** Qualquer falha (assinatura, expiração, finalidade) responde o mesmo 401. */
+export async function verifyTwoFactorChallenge(token: string): Promise<TwoFactorChallenge> {
 	try {
 		const { payload } = await jwtVerify(token, getJwtSecret(), {
 			issuer: getJwtIssuer(),
@@ -34,7 +41,9 @@ export async function verifyTwoFactorChallenge(token: string): Promise<string> {
 		if (payload.purpose !== PURPOSE || typeof payload.userId !== 'string' || !payload.userId) {
 			throw new UnauthorizedError('Invalid two-factor challenge')
 		}
-		return payload.userId
+		// Sem `iatMs`, o desafio saiu de uma versão anterior do app: vale o segundo da emissão.
+		const issuedAtMs = typeof payload.iatMs === 'number' ? payload.iatMs : (payload.iat ?? 0) * 1000
+		return { userId: payload.userId, issuedAtMs }
 	} catch {
 		throw new UnauthorizedError('Invalid two-factor challenge')
 	}

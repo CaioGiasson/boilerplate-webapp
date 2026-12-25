@@ -12,6 +12,7 @@ import {
 	verifyAndConsumeSecondFactor,
 	type SecondFactorInput,
 } from '@/useCases/shared/secondFactor'
+import { wasIssuedBeforeRevocation } from '@/utils/session'
 import { verifyTwoFactorChallenge } from '@/utils/twoFactorChallenge'
 
 type Input = SecondFactorInput & {
@@ -35,11 +36,16 @@ export default class VerifyTwoFactorLogin extends UseCaseMasterPort<Input, Compl
 
 	async execute(input: Input, injectables: Injectables): Promise<CompletedLogin> {
 		requireTwoFactorKey()
-		const userId = await verifyTwoFactorChallenge(input.challengeToken.trim())
+		const challenge = await verifyTwoFactorChallenge(input.challengeToken.trim())
 
-		const user = await new UserRepository(injectables.prisma).findByIdIncludingDeleted(userId)
+		const user = await new UserRepository(injectables.prisma).findByIdIncludingDeleted(challenge.userId)
 		if (!user?.twoFactorEnabledAt) throw new UnauthorizedError(INVALID_CHALLENGE_MESSAGE)
 		if (user.deletedAt && !isWithinAccountDeletionQuarantine(user.deletedAt)) {
+			throw new UnauthorizedError(INVALID_CHALLENGE_MESSAGE)
+		}
+
+		// A senha que gerou o desafio não vale mais.
+		if (wasIssuedBeforeRevocation(challenge, user.sessionsRevokedAt)) {
 			throw new UnauthorizedError(INVALID_CHALLENGE_MESSAGE)
 		}
 

@@ -31,7 +31,7 @@ O `.env` gerado serve para desenvolvimento. A imagem roda com `NODE_ENV=producti
 
 No compose, `DATABASE_URL` é sobrescrito para `mongo1:27017` (o `.env` aponta para `localhost`, que só vale no host), com o banco `MONGO_DATABASE`. A senha do Mongo no `.env` precisa ser segura para URL; a gerada pelo `init-project` já é.
 
-Sincronize o schema com `docker compose -f docker-compose.yaml -f docker-compose.app.yaml exec app node_modules/.bin/prisma db push --skip-generate`.
+Sincronize o schema com `docker compose -f docker-compose.yaml -f docker-compose.app.yaml exec app node_modules/.bin/prisma db push --skip-generate` e, em seguida, o mesmo comando com `node scripts/ensure-indexes.mjs` no fim ([motivo](prisma-indexes.md#índices-que-o-prisma-não-declara)).
 
 ## Conferir a imagem no ar
 

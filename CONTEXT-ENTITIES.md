@@ -87,7 +87,7 @@ Nunca atualizar nem apagar: toda mudança é um registro novo. Chave ausente = d
 
 ## Índices e performance
 
-Índices declarados nos próprios models (`@@index`/`@@unique`); veja [`docs/operators/prisma-indexes.md`](docs/operators/prisma-indexes.md) e [`docs/operators/database-pool.md`](docs/operators/database-pool.md) para o pool por instância.
+Índices declarados nos próprios models (`@@index`/`@@unique`); TTL e parcial, que o Prisma não declara, em `scripts/lib/extraIndexes.cjs`; veja [`docs/operators/prisma-indexes.md`](docs/operators/prisma-indexes.md) e [`docs/operators/database-pool.md`](docs/operators/database-pool.md) para o pool por instância.
 
 ## Como manter este arquivo
 

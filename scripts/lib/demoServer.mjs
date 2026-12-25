@@ -104,6 +104,7 @@ export async function startDemo({ port, log = console.log }) {
 		const prismaCli = require.resolve('prisma/build/index.js')
 		await runNode([prismaCli, 'generate'], env)
 		await runNode([prismaCli, 'db', 'push', '--skip-generate'], env)
+		await runNode(['scripts/ensure-indexes.mjs'], env)
 		await seedDemo(env)
 
 		log('Subindo o app...')

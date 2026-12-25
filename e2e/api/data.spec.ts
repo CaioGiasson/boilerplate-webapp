@@ -10,6 +10,7 @@ import { processNextJob, type JobHandlers } from '../../src/jobs/processNextJob'
 import { startJobWorker } from '../../src/jobs/worker'
 import JobRepository from '../../src/repositories/Job.repository'
 import UserRepository from '../../src/repositories/User.repository'
+import { ensureIndexes } from '../../scripts/lib/extraIndexes.cjs'
 import { totpCode, totpStep } from '../../src/utils/totp'
 
 type Page<T> = { data: { items: T[]; pageInfo: { nextCursor: string | null; hasNext: boolean; limit: number } } }
@@ -415,5 +416,51 @@ test.describe('fila de jobs no Mongo real', () => {
 			status: 'running',
 			lockedBy: 'novo',
 		})
+	})
+})
+
+test.describe('índices que o Prisma não declara, no Mongo real', () => {
+	const collection = 'E2eIndexes'
+	const ttl = { collection, name: 'ttl', key: { expiresAt: 1 as const }, expireAfterSeconds: 0 }
+	const partial = {
+		collection,
+		name: 'document_unique',
+		key: { document: 1 as const },
+		unique: true,
+		partialFilterExpression: { document: { $type: 'string' } },
+	}
+	const drop = () => prismaClient().$runCommandRaw({ drop: collection })
+	const insert = (documents: object[]) => prismaClient().$runCommandRaw({ insert: collection, documents } as never)
+
+	test.afterEach(drop)
+
+	test('cria uma vez só, e mudar as opções vira aviso em vez de alterar o índice', async () => {
+		const labels = [`${collection}.ttl`, `${collection}.document_unique`]
+		expect(await ensureIndexes(prismaClient(), [ttl, partial])).toEqual({
+			created: labels,
+			existing: [],
+			failed: [],
+		})
+		expect(await ensureIndexes(prismaClient(), [ttl, partial])).toEqual({
+			created: [],
+			existing: labels,
+			failed: [],
+		})
+
+		const changed = await ensureIndexes(prismaClient(), [{ ...ttl, expireAfterSeconds: 60 }])
+		expect(changed.failed).toEqual([
+			{ index: labels[0], reason: expect.stringContaining(`db.${collection}.getIndexes()`) },
+		])
+	})
+
+	test('o único parcial aceita vários sem o campo, e valor repetido é explicado sem ser mostrado', async () => {
+		await insert([{}, { document: null }, {}])
+		expect((await ensureIndexes(prismaClient(), [partial])).failed).toEqual([])
+		await drop()
+
+		await insert([{ document: 'repetido' }, { document: 'repetido' }])
+		const [failure] = (await ensureIndexes(prismaClient(), [partial])).failed
+		expect(failure.reason).toContain('valores repetidos')
+		expect(failure.reason).not.toContain("'repetido'")
 	})
 })

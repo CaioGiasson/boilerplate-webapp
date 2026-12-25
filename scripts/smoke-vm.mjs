@@ -5,8 +5,8 @@
  * Uso:
  *   npm run smoke:vm -- app:ci
  */
-import { execFileSync, spawnSync } from 'node:child_process'
-import { appendFileSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { execFileSync, spawn, spawnSync } from 'node:child_process'
+import { appendFileSync, mkdtempSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
@@ -18,6 +18,7 @@ if (!source) {
 
 const REGISTRY = 'smoke-vm-registry'
 const PORT = 31987
+const APP_PORT = 31988
 const dir = mkdtempSync(join(tmpdir(), 'smoke-vm-'))
 
 /** O CI e o terminal podem ter variáveis do compose, que venceriam o `.env` e levariam a limpeza a outro projeto. */
@@ -59,7 +60,60 @@ function mongo(script) {
 	return docker(['compose', 'exec', '-T', 'mongo1', 'bash', '-c', command])
 }
 
-function rehearse() {
+/**
+ * Visitantes durante a troca. Cada pedido abre a própria conexão, como o nginx da máquina. Os lentos levam 4 s para
+ * mandar o corpo: sempre há alguns no meio da troca, e o container antigo precisa terminá-los.
+ */
+const VISITORS = `
+	const { request } = require('node:http')
+	const count = { ok: 0, slow: 0, lost: 0 }
+	let stop = false
+	process.stdin.on('data', () => { stop = true })
+	const ask = (options, isGood, kind, send) => new Promise((done) => {
+		const finish = (good) => { good ? count[kind]++ : count.lost++; done() }
+		const visit = request({ port: ${APP_PORT}, agent: false, timeout: 15000, ...options }, (response) => {
+			response.resume()
+			response.on('close', () => finish(response.complete && isGood(response.statusCode)))
+		})
+		visit.on('error', () => finish(false)).on('timeout', () => visit.destroy(new Error('timeout')))
+		send(visit)
+	})
+	const quick = () => ask({ path: '/api/ping' }, (status) => status === 200, 'ok', (visit) => visit.end())
+	const slow = () => ask({
+		path: '/api/v1/auth/login', method: 'POST',
+		headers: {
+			'Content-Type': 'application/json', Origin: 'https://app.example.com',
+			'X-Forwarded-For': Array.from({ length: 4 }, () => 1 + Math.floor(Math.random() * 200)).join('.'),
+		},
+	}, (status) => status < 500, 'slow', (visit) => {
+		visit.write('{')
+		setTimeout(() => visit.end('}'), 4000)
+	})
+	const loop = async (visit) => { while (!stop) await visit() }
+	Promise.all([...Array(8).fill(quick), ...Array(4).fill(slow)].map(loop)).then(() => {
+		console.log(JSON.stringify(count))
+		process.exit()
+	})
+`
+
+/** Quantos pedidos se perderam enquanto `run` acontecia. Em outro processo, porque os comandos daqui seguram este. */
+async function lostRequests(run) {
+	const visitors = spawn(process.execPath, ['-e', VISITORS], { stdio: ['pipe', 'pipe', 'inherit'] })
+	let output = ''
+	visitors.stdout.on('data', (chunk) => (output += chunk))
+	const closed = new Promise((resolve) => visitors.on('close', resolve))
+	try {
+		run()
+	} finally {
+		visitors.stdin.write('stop')
+		await closed
+	}
+	const { ok, slow, lost } = JSON.parse(output)
+	if (ok < 100 || slow < 4) throw new Error(`o ensaio fez poucos pedidos (${output.trim()}): não prova nada`)
+	return lost
+}
+
+async function rehearse() {
 	docker(['run', '-d', '--name', REGISTRY, '-p', `127.0.0.1:${PORT}:5000`, 'registry:2'])
 	const image = `localhost:${PORT}/smoke/smoke-vm`
 
@@ -85,7 +139,7 @@ function rehearse() {
 				'SPACES_SECRET_ACCESS_KEY=smoke',
 				'EMAIL_FROM=smoke@example.com',
 				'BREVO_API_KEY=smoke',
-				'SERVER_PORT=31988',
+				`SERVER_PORT=${APP_PORT}`,
 				'',
 			].join('\n')
 		)
@@ -115,6 +169,36 @@ function rehearse() {
 		app(['update'], { fails: true })
 		expect(runningVersion(), 'v1 healthy', 'depois da falha')
 	})
+	step('blue-green: sem os arquivos dele, ligar é recusado e nada muda', () => {
+		renameSync(join(dir, 'compose.blue-green.yaml'), join(dir, 'guardado.yaml'))
+		app(['blue-green', 'on'], { fails: true })
+		renameSync(join(dir, 'guardado.yaml'), join(dir, 'compose.blue-green.yaml'))
+		expect(runningVersion(), 'v1 healthy', 'depois da recusa')
+	})
+	step('blue-green: se o nginx não sobe, o app continua no ar', () => {
+		const file = join(dir, 'proxy/app.conf')
+		const good = readFileSync(file, 'utf8')
+		writeFileSync(file, 'errado;')
+		app(['blue-green', 'on'], { fails: true })
+		writeFileSync(file, good)
+		expect(runningVersion(), 'v1 healthy', 'depois da falha')
+		docker(['compose', 'exec', '-T', 'app', 'true'])
+		execFileSync('curl', ['-fsS', '-o', '/dev/null', `http://127.0.0.1:${APP_PORT}/api/ping`])
+	})
+	await step('blue-green: atualizar e voltar não perdem nenhum pedido', async () => {
+		app(['blue-green', 'on'])
+		expect(runningVersion(), 'v1 healthy', 'depois de ligar')
+		publish(image, 'v4')
+		expect(await lostRequests(() => app(['update'])), 0, 'pedidos perdidos no update')
+		expect(runningVersion(), 'v4 healthy', 'depois do update')
+		expect(await lostRequests(() => app(['rollback'])), 0, 'pedidos perdidos no rollback')
+		expect(runningVersion(), 'v1 healthy', 'depois do rollback')
+	})
+	await step('blue-green: versão que não sobe não chega a quem visita', async () => {
+		publish(image, 'v5', 'CMD ["false"]')
+		expect(await lostRequests(() => app(['update'], { fails: true })), 0, 'pedidos perdidos na falha')
+		expect(runningVersion(), 'v1 healthy', 'depois da falha')
+	})
 	step('restore traz de volta o que o backup guardou', () => {
 		mongo('db.Smoke.insertOne({ from: "backup" })')
 		app(['backup'])
@@ -126,6 +210,28 @@ function rehearse() {
 		expect(mongo('db.Smoke.findOne().from'), 'backup', 'com --confirm')
 		app(['update', 'v1'])
 		expect(runningVersion(), 'v1 healthy', 'depois da restauração')
+	})
+	await step('blue-green: troca interrompida antes de o nginx ler o arquivo se resolve na seguinte', async () => {
+		docker(['compose', 'up', '-d', '--no-deps', '--no-recreate', '--scale', 'app=2', 'app'])
+		const names = docker(['compose', 'ps', 'app', '--format', '{{.Name}}']).split('\n')
+		const file = join(dir, 'proxy/slot.conf')
+		const slot = readFileSync(file, 'utf8')
+		const active = slot.match(/default (\S+);/)[1]
+		docker(['compose', 'up', '-d', '--no-deps', '--no-recreate', '--wait', '--scale', 'app=2', 'app'])
+		writeFileSync(
+			file,
+			slot.replace(
+				active,
+				names.find((name) => name !== active)
+			)
+		)
+		expect(await lostRequests(() => app(['update', 'v1'])), 0, 'pedidos perdidos na troca seguinte')
+		expect(runningVersion(), 'v1 healthy', 'depois da troca seguinte')
+	})
+	step('blue-green off volta ao container único', () => {
+		app(['blue-green', 'off'])
+		expect(runningVersion(), 'v1 healthy', 'depois de desligar')
+		expect(docker(['compose', 'ps', '-a', '--services']).includes('proxy'), false, 'proxy ainda existe')
 	})
 	step('restore funciona numa VM nova, antes do primeiro update', () => {
 		docker(['compose', 'down', '-v', '--timeout', '1'])
@@ -139,8 +245,9 @@ function rehearse() {
 }
 
 function step(name, run) {
-	run()
-	console.log(`OK: ${name}`)
+	const done = () => console.log(`OK: ${name}`)
+	const result = run()
+	return result instanceof Promise ? result.then(done) : done()
 }
 
 function cleanUp() {
@@ -154,7 +261,7 @@ function cleanUp() {
 }
 
 try {
-	rehearse()
+	await rehearse()
 } catch (error) {
 	console.error(`FALHA: ${error.message}`)
 	process.exitCode = 1

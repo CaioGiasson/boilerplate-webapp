@@ -27,7 +27,7 @@ docker compose -f docker-compose.yaml -f docker-compose.app.yaml ps
 
 O `.env` gerado serve para desenvolvimento. A imagem roda com `NODE_ENV=production` e só sobe com estas variáveis preenchidas: `APP_BASE_URL`, `SPACES_ACCESS_KEY_ID`, `SPACES_SECRET_ACCESS_KEY`, `EMAIL_PROVIDER=brevo`, `EMAIL_FROM` e `BREVO_API_KEY`. Só para ver a imagem no ar, valores falsos bastam; o envio de e-mail e o upload não vão funcionar.
 
-No compose, `DATABASE_URL` é sobrescrito para `mongo1:27017` (o `.env` aponta para `localhost:27717`, que só vale no host). A senha do Mongo no `.env` precisa ser segura para URL; a gerada pelo `init-project` já é.
+No compose, `DATABASE_URL` é sobrescrito para `mongo1:27017` (o `.env` aponta para `localhost`, que só vale no host), com o banco `MONGO_DATABASE`. A senha do Mongo no `.env` precisa ser segura para URL; a gerada pelo `init-project` já é.
 
 Sincronize o schema (`npm run prisma:push`) **do host**, apontando para a porta publicada do Mongo: a imagem de produção não traz o CLI do Prisma.
 

@@ -3,7 +3,7 @@
  * Funções puras; a leitura/escrita de arquivos fica em `scripts/init-project.mjs`.
  * Testado em `tests/scripts/initProject.test.ts`.
  */
-const { randomBytes } = require('node:crypto')
+const { createHash, randomBytes } = require('node:crypto')
 
 const DEFAULT_SLUG = 'boilerplate-webapp'
 const DEFAULT_PRIVACY_OFFICER = 'Caio Felipe Giasson'
@@ -135,12 +135,75 @@ function applyRules(readFile, rules) {
 }
 
 /**
- * Gera o conteúdo do `.env` a partir do `.env.example`, trocando só os placeholders de segredo.
+ * Portas do projeto no host, derivadas do slug: não dependem de qual projeto está no ar quando o `.env` é criado.
+ * As faixas evitam as portas padrão (3000, 27017, 27717) e a dos testes E2E (3100).
+ * @param {string} slug
+ * @returns {{ serverPort: number, mongoPort: number }}
+ */
+function portsFor(slug) {
+	const offset = createHash('sha256').update(slug).digest().readUInt32BE(0) % 800
+	return { serverPort: 3200 + offset, mongoPort: 27800 + offset }
+}
+
+/**
+ * Variáveis do `.env` que separam este projeto dos outros na mesma máquina.
+ * @param {{ slug: string, mongoPort: number, serverPort: number }} project
+ * @returns {Record<string, string>}
+ */
+function projectEnv({ slug, mongoPort, serverPort }) {
+	return {
+		COMPOSE_PROJECT_NAME: `"${slug}"`,
+		MONGO_PORT: String(mongoPort),
+		MONGO_DATABASE: `"${slug}"`,
+		APP_BASE_URL: `"http://localhost:${serverPort}"`,
+		SERVER_PORT: String(serverPort),
+	}
+}
+
+/**
+ * Gera o conteúdo do `.env` a partir do `.env.example`: segredos aleatórios, nomes e portas do projeto.
  * @param {string} example
+ * @param {{ slug: string, mongoPort: number, serverPort: number }} project
  * @param {(bytes: number) => string} [random] base64url de N bytes aleatórios
  */
-function generateEnvFromExample(example, random = (bytes) => randomBytes(bytes).toString('base64url')) {
-	return example.split(MONGO_PASSWORD_PLACEHOLDER).join(random(24)).split(JWT_SECRET_PLACEHOLDER).join(random(48))
+function generateEnvFromExample(example, project, random = (bytes) => randomBytes(bytes).toString('base64url')) {
+	let env = example
+		.replaceAll(MONGO_PASSWORD_PLACEHOLDER, random(24))
+		.replaceAll(JWT_SECRET_PLACEHOLDER, random(48))
+		.replace(/localhost:3000(?!\d)/g, `localhost:${project.serverPort}`)
+		.replace(/@localhost:27717\/mongo\b/g, `@localhost:${project.mongoPort}/${project.slug}`)
+	for (const [key, value] of Object.entries(projectEnv(project))) {
+		// Aceita a linha comentada: no exemplo, o que é opcional vem com `# `.
+		env = env.replace(new RegExp(`^(# )?${key}=.*$`, 'm'), `${key}=${value}`)
+	}
+	return env
+}
+
+/**
+ * Linhas a acertar num `.env` que já existe (nunca é sobrescrito).
+ * @param {string} env
+ * @param {{ slug: string, mongoPort: number, serverPort: number }} project
+ * @returns {string[]}
+ */
+function missingProjectEnv(env, project) {
+	const unquote = (value) => value.trim().replace(/^(['"])(.*)\1$/, '$2')
+	return Object.entries(projectEnv(project))
+		.filter(([key, value]) => {
+			const current = env.match(new RegExp(`^${key}=(.*)$`, 'm'))
+			return !current || unquote(current[1]) !== unquote(value)
+		})
+		.map(([key, value]) => `${key}=${value}`)
+}
+
+/** `admin`, `config` e `local` são bancos do MongoDB, sem transação; `e2e` é o banco dos testes. */
+const RESERVED_SLUGS = ['admin', 'config', 'e2e', 'local']
+
+/**
+ * O slug também vira nome de banco (até 63 caracteres) e do projeto do Compose.
+ * @param {string} slug
+ */
+function isValidSlug(slug) {
+	return /^[a-z0-9][a-z0-9-]{0,62}$/.test(slug) && !RESERVED_SLUGS.includes(slug)
 }
 
 module.exports = {
@@ -150,4 +213,7 @@ module.exports = {
 	buildRules,
 	applyRules,
 	generateEnvFromExample,
+	missingProjectEnv,
+	isValidSlug,
+	portsFor,
 }

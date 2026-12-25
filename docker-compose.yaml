@@ -1,7 +1,8 @@
+# Sem `container_name`: dois projetos na mesma máquina teriam o mesmo nome. O nome do projeto (prefixo dos containers
+# e dos volumes) vem de `COMPOSE_PROJECT_NAME`, no `.env`; sem ele, é o nome da pasta.
 services:
     mongo1:
         image: mongo:7.0
-        container_name: mongo
         entrypoint: ['bash', '/scripts/mongo-docker-entrypoint.sh']
         environment:
             MONGO_INITDB_ROOT_USERNAME: ${MONGO_ROOT_USERNAME:-mongo}
@@ -16,7 +17,7 @@ services:
             - --keyFile
             - /data/configdb/mongo-keyfile
         ports:
-            - '127.0.0.1:27717:27017'
+            - '127.0.0.1:${MONGO_PORT:-27717}:27017'
         healthcheck:
             test:
                 - CMD-SHELL

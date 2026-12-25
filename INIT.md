@@ -230,7 +230,7 @@ Itens do projeto de origem ou de demonstração que o sistema novo normalmente *
 - **Catálogo de componentes:** rota `/ds-components` (útil em dev; decidir se vai a produção).
 - **Home:** `HomePageClient` ("Hello World").
 - **Documentos do projeto de origem:** `ROADMAP.md`, `AI-READINESS-*`, `SECURITY-*`, `PRIVACY-*`, `PERFORMANCE-*` (assessments), `docs/issues/*` (refinamentos antigos).
-- **Renomear tudo de uma vez:** `npm run init-project -- --name "..." [--privacy-officer ... --privacy-email ...] [--env] --confirm` troca nome, slug (JWT issuer/audience, `package.json`, cron), textos legais e gera o `.env`; faça o **dry-run** antes. O encarregado de privacidade padrão é pessoa real: troque. Recomece o `CHANGELOG.md` com a versão inicial do produto ([`docs/operators/release.md`](docs/operators/release.md)). `npm run seed:dev` cria admin e usuário de desenvolvimento.
+- **Renomear tudo de uma vez:** `npm run init-project -- --name "..." [--privacy-officer ... --privacy-email ...] [--env] --confirm` troca nome, slug (JWT issuer/audience, `package.json`, cron, projeto e banco do Compose), textos legais e gera o `.env` com portas próprias; faça o **dry-run** antes. O encarregado de privacidade padrão é pessoa real: troque. Recomece o `CHANGELOG.md` com a versão inicial do produto ([`docs/operators/release.md`](docs/operators/release.md)). `npm run seed:dev` cria admin e usuário de desenvolvimento.
 - **Variáveis e nomes:** `ENVIRONMENT`, buckets, `JWT_ISSUER/AUDIENCE` padrão `boilerplate-webapp`, nome do pacote em `package.json`.
 
 ---

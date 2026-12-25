@@ -15,7 +15,9 @@ Arquivos: [`Dockerfile`](../../Dockerfile), [`.dockerignore`](../../.dockerignor
 - **`.env` nunca entra na imagem** (`.dockerignore`).
 - **`next.config.ts` roda em produção.** Tudo o que ele importa precisa estar em `dependencies` e na imagem; um import de `devDependencies` impede o app de subir. Ferramenta de desenvolvimento não entra nele.
 
-## Subir app + Mongo (VM única)
+## Subir app + Mongo a partir do repositório
+
+Constrói a imagem na própria máquina, para conferir antes de publicar. **Em servidor, use [`vm.md`](vm.md)**: a imagem vem pronta, porque o build esgota a memória de máquinas pequenas.
 
 ```bash
 npm run init-project -- --name "Meu Sistema" --env --confirm   # gera .env com segredos aleatórios
@@ -29,7 +31,7 @@ O `.env` gerado serve para desenvolvimento. A imagem roda com `NODE_ENV=producti
 
 No compose, `DATABASE_URL` é sobrescrito para `mongo1:27017` (o `.env` aponta para `localhost`, que só vale no host), com o banco `MONGO_DATABASE`. A senha do Mongo no `.env` precisa ser segura para URL; a gerada pelo `init-project` já é.
 
-Sincronize o schema (`npm run prisma:push`) **do host**, apontando para a porta publicada do Mongo: a imagem de produção não traz o CLI do Prisma.
+Sincronize o schema com `docker compose -f docker-compose.yaml -f docker-compose.app.yaml exec app node_modules/.bin/prisma db push --skip-generate`.
 
 ## Conferir a imagem no ar
 

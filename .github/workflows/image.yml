@@ -54,6 +54,9 @@ jobs:
             - name: Smoke behind proxy headers
               run: node scripts/smoke-image.mjs
 
+            - name: Rehearse the VM deploy
+              run: node scripts/smoke-vm.mjs "$APP_IMAGE"
+
             - name: Container logs
               if: failure()
               run: docker compose logs --no-color --tail 200

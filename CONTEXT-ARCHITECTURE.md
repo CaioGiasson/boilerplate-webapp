@@ -112,7 +112,7 @@ Ver `CONTEXT.md` (produto) e [`docs/operators/pwa.md`](docs/operators/pwa.md). `
 
 ## Imagem Docker
 
-`Dockerfile` multi-stage (`node:24.24.0-bookworm-slim`), sem `output: standalone` (os scripts de operador e o cron rodam na mesma imagem), `CMD` com `node` direto (graceful shutdown), usuário `node`, healthcheck em `/api/ping`. `docker-compose.app.yaml` sobe app + Mongo sobre o `docker-compose.yaml`. [`docs/operators/docker.md`](docs/operators/docker.md).
+`Dockerfile` multi-stage (`node:24.24.0-bookworm-slim`), sem `output: standalone` (os scripts de operador e o cron rodam na mesma imagem), `CMD` com `node` direto (graceful shutdown), usuário `node`, healthcheck em `/api/ping`. `docker-compose.app.yaml` sobe app + Mongo sobre o `docker-compose.yaml`. [`docs/operators/docker.md`](docs/operators/docker.md). Deploy: `publish.yml` publica cada commit da `main` no GHCR, e a VM roda `deploy/vm/app.sh` com os arquivos que vêm dentro da imagem, incluindo o CLI do Prisma (guia: `docs/operators/vm.md`).
 
 ## Testes e CI
 

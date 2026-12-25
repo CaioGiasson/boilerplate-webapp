@@ -59,8 +59,13 @@ COPY --from=build --chown=node:node /app/src/config ./src/config
 # Lidos em runtime: textos legais e o contrato OpenAPI (Swagger).
 COPY --from=build --chown=node:node /app/content ./content
 COPY --from=build --chown=node:node /app/docs/openapi.yaml ./docs/openapi.yaml
+# Schema para criar coleções e índices (`node_modules/.bin/prisma db push --skip-generate`).
+COPY --from=build --chown=node:node /app/prisma/schema.prisma ./prisma/schema.prisma
 # Scripts de operador e cron.
 COPY --from=build --chown=node:node /app/scripts ./scripts
+# Arquivos da VM, que são copiados da própria imagem (docs/operators/vm.md).
+COPY --from=build --chown=node:node /app/deploy/vm /app/.env.example ./deploy/vm/
+COPY --from=build --chown=node:node /app/deploy/nginx/app.conf.example ./deploy/vm/nginx.conf.example
 
 USER node
 EXPOSE 3000

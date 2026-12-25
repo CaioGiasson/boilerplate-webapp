@@ -33,7 +33,7 @@ describe('o que roda na imagem de produção', () => {
 		expect(packages.filter((name) => !(name in packageJson.dependencies))).toEqual([])
 	})
 
-	it.each(['.env.example', 'docker-compose.app.yaml'])(
+	it.each(['.env.example', 'docker-compose.app.yaml', 'deploy/vm/compose.yaml'])(
 		'a DATABASE_URL de %s limita o pool com a opção do MongoDB',
 		(path) => {
 			const urls = read(path)
@@ -55,24 +55,27 @@ describe('desligamento na produção', () => {
 		expect(read('scripts/next-port.mjs')).toContain('NEXT_MANUAL_SIG_HANDLE')
 	})
 
-	it('o compose espera mais que o limite do app', () => {
-		const seconds = Number(read('docker-compose.app.yaml').match(/stop_grace_period: (\d+)s/)?.[1])
+	it.each(['docker-compose.app.yaml', 'deploy/vm/compose.yaml'])('%s espera mais que o limite do app', (path) => {
+		const seconds = Number(read(path).match(/stop_grace_period: (\d+)s/)?.[1])
 		expect(seconds * 1000).toBeGreaterThan(resolveShutdownTimeoutMs({ NODE_ENV: 'production' }))
 	})
 })
 
 describe('nomes no compose', () => {
-	it.each(['docker-compose.yaml', 'docker-compose.app.yaml'])('%s não fixa o que colide entre projetos', (path) => {
-		const compose = read(path)
-		expect(compose).not.toMatch(/^\s*container_name:/m)
-		expect(compose).not.toMatch(/127\.0\.0\.1:\d+:/)
-	})
+	it.each(['docker-compose.yaml', 'docker-compose.app.yaml', 'deploy/vm/compose.yaml'])(
+		'%s não fixa o que colide entre projetos',
+		(path) => {
+			const compose = read(path)
+			expect(compose).not.toMatch(/^\s*container_name:/m)
+			expect(compose).not.toMatch(/127\.0\.0\.1:\d+:/)
+		}
+	)
 })
 
 describe('healthcheck do Mongo no compose', () => {
 	// `-p "$SENHA"` quebra quando a senha gerada (base64url) começa com hífen: o mongosh a lê como opção.
-	it('passa a senha colada na opção', () => {
-		const compose = read('docker-compose.yaml')
+	it.each(['docker-compose.yaml', 'deploy/vm/compose.yaml'])('%s passa a senha colada na opção', (path) => {
+		const compose = read(path)
 		expect(compose).toContain('--password="$$MONGO_INITDB_ROOT_PASSWORD"')
 		expect(compose).not.toMatch(/\s-p\s+"\$\$/)
 	})

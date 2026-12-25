@@ -16,6 +16,8 @@ O workflow separado `E2E` (`.github/workflows/e2e.yml`) roda os testes Playwrigh
 
 O workflow separado `Image` (`.github/workflows/image.yml`) constrói a imagem de produção, sobe com o Mongo pelo compose e roda `npm run smoke:image`. Pega o que o `verify` não vê: dependência de desenvolvimento usada em runtime, arquivo que faltou copiar no `Dockerfile` e URL do banco recusada pelo Prisma. Não é o check exigido (`CI / verify`), mas não faça o merge com ele vermelho: a imagem não iniciaria. Guia: [`docker.md`](docker.md).
 
+O mesmo workflow ensaia o deploy na VM (`npm run smoke:vm`, [`vm.md`](vm.md)). Depois do merge, o workflow `Publish` (`.github/workflows/publish.yml`) repete o ensaio e publica a imagem no GHCR.
+
 ## Estado atual
 
 O lockfile do boilerplate **já lista** os binários necessários (verificado). Por isso o workaround do `tribalRPGBot` — `scripts/ci-install-linux-native.sh` instalando os pacotes à mão, `.npmrc` com `supportedArchitectures` e `optionalDependencies` fixas — **não foi portado**. Portar só se a checagem acima passar e o `npm ci` ainda assim não instalar o binário.

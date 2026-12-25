@@ -25,6 +25,7 @@ Mapeamento `npm run …` → efeito. Setup geral: [`README.md`](../README.md). G
 | `npm run test-environment`     | Valida deps + integração real Brevo e Google OAuth                                                             | —                                                               | 🟢                 |
 | `npm run load:k6`              | Teste de carga k6 (list + login)                                                                               | `BASE_URL`, `K6_*`                                              | 🟡 local/staging   |
 | `npm run smoke:image`          | Confere a imagem de produção no ar, com cabeçalhos de proxy                                                    | —                                                               | 🟡 local           |
+| `npm run smoke:vm -- <imagem>` | Ensaia o deploy na VM: instalar, atualizar, voltar, backup e restaurar                                         | — 🟡 local                                                      |
 | `npm run smoke:multi-instance` | Smoke 2 processos (SCALE-04)                                                                                   | `BASE_URL_A/B`                                                  | 🟡 local           |
 
 ## MongoDB local

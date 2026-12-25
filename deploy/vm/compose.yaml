@@ -1,0 +1,64 @@
+# App + MongoDB numa VM, com a imagem publicada no registro: sem repositório, sem Node e sem build na máquina.
+# Quem opera é o `app.sh`, que guarda a versão no `.env`. Guia: docs/operators/vm.md
+x-logging: &logging
+    driver: json-file
+    options: { max-size: 10m, max-file: '3' }
+
+services:
+    app:
+        image: ${APP_IMAGE:?Set APP_IMAGE in .env}:${APP_TAG:?Run ./app.sh update}
+        init: true
+        restart: unless-stopped
+        # Maior que SHUTDOWN_TIMEOUT_SECONDS (25): o padrão do Docker mata o app em 10 s.
+        stop_grace_period: 30s
+        logging: *logging
+        env_file: .env
+        environment:
+            # O `app.sh` muda estas duas depois de subir; vazias aqui, elas não fazem o próximo `up` recriar o app.
+            APP_TAG: ''
+            APP_PREVIOUS_TAG: ''
+            DATABASE_URL: mongodb://${MONGO_ROOT_USERNAME:-mongo}:${MONGO_ROOT_PASSWORD:?Set MONGO_ROOT_PASSWORD in .env}@mongo1:27017/${MONGO_DATABASE:?Set MONGO_DATABASE in .env}?replicaSet=rs0&directConnection=true&authSource=admin&maxPoolSize=10
+        depends_on:
+            mongo1:
+                condition: service_healthy
+        # Só o nginx da própria máquina alcança o app.
+        ports:
+            - '127.0.0.1:${SERVER_PORT:-3000}:3000'
+
+    # Sem `ports`: o banco só é alcançado de dentro da rede do compose.
+    mongo1:
+        image: mongo:7.0
+        restart: unless-stopped
+        logging: *logging
+        # O replica set com senha exige a chave; com um membro só, ela nasce no volume e ninguém mais precisa dela.
+        entrypoint:
+            - bash
+            - -c
+            - |
+                key=/data/configdb/mongo-keyfile
+                [[ -s $$key ]] || head -c 756 /dev/urandom | base64 -w0 > $$key
+                chmod 400 $$key
+                exec docker-entrypoint.sh "$$@"
+            - mongo
+        command: ['--replSet', 'rs0', '--bind_ip_all', '--auth', '--keyFile', '/data/configdb/mongo-keyfile']
+        environment:
+            MONGO_INITDB_ROOT_USERNAME: ${MONGO_ROOT_USERNAME:-mongo}
+            MONGO_INITDB_ROOT_PASSWORD: ${MONGO_ROOT_PASSWORD:?Set MONGO_ROOT_PASSWORD in .env}
+        healthcheck:
+            test:
+                - CMD-SHELL
+                # Só passa quando o banco aceita escrita: o replica set leva um instante para eleger o membro.
+                - >
+                    mongosh --port 27017 --username="$$MONGO_INITDB_ROOT_USERNAME" --password="$$MONGO_INITDB_ROOT_PASSWORD" --authenticationDatabase admin --quiet
+                    --eval "try { rs.status() } catch (err) { rs.initiate({_id:'rs0',members:[{_id:0,host:'localhost:27017'}]}) }"
+                    --eval "const hello = db.hello(); quit(hello.setName && hello.isWritablePrimary ? 0 : 1)"
+            interval: 5s
+            timeout: 30s
+            retries: 30
+        volumes:
+            - mongo1_data:/data/db
+            - mongo1_config:/data/configdb
+
+volumes:
+    mongo1_data:
+    mongo1_config:

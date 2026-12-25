@@ -40,6 +40,7 @@
 		"seed:dev": "node scripts/seed-dev.mjs",
 		"smoke:image": "node scripts/smoke-image.mjs",
 		"smoke:multi-instance": "node scripts/multi-instance-smoke.mjs",
+		"smoke:vm": "node scripts/smoke-vm.mjs",
 		"spaces:make-private": "node scripts/migrate-spaces-private.mjs",
 		"spaces:migrate-keys": "node scripts/migrate-spaces-keys.mjs",
 		"spaces:purge-orphans": "node scripts/purge-orphan-files.mjs",
@@ -79,6 +80,7 @@
 		"next": "16.5.3",
 		"next-intl": "^4.9.2",
 		"openai": "^6.49.0",
+		"prisma": "^6.16.1",
 		"react": "19.3.1",
 		"react-dom": "19.3.1",
 		"react-easy-crop": "^6.2.4",
@@ -105,7 +107,6 @@
 		"lint-staged": "15.5.1",
 		"mongodb-memory-server-core": "^12.1.0",
 		"prettier": "3.5.3",
-		"prisma": "^6.16.1",
 		"tailwindcss": "^4",
 		"ts-jest": "29.2.6",
 		"typescript": "^5"

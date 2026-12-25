@@ -105,7 +105,8 @@ const en: AppMessages = {
 		googleLinkSubmit: 'Link and sign in',
 		googleLinkSuccess: 'Google linked successfully',
 		loginRestricted: 'Access is limited to approved people. Contact whoever runs the app.',
-		googlePasswordRequiredMessage: 'To sign in to this account, use its password.',
+		googlePasswordRequiredMessage:
+			'To sign in to this account, use its password. If you do not have one yet, create it under "Forgot password".',
 		emailChangeCancelledMessage: 'Continuing with Google cancels any pending email change on this account.',
 		googleEmailUnverifiedMessage:
 			'Your Google account email is not verified. You will need to verify your email again on App.',
@@ -212,6 +213,16 @@ const en: AppMessages = {
 		newEmail: 'New email',
 		emailChangeInboxHint: 'Check your inbox to confirm the email change.',
 		emailChangeRequiresVerified: 'Verify your account before changing email.',
+		googleAccount: 'Google',
+		googleAccountLinked: 'You can sign in to this account with Google.',
+		googleUnlink: 'Unlink Google',
+		googleUnlinkHint:
+			'After this, you sign in with your password only. To link it again, we will ask for your password.',
+		googleUnlinkNeedsPassword:
+			'Create a password under Change password before unlinking. Without one, you could no longer sign in.',
+		googleUnlinkedToast: 'Google unlinked.',
+		googleUnlinkWrongPassword: 'Current password is incorrect.',
+		googleUnlinkError: 'Could not unlink Google.',
 		emailChangeUnlinksGoogleWarning:
 			'Changing your email unlinks Google from this account. You will need to link it again later if you want.',
 		emailChangeWillUnlinkGoogle: 'Google will be unlinked when the email change is completed.',
@@ -402,6 +413,7 @@ const en: AppMessages = {
 			user_account_deletion_cancelled: 'Account deletion cancelled',
 			user_account_deletion_kept: 'Account deletion kept',
 			user_google_linked: 'Google linked',
+			user_google_unlinked: 'Google unlinked',
 			user_two_factor_enabled: '2FA enabled',
 			user_two_factor_disabled: '2FA disabled',
 			user_two_factor_recovery_regenerated: 'Recovery codes regenerated',

@@ -807,6 +807,42 @@ paths:
                 '429':
                     $ref: '#/components/responses/RateLimited'
 
+    /api/v1/users/me/google/unlink:
+        post:
+            tags: [users]
+            summary: Desvincula o Google
+            description: >-
+                Exige a senha da conta. As sessões abertas continuam, a pessoa recebe um e-mail e um novo vínculo volta a
+                pedir a senha. `400 PASSWORD_REQUIRED` na conta sem senha e `400 GOOGLE_NOT_LINKED` na conta sem Google.
+            security:
+                - SessionCookie: []
+            parameters:
+                - $ref: '#/components/parameters/OriginHeader'
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema:
+                            type: object
+                            required: [password]
+                            properties:
+                                password: { type: string, maxLength: 128 }
+            responses:
+                '200':
+                    description: OK
+                '400':
+                    $ref: '#/components/responses/ValidationError'
+                '401':
+                    $ref: '#/components/responses/Unauthorized'
+                '403':
+                    description: Sessão de impersonamento
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/ApiError'
+                '429':
+                    $ref: '#/components/responses/RateLimited'
+
     /api/v1/users/me/2fa/recovery-codes:
         post:
             tags: [users]
@@ -893,6 +929,7 @@ paths:
                           - user.account_deletion_cancelled
                           - user.account_deletion_kept
                           - user.google_linked
+                          - user.google_unlinked
                           - user.two_factor_enabled
                           - user.two_factor_disabled
                           - user.two_factor_recovery_regenerated

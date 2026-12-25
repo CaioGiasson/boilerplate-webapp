@@ -204,6 +204,14 @@ export type AppMessages = {
 		newEmail: string
 		emailChangeInboxHint: string
 		emailChangeRequiresVerified: string
+		googleAccount: string
+		googleAccountLinked: string
+		googleUnlink: string
+		googleUnlinkHint: string
+		googleUnlinkNeedsPassword: string
+		googleUnlinkedToast: string
+		googleUnlinkWrongPassword: string
+		googleUnlinkError: string
 		emailChangeUnlinksGoogleWarning: string
 		emailChangeWillUnlinkGoogle: string
 		successVerificationSent: string
@@ -390,6 +398,7 @@ export type AppMessages = {
 			user_account_deletion_cancelled: string
 			user_account_deletion_kept: string
 			user_google_linked: string
+			user_google_unlinked: string
 			user_two_factor_enabled: string
 			user_two_factor_disabled: string
 			user_two_factor_recovery_regenerated: string

@@ -50,6 +50,7 @@ jest.mock('@/utils/googleOAuthCookies', () => {
 		verifyGoogleOAuthPendingToken: jest.fn(async () => ({
 			flow: 'register' as const,
 			email: 'newuser@example.com',
+			googleSub: 'google-sub',
 			userId: null,
 			name: 'New User',
 			picture: null,
@@ -83,6 +84,7 @@ describe('CompleteGoogleRegistration', () => {
 		jest.mocked(verifyGoogleOAuthPendingToken).mockResolvedValue({
 			flow: 'register',
 			email: 'newuser@example.com',
+			googleSub: 'google-sub',
 			userId: null,
 			name: 'New User',
 			picture: null,
@@ -113,6 +115,7 @@ describe('CompleteGoogleRegistration', () => {
 		name: 'New User',
 		passwordHash: null,
 		googleLinkedAt: new Date(),
+		googleSub: 'google-sub',
 		emailVerifiedAt: new Date(),
 	})
 
@@ -165,9 +168,13 @@ describe('CompleteGoogleRegistration', () => {
 
 	it('não vincula o Google a uma conta que já existe: responde conflito', async () => {
 		const repository = mockRepository({
-			findByEmail: jest.fn().mockResolvedValue({ ...created, googleLinkedAt: null }),
+			findByEmail: jest
+				.fn()
+				.mockResolvedValueOnce({ ...created, googleLinkedAt: null })
+				.mockResolvedValue({ ...created, googleSub: 'outra' }),
 		})
 
+		await expect(new CompleteGoogleRegistration().run(input)).rejects.toBeInstanceOf(ConflictError)
 		await expect(new CompleteGoogleRegistration().run(input)).rejects.toBeInstanceOf(ConflictError)
 		expect(repository.linkGoogle).not.toHaveBeenCalled()
 	})

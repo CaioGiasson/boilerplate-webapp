@@ -62,6 +62,11 @@ export function buildGoogleLinkedMail(input: MailInput): RenderedEmail {
 	return buildAccessNotice(input, EMAIL_TEXTS[input.locale].googleLinked)
 }
 
+/** Aviso de que o Google deixou de abrir a conta. */
+export function buildGoogleUnlinkedMail(input: MailInput): RenderedEmail {
+	return buildAccessNotice(input, EMAIL_TEXTS[input.locale].googleUnlinked)
+}
+
 function buildAccessNotice(input: MailInput, texts: (typeof EMAIL_TEXTS)[AppLocale]['newLogin']): RenderedEmail {
 	return renderEmail({
 		...input,

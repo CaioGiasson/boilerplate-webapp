@@ -86,6 +86,7 @@ function pendingLink(overrides: Partial<Awaited<ReturnType<typeof verifyGoogleOA
 	return {
 		flow: 'link' as const,
 		email: 'new@example.com',
+		googleSub: 'google-sub',
 		userId: 'user-1',
 		name: 'Alice',
 		picture: null,
@@ -150,7 +151,7 @@ describe('LinkGoogleAccount', () => {
 
 		expect(findByEmail).not.toHaveBeenCalled()
 		expect(clearEmailChangeChallenge).toHaveBeenCalledWith('user-1')
-		expect(linkGoogle).toHaveBeenCalledWith('user-1')
+		expect(linkGoogle).toHaveBeenCalledWith('user-1', 'google-sub')
 		expect(result.returnUrl).toBe('/')
 		expect(result.token).toBe('session-token')
 		expect(email.send).toHaveBeenCalledTimes(1)

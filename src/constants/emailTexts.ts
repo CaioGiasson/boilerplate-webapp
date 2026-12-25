@@ -17,6 +17,7 @@ export type EmailTexts = {
 	accountVerified: { subject: string; title: string; body: string; note: string }
 	newLogin: { subject: string; title: string; body: string; action: string; note: string }
 	googleLinked: { subject: string; title: string; body: string; action: string; note: string }
+	googleUnlinked: { subject: string; title: string; body: string; action: string; note: string }
 	deletionRequested: {
 		subject: string
 		title: string
@@ -91,6 +92,13 @@ export const EMAIL_TEXTS: Record<AppLocale, EmailTexts> = {
 			body: 'A partir de agora, dá para entrar na sua conta com o Google, usando este e-mail. Se foi você, não precisa fazer nada.',
 			action: 'Ver meu perfil',
 			note: 'Se não foi você, proteja sua conta do Google, troque a senha daqui e encerre as sessões que não reconhecer.',
+		},
+		googleUnlinked: {
+			subject: `O Google foi desvinculado da sua conta no ${app}`,
+			title: 'Google desvinculado da sua conta',
+			body: 'O Google não abre mais a sua conta. Para entrar, use a sua senha. Se foi você, não precisa fazer nada.',
+			action: 'Ver meu perfil',
+			note: 'Se não foi você, troque sua senha o quanto antes e encerre as sessões que não reconhecer.',
 		},
 		deletionRequested: {
 			subject: `Pedido de exclusão da sua conta no ${app}: 30 dias para desistir`,
@@ -167,6 +175,13 @@ export const EMAIL_TEXTS: Record<AppLocale, EmailTexts> = {
 			action: 'View my profile',
 			note: 'If this was not you, secure your Google account, change your password here and end any session you do not recognize.',
 		},
+		googleUnlinked: {
+			subject: `Google was unlinked from your ${app} account`,
+			title: 'Google unlinked from your account',
+			body: 'Google can no longer open your account. To sign in, use your password. If this was you, no action is needed.',
+			action: 'View my profile',
+			note: 'If this was not you, change your password as soon as possible and end any session you do not recognize.',
+		},
 		deletionRequested: {
 			subject: `Request to delete your ${app} account: 30 days to change your mind`,
 			title: 'We received the request to delete your account',
@@ -241,6 +256,13 @@ export const EMAIL_TEXTS: Record<AppLocale, EmailTexts> = {
 			body: 'A partir de ahora puedes entrar en tu cuenta con Google, usando este correo. Si fuiste tú, no tienes que hacer nada.',
 			action: 'Ver mi perfil',
 			note: 'Si no fuiste tú, protege tu cuenta de Google, cambia la contraseña de aquí y cierra las sesiones que no reconozcas.',
+		},
+		googleUnlinked: {
+			subject: `Google se desvinculó de tu cuenta en ${app}`,
+			title: 'Google desvinculado de tu cuenta',
+			body: 'Google ya no abre tu cuenta. Para entrar, usa tu contraseña. Si fuiste tú, no tienes que hacer nada.',
+			action: 'Ver mi perfil',
+			note: 'Si no fuiste tú, cambia tu contraseña cuanto antes y cierra las sesiones que no reconozcas.',
 		},
 		deletionRequested: {
 			subject: `Solicitud de eliminación de tu cuenta en ${app}: 30 días para cancelarla`,

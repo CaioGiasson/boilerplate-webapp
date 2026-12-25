@@ -122,6 +122,7 @@ describe('HandleGoogleOAuthCallback', () => {
 	it('conta já vinculada → sessão e alerta de novo login sempre', async () => {
 		const linked = buildUser({
 			googleLinkedAt: new Date(),
+			googleSub: 'google-sub',
 			emailVerifiedAt: new Date(),
 			passwordHash: 'hash',
 		})
@@ -155,6 +156,25 @@ describe('HandleGoogleOAuthCallback', () => {
 		expect(email.send).toHaveBeenCalledWith(expect.objectContaining({ subject: EMAIL_TEXTS.pt.newLogin.subject }))
 	})
 
+	it('vínculo antigo → entra e guarda o identificador da conta Google', async () => {
+		const linked = buildUser({ googleLinkedAt: new Date('2026-01-01'), emailVerifiedAt: new Date() })
+		const rememberGoogleSub = jest.fn()
+		;(UserRepository as unknown as jest.Mock).mockImplementation(() => ({
+			findByEmailIncludingDeleted: jest.fn().mockResolvedValue(linked),
+			rememberGoogleSub,
+			updateLastLoginDevice: jest.fn(),
+		}))
+
+		const result = await new HandleGoogleOAuthCallback(mockGoogle(), new EmailService()).run({
+			code: 'code',
+			state: 'state-ok',
+			stateCookie: 'cookie',
+		})
+
+		expect(result.kind).toBe('session')
+		expect(rememberGoogleSub).toHaveBeenCalledWith('user-1', 'google-sub')
+	})
+
 	it('conta confirmada, com senha e sem Google → vincula, avisa do vínculo e audita', async () => {
 		const user = buildUser({ googleLinkedAt: null, passwordHash: 'hash', emailVerifiedAt: new Date() })
 		const linkGoogle = jest.fn().mockResolvedValue({ ...user, googleLinkedAt: new Date() })
@@ -176,7 +196,7 @@ describe('HandleGoogleOAuthCallback', () => {
 		})
 
 		expect(result.kind).toBe('session')
-		expect(linkGoogle).toHaveBeenCalledWith('user-1')
+		expect(linkGoogle).toHaveBeenCalledWith('user-1', 'google-sub')
 		expect(createSession).toHaveBeenCalledWith(expect.objectContaining({ deviceName: 'Chrome · Windows' }))
 		expect(email.send).toHaveBeenCalledTimes(1)
 		expect(email.send).toHaveBeenCalledWith(
@@ -284,6 +304,7 @@ describe('HandleGoogleOAuthCallback', () => {
 	it('cancela troca de e-mail e limpa verified quando Google não verificou', async () => {
 		const user = buildUser({
 			googleLinkedAt: new Date(),
+			googleSub: 'google-sub',
 			emailVerifiedAt: new Date(),
 			pendingEmail: 'new@example.com',
 			emailTokenPurpose: 'change_new',
@@ -371,6 +392,7 @@ describe('HandleGoogleOAuthCallback', () => {
 	it('match via pendingEmail com googleLinkedAt não abre session (exige senha)', async () => {
 		const user = buildUser({
 			googleLinkedAt: new Date(),
+			googleSub: 'google-sub',
 			passwordHash: 'hash',
 			emailVerifiedAt: new Date(),
 			pendingEmail: 'attacker@gmail.com',

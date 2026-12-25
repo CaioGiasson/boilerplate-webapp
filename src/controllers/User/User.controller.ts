@@ -39,6 +39,8 @@ import type RevokeOtherUserSessions from '@/useCases/revokeOtherUserSessions.use
 import type GetTwoFactorStatus from '@/useCases/getTwoFactorStatus.usecase'
 import type BeginTwoFactorSetup from '@/useCases/beginTwoFactorSetup.usecase'
 import type EnableTwoFactor from '@/useCases/enableTwoFactor.usecase'
+import unlinkGoogleRoute from './routes/unlinkGoogle.route'
+import type UnlinkGoogleAccount from '@/useCases/unlinkGoogleAccount.usecase'
 import type DisableTwoFactor from '@/useCases/disableTwoFactor.usecase'
 import type RegenerateRecoveryCodes from '@/useCases/regenerateRecoveryCodes.usecase'
 
@@ -62,6 +64,7 @@ type Dependencies = {
 	beginTwoFactorSetupUseCase: BeginTwoFactorSetup
 	enableTwoFactorUseCase: EnableTwoFactor
 	disableTwoFactorUseCase: DisableTwoFactor
+	unlinkGoogleAccountUseCase: UnlinkGoogleAccount
 	regenerateRecoveryCodesUseCase: RegenerateRecoveryCodes
 }
 
@@ -136,6 +139,10 @@ export default class UserController {
 
 	static enableTwoFactor(request: NextRequest, dependencies: Dependencies): Promise<NextResponse> {
 		return enableTwoFactorRoute(request, dependencies)
+	}
+
+	static unlinkGoogle(request: NextRequest, dependencies: Dependencies): Promise<NextResponse> {
+		return unlinkGoogleRoute(request, dependencies)
 	}
 
 	static disableTwoFactor(request: NextRequest, dependencies: Dependencies): Promise<NextResponse> {

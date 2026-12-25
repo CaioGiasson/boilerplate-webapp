@@ -9,17 +9,43 @@ describe('decideGoogleOAuthCallback', () => {
 	it('sem usuário → pending_register', () => {
 		const { decision, flags } = decideGoogleOAuthCallback({
 			user: null,
-			google: { emailVerified: true },
+			google: { sub: 'g-1', emailVerified: true },
 		})
 		expect(decision).toEqual({ action: 'pending_register' })
 		expect(flags).toEqual({ emailChangeCancelled: false, googleEmailUnverified: false })
+	})
+
+	describe('conta já vinculada', () => {
+		const decide = (overrides: Parameters<typeof buildUser>[0], emailVerified = true) =>
+			decideGoogleOAuthCallback({
+				user: buildUser({ googleLinkedAt: new Date(), passwordHash: 'hash', ...overrides }),
+				google: { sub: 'g-1', emailVerified },
+				matchedBy: 'email',
+			}).decision.action
+
+		it('a mesma conta Google entra, mesmo com o e-mail não confirmado por ele', () => {
+			expect(decide({ googleSub: 'g-1' })).toBe('session')
+			expect(decide({ googleSub: 'g-1' }, false)).toBe('session')
+		})
+
+		it('outra conta Google com o mesmo e-mail nunca entra sozinha', () => {
+			expect(decide({ googleSub: 'outra', emailVerifiedAt: new Date() })).toBe('pending_link')
+			expect(decide({ googleSub: 'outra', passwordHash: null })).toBe('password_login')
+			expect(decide({ googleSub: 'outra', deletedAt: new Date() })).toBe('password_login')
+		})
+
+		it('vínculo antigo, sem o identificador, exige e-mail confirmado pelo Google', () => {
+			expect(decide({ googleSub: null })).toBe('session')
+			expect(decide({ googleSub: null }, false)).toBe('pending_link')
+			expect(decide({ googleSub: null, passwordHash: null }, false)).toBe('password_login')
+		})
 	})
 
 	it('usuário com googleLinkedAt → session sem link', () => {
 		const user = buildUser({ googleLinkedAt: new Date() })
 		const { decision } = decideGoogleOAuthCallback({
 			user,
-			google: { emailVerified: true },
+			google: { sub: 'g-1', emailVerified: true },
 		})
 		expect(decision).toEqual({
 			action: 'session',
@@ -32,7 +58,8 @@ describe('decideGoogleOAuthCallback', () => {
 	describe('conta ainda sem Google', () => {
 		const confirmed = { passwordHash: 'hash', googleLinkedAt: null, emailVerifiedAt: new Date() }
 		const decide = (overrides: Parameters<typeof buildUser>[0], emailVerified = true, matchedBy?: 'pendingEmail') =>
-			decideGoogleOAuthCallback({ user: buildUser(overrides), google: { emailVerified }, matchedBy }).decision
+			decideGoogleOAuthCallback({ user: buildUser(overrides), google: { sub: 'g-1', emailVerified }, matchedBy })
+				.decision
 
 		it('vincula sozinho quando os dois lados confirmaram o e-mail', () => {
 			expect(decide(confirmed)).toEqual({
@@ -47,19 +74,20 @@ describe('decideGoogleOAuthCallback', () => {
 			['e-mail da conta não confirmado', { ...confirmed, emailVerifiedAt: null }],
 			['troca de e-mail em andamento', { ...confirmed, pendingEmail: 'new@example.com' }],
 			['2FA ligado', { ...confirmed, twoFactorEnabledAt: new Date() }],
+			['Google desvinculado pela pessoa', { ...confirmed, googleUnlinkedAt: new Date() }],
 		])('exige a senha: %s', (_case, overrides) => {
 			expect(decide(overrides)).toEqual({ action: 'pending_link' })
 		})
 
-		it('exige a senha quando o Google não confirmou o e-mail, com ou sem senha na conta', () => {
+		it('exige a senha quando o Google não confirmou o e-mail; sem senha, volta ao login para criar uma', () => {
 			expect(decide(confirmed, false)).toEqual({ action: 'pending_link' })
-			expect(decide({ ...confirmed, passwordHash: null }, false)).toEqual({ action: 'pending_link' })
+			expect(decide({ ...confirmed, passwordHash: null }, false)).toEqual({ action: 'password_login' })
 		})
 
 		it('e-mail que só está pendente nunca vincula', () => {
 			expect(decide(confirmed, true, 'pendingEmail')).toEqual({ action: 'pending_link' })
 			expect(decide({ ...confirmed, passwordHash: null }, true, 'pendingEmail')).toEqual({
-				action: 'pending_link',
+				action: 'password_login',
 			})
 		})
 
@@ -80,7 +108,7 @@ describe('decideGoogleOAuthCallback', () => {
 		})
 		const { flags } = decideGoogleOAuthCallback({
 			user,
-			google: { emailVerified: true },
+			google: { sub: 'g-1', emailVerified: true },
 			matchedBy: 'email',
 		})
 		expect(flags.emailChangeCancelled).toBe(true)
@@ -96,7 +124,7 @@ describe('decideGoogleOAuthCallback', () => {
 		})
 		const { decision, flags } = decideGoogleOAuthCallback({
 			user,
-			google: { emailVerified: true },
+			google: { sub: 'g-1', emailVerified: true },
 			matchedBy: 'pendingEmail',
 		})
 		expect(decision).toEqual({ action: 'pending_link' })
@@ -106,11 +134,12 @@ describe('decideGoogleOAuthCallback', () => {
 	it('marca googleEmailUnverified e clearVerified quando Google não verificou', () => {
 		const user = buildUser({
 			googleLinkedAt: new Date(),
+			googleSub: 'g-1',
 			emailVerifiedAt: new Date(),
 		})
 		const { decision, flags } = decideGoogleOAuthCallback({
 			user,
-			google: { emailVerified: false },
+			google: { sub: 'g-1', emailVerified: false },
 		})
 		expect(flags.googleEmailUnverified).toBe(true)
 		expect(decision).toMatchObject({ action: 'session', clearVerified: true, markVerified: false })

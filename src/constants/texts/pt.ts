@@ -105,7 +105,8 @@ const pt: AppMessages = {
 		googleLinkSubmit: 'Vincular e entrar',
 		googleLinkSuccess: 'Google vinculado com sucesso',
 		loginRestricted: 'O acesso está restrito a pessoas liberadas. Fale com quem administra o app.',
-		googlePasswordRequiredMessage: 'Para entrar nesta conta, use a senha dela.',
+		googlePasswordRequiredMessage:
+			'Para entrar nesta conta, use a senha dela. Se ainda não tem uma, crie em "Esqueci minha senha".',
 		emailChangeCancelledMessage:
 			'Continuar com o Google cancela qualquer alteração de e-mail pendente nesta conta.',
 		googleEmailUnverifiedMessage:
@@ -214,6 +215,15 @@ const pt: AppMessages = {
 		newEmail: 'Novo e-mail',
 		emailChangeInboxHint: 'Verifique sua caixa de entrada para confirmar a alteração de e-mail.',
 		emailChangeRequiresVerified: 'Confirme sua conta antes de alterar o e-mail.',
+		googleAccount: 'Google',
+		googleAccountLinked: 'Você pode entrar nesta conta com o Google.',
+		googleUnlink: 'Desvincular o Google',
+		googleUnlinkHint: 'Depois disso, você entra só com a senha. Para vincular de novo, vamos pedir a senha.',
+		googleUnlinkNeedsPassword:
+			'Crie uma senha em Alterar senha antes de desvincular. Sem ela, você não conseguiria mais entrar.',
+		googleUnlinkedToast: 'Google desvinculado.',
+		googleUnlinkWrongPassword: 'Senha atual incorreta.',
+		googleUnlinkError: 'Não foi possível desvincular o Google.',
 		emailChangeUnlinksGoogleWarning:
 			'Alterar o e-mail desvincula o Google desta conta. Você precisará vincular de novo depois, se quiser.',
 		emailChangeWillUnlinkGoogle: 'O vínculo com o Google será removido ao concluir a troca de e-mail.',
@@ -404,6 +414,7 @@ const pt: AppMessages = {
 			user_account_deletion_cancelled: 'Exclusão de conta cancelada',
 			user_account_deletion_kept: 'Exclusão de conta mantida',
 			user_google_linked: 'Google vinculado',
+			user_google_unlinked: 'Google desvinculado',
 			user_two_factor_enabled: '2FA ativado',
 			user_two_factor_disabled: '2FA desativado',
 			user_two_factor_recovery_regenerated: 'Códigos de recuperação gerados',

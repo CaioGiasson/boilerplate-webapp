@@ -10,6 +10,9 @@ export type UserEntity = {
 	photoUrl: string | null
 	photoThumbnailUrl: string | null
 	googleLinkedAt: Date | null
+	/** Conta Google vinculada (`sub`). `null` em vínculo anterior a este campo. */
+	googleSub: string | null
+	googleUnlinkedAt: Date | null
 	settings: SettingEntry[]
 	acceptedTermsAt: Date | null
 	acceptedPrivacyAt: Date | null
@@ -61,6 +64,8 @@ export function mapUser(user: {
 	photoUrl: string | null
 	photoThumbnailUrl?: string | null
 	googleLinkedAt?: Date | null
+	googleSub?: string | null
+	googleUnlinkedAt?: Date | null
 	settings: unknown
 	acceptedTermsAt: Date | null
 	acceptedPrivacyAt: Date | null
@@ -95,6 +100,8 @@ export function mapUser(user: {
 		photoUrl: user.photoUrl,
 		photoThumbnailUrl: user.photoThumbnailUrl ?? null,
 		googleLinkedAt: user.googleLinkedAt ?? null,
+		googleSub: user.googleSub ?? null,
+		googleUnlinkedAt: user.googleUnlinkedAt ?? null,
 		settings,
 		acceptedTermsAt: user.acceptedTermsAt ?? null,
 		acceptedPrivacyAt: user.acceptedPrivacyAt ?? null,

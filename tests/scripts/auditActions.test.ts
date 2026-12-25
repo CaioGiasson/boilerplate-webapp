@@ -39,6 +39,7 @@ describe('ações de auditoria usadas no código', () => {
 			'consumeImpersonationToken',
 			'enableTwoFactor',
 			'disableTwoFactor',
+			'unlinkGoogleAccount',
 			'regenerateRecoveryCodes',
 			'verifyTwoFactorLogin',
 		]
@@ -68,6 +69,7 @@ describe('ações de auditoria usadas no código', () => {
 				'consumeImpersonationToken',
 				'enableTwoFactor',
 				'disableTwoFactor',
+				'unlinkGoogleAccount',
 				'regenerateRecoveryCodes',
 				'verifyTwoFactorLogin',
 			].map((name) => read(`src/useCases/${name}.usecase.ts`)),

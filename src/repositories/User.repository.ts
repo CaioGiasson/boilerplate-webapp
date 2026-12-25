@@ -25,6 +25,7 @@ export default class UserRepository {
 		name?: string | null
 		photoUrl?: string | null
 		googleLinkedAt?: Date | null
+		googleSub?: string | null
 		emailVerifiedAt?: Date | null
 		settings?: SettingEntry[]
 		acceptedTermsAt?: Date | null
@@ -48,6 +49,7 @@ export default class UserRepository {
 					name: input.name ?? null,
 					photoUrl: input.photoUrl ?? null,
 					googleLinkedAt: input.googleLinkedAt ?? null,
+					googleSub: input.googleSub ?? null,
 					emailVerifiedAt: input.emailVerifiedAt ?? null,
 					deletedAt: null,
 					settings,
@@ -409,12 +411,12 @@ export default class UserRepository {
 		return this.clearEmailChallenge(id, { pendingEmail: null })
 	}
 
-	async linkGoogle(id: string): Promise<UserEntity> {
+	async linkGoogle(id: string, googleSub: string): Promise<UserEntity> {
 		try {
 			await this.requireActiveUser(id)
 			const user = await this.prisma.user.update({
 				where: { id },
-				data: { googleLinkedAt: new Date() },
+				data: { googleLinkedAt: new Date(), googleSub, googleUnlinkedAt: null },
 			})
 			return mapUser(user)
 		} catch (error: unknown) {
@@ -425,12 +427,21 @@ export default class UserRepository {
 		}
 	}
 
+	/** Completa um vínculo anterior ao campo `googleSub`. */
+	async rememberGoogleSub(id: string, googleSub: string): Promise<void> {
+		try {
+			await this.prisma.user.update({ where: { id }, data: { googleSub } })
+		} catch (error: unknown) {
+			throw new RepositoryError('Failed to store Google account id', error)
+		}
+	}
+
 	async unlinkGoogle(id: string): Promise<UserEntity> {
 		try {
 			await this.requireActiveUser(id)
 			const user = await this.prisma.user.update({
 				where: { id },
-				data: { googleLinkedAt: null },
+				data: { googleLinkedAt: null, googleSub: null, googleUnlinkedAt: new Date() },
 			})
 			return mapUser(user)
 		} catch (error: unknown) {
@@ -455,6 +466,8 @@ export default class UserRepository {
 					emailTokenExpiresAt: null,
 					/** Email change breaks Google match-by-email — always clear link. */
 					googleLinkedAt: null,
+					googleSub: null,
+					googleUnlinkedAt: null,
 				},
 			})
 			return mapUser(user)
@@ -545,6 +558,8 @@ export default class UserRepository {
 					photoThumbnailUrl: null,
 					passwordHash,
 					googleLinkedAt: null,
+					googleSub: null,
+					googleUnlinkedAt: null,
 					settings: [],
 					dateOfBirth: null,
 					ageVerifiedAt: null,

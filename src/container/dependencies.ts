@@ -39,6 +39,7 @@ import ListAuditEvents from '@/useCases/listAuditEvents.usecase'
 import GetTwoFactorStatus from '@/useCases/getTwoFactorStatus.usecase'
 import BeginTwoFactorSetup from '@/useCases/beginTwoFactorSetup.usecase'
 import EnableTwoFactor from '@/useCases/enableTwoFactor.usecase'
+import UnlinkGoogleAccount from '@/useCases/unlinkGoogleAccount.usecase'
 import DisableTwoFactor from '@/useCases/disableTwoFactor.usecase'
 import RegenerateRecoveryCodes from '@/useCases/regenerateRecoveryCodes.usecase'
 import VerifyTwoFactorLogin from '@/useCases/verifyTwoFactorLogin.usecase'
@@ -99,6 +100,7 @@ export type AppDependencies = {
 	beginTwoFactorSetupUseCase: BeginTwoFactorSetup
 	enableTwoFactorUseCase: EnableTwoFactor
 	disableTwoFactorUseCase: DisableTwoFactor
+	unlinkGoogleAccountUseCase: UnlinkGoogleAccount
 	regenerateRecoveryCodesUseCase: RegenerateRecoveryCodes
 	verifyTwoFactorLoginUseCase: VerifyTwoFactorLogin
 	webPushService: WebPushPort
@@ -162,6 +164,7 @@ export function getDependencies(): AppDependencies {
 	const beginTwoFactorSetupUseCase = new BeginTwoFactorSetup()
 	const enableTwoFactorUseCase = new EnableTwoFactor()
 	const disableTwoFactorUseCase = new DisableTwoFactor()
+	const unlinkGoogleAccountUseCase = new UnlinkGoogleAccount()
 	const regenerateRecoveryCodesUseCase = new RegenerateRecoveryCodes()
 	const verifyTwoFactorLoginUseCase = new VerifyTwoFactorLogin()
 	const webPushService = getWebPushService()
@@ -218,6 +221,7 @@ export function getDependencies(): AppDependencies {
 		beginTwoFactorSetupUseCase,
 		enableTwoFactorUseCase,
 		disableTwoFactorUseCase,
+		unlinkGoogleAccountUseCase,
 		regenerateRecoveryCodesUseCase,
 		verifyTwoFactorLoginUseCase,
 		webPushService,

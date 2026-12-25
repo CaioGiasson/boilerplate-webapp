@@ -2,7 +2,7 @@ import { expect, test, type APIRequestContext, type Page } from '@playwright/tes
 import sharp from 'sharp'
 import { EMAIL_TEXTS } from '../../src/constants/emailTexts'
 import { messagesByLocale } from '../../src/constants/texts'
-import { deleteE2eUsers, disconnectDb, markDeleted, markEmailVerified } from '../support/db'
+import { deleteE2eUsers, disconnectDb, linkOtherGoogleAccount, markDeleted, markEmailVerified } from '../support/db'
 import { newUser, register } from '../support/api'
 import { E2E_FAKES_URL } from '../support/env'
 
@@ -100,6 +100,8 @@ test('foto de perfil é gravada no armazenamento e volta na tela', async ({ page
 })
 
 async function signInWithGoogle(page: Page, email: string): Promise<void> {
+	// Um IP por tentativa: o limite do login é por IP, e estes testes passariam dele.
+	await page.setExtraHTTPHeaders({ 'x-forwarded-for': newUser().ip })
 	await page.goto('/pt/login')
 	await page.getByText(t.auth.continueWithGoogle).click()
 	await page.getByLabel('Outro e-mail').fill(email)
@@ -137,6 +139,40 @@ test('Google na conta com senha: só vincula sozinho com o e-mail confirmado', a
 	await expect(page.getByTestId('active-session-item').filter({ hasText: t.profile.sessionCurrent })).toContainText(
 		/Chrome · \S+/
 	)
+})
+
+test('desvincular o Google pede a senha, e ele não volta a vincular sozinho', async ({ page, request }) => {
+	const user = newUser()
+	await register(request, user)
+	await markEmailVerified(user.email)
+	await signInWithGoogle(page, user.email)
+	await expect(page.getByTestId('nav-account')).toBeVisible()
+
+	await page.goto('/pt/profile')
+	const section = page.getByTestId('google-accordion')
+	await section.getByText(t.profile.googleAccount, { exact: true }).click()
+	await section.getByTestId('google-unlink-password').fill('errada')
+	await section.getByTestId('google-unlink-submit').click()
+	await expect(page.getByText(t.profile.googleUnlinkWrongPassword)).toBeVisible()
+	await section.getByTestId('google-unlink-password').fill(user.password)
+	await section.getByTestId('google-unlink-submit').click()
+	await expect(page.getByText(t.profile.googleUnlinkedToast)).toBeVisible()
+	await expect(section).toHaveCount(0)
+
+	await page.context().clearCookies()
+	await signInWithGoogle(page, user.email)
+	await expect(page.getByRole('heading', { name: t.auth.googleLinkTitle })).toBeVisible()
+})
+
+test('outra conta Google com o mesmo e-mail não abre a conta vinculada', async ({ page, request }) => {
+	const user = newUser()
+	await register(request, user)
+	await linkOtherGoogleAccount(user.email)
+
+	await signInWithGoogle(page, user.email)
+
+	await expect(page.getByRole('heading', { name: t.auth.googleLinkTitle })).toBeVisible()
+	expect((await page.context().cookies()).filter(({ name }) => name.includes('session'))).toEqual([])
 })
 
 test('Google em conta em exclusão e não confirmada volta ao login com senha', async ({ page, request }) => {

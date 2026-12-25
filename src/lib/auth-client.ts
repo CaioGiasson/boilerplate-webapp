@@ -106,6 +106,16 @@ export function disableTwoFactorRequest(input: {
 	return postTwoFactor('disable', input)
 }
 
+export async function unlinkGoogleRequest(password: string): Promise<{ ok: true }> {
+	const response = await fetchApi('/api/v1/users/me/google/unlink', {
+		method: 'POST',
+		credentials: 'include',
+		headers: { 'Content-Type': 'application/json' },
+		body: JSON.stringify({ password }),
+	})
+	return parseApi(response)
+}
+
 export function regenerateRecoveryCodesRequest(code: string): Promise<{ recoveryCodes: string[] }> {
 	return postTwoFactor('recovery-codes', { code })
 }

@@ -70,6 +70,8 @@ async function trustedAccount(prisma, email) {
 				data: {
 					passwordHash: null,
 					googleLinkedAt: null,
+					googleSub: null,
+					googleUnlinkedAt: null,
 					pendingEmail: null,
 					emailTokenHash: null,
 					emailTokenPurpose: null,

@@ -21,6 +21,8 @@ export type GoogleOAuthStateClaims = {
 export type GoogleOAuthPendingClaims = {
 	flow: GoogleOAuthPendingFlow
 	email: string
+	/** Identificador da conta Google. */
+	googleSub: string
 	/** Present for `link` — app user id resolved at callback (may differ from Google email when matched via pendingEmail). */
 	userId: string | null
 	name: string | null
@@ -107,6 +109,7 @@ export async function signGoogleOAuthPendingToken(claims: GoogleOAuthPendingClai
 		purpose: GOOGLE_OAUTH_PENDING_PURPOSE,
 		flow: claims.flow,
 		email: claims.email,
+		googleSub: claims.googleSub,
 		userId: claims.userId,
 		name: claims.name,
 		picture: claims.picture,
@@ -136,7 +139,8 @@ export async function verifyGoogleOAuthPendingToken(token: string): Promise<Goog
 		const email = typeof payload.email === 'string' ? payload.email.trim().toLowerCase() : null
 		const returnUrl = typeof payload.returnUrl === 'string' ? payload.returnUrl : '/'
 		const userId = typeof payload.userId === 'string' && payload.userId.trim() ? payload.userId.trim() : null
-		if (!flow || !email) {
+		const googleSub = typeof payload.googleSub === 'string' ? payload.googleSub : null
+		if (!flow || !email || !googleSub) {
 			throw new UnauthorizedError('Invalid Google registration session')
 		}
 		if (flow === 'link' && !userId) {
@@ -145,6 +149,7 @@ export async function verifyGoogleOAuthPendingToken(token: string): Promise<Goog
 		return {
 			flow,
 			email,
+			googleSub,
 			userId,
 			name: typeof payload.name === 'string' ? payload.name : null,
 			picture: typeof payload.picture === 'string' ? payload.picture : null,

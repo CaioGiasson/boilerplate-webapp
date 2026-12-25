@@ -117,8 +117,8 @@ export default class CompleteGoogleRegistration extends UseCaseMasterPort<Input,
 		const existing = await userRepository.findByEmail(pending.email)
 		await assertCanSignIn(existing, injectables.prisma)
 		if (existing) {
-			// Outra requisição criou a conta: entra nela só se já tem o Google. O vínculo fica com o callback e a tela de senha.
-			if (!existing.googleLinkedAt) {
+			// Outra requisição criou a conta: entra nela só se já tem este Google. O vínculo fica com o callback e a tela de senha.
+			if (!existing.googleLinkedAt || existing.googleSub !== pending.googleSub) {
 				throw new ConflictError('Could not complete registration')
 			}
 			const session = await this.mintSession(existing, input, pending.returnUrl, injectables)
@@ -138,6 +138,7 @@ export default class CompleteGoogleRegistration extends UseCaseMasterPort<Input,
 			name: pending.name?.trim() || nickname,
 			photoUrl: null,
 			googleLinkedAt: acceptedAt,
+			googleSub: pending.googleSub,
 			emailVerifiedAt: pending.emailVerified ? acceptedAt : null,
 			settings: defaultSettings(input.locale),
 			acceptedTermsAt: acceptedAt,

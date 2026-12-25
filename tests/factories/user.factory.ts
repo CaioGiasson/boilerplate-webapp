@@ -18,6 +18,8 @@ export function buildUser(overrides: UserFactoryOverrides = {}): UserEntity {
 		photoUrl: null,
 		photoThumbnailUrl: null,
 		googleLinkedAt: null,
+		googleSub: null,
+		googleUnlinkedAt: null,
 		loginAllowedAt: null,
 		settings: [],
 		acceptedTermsAt: null,

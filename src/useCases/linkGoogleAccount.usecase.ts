@@ -87,9 +87,9 @@ export default class LinkGoogleAccount extends UseCaseMasterPort<Input, Output> 
 			working = await userRepository.clearEmailChangeChallenge(working.id)
 		}
 
-		const newlyLinked = !working.googleLinkedAt
+		const newlyLinked = !working.googleLinkedAt || working.googleSub !== pending.googleSub
 		if (newlyLinked) {
-			working = await linkGoogle(working, 'password', injectables)
+			working = await linkGoogle(working, pending.googleSub, 'password', injectables)
 		}
 
 		if (pending.emailVerified && !working.emailVerifiedAt) {

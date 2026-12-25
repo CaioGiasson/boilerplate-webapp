@@ -21,6 +21,15 @@ export async function markDeleted(email: string): Promise<void> {
 	await prismaClient().user.updateMany({ where: { email }, data: { deletedAt: new Date() } })
 }
 
+/** Conta confirmada e vinculada a uma conta Google que não é a dos testes. */
+export async function linkOtherGoogleAccount(email: string): Promise<void> {
+	const now = new Date()
+	await prismaClient().user.updateMany({
+		where: { email },
+		data: { emailVerifiedAt: now, googleLinkedAt: now, googleSub: 'other-google-account' },
+	})
+}
+
 export async function setRole(email: string, role: 'USER' | 'ADMIN'): Promise<void> {
 	await prismaClient().user.updateMany({ where: { email }, data: { role } })
 }

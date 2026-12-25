@@ -143,13 +143,16 @@ export default class HandleGoogleOAuthCallback extends UseCaseMasterPort<Input, 
 			matchedBy: resolved?.matchedBy,
 		})
 
-		if (decision.action === 'deletion_decision' || decision.action === 'password_login') {
-			if (!user?.deletedAt || !isWithinAccountDeletionQuarantine(user.deletedAt)) {
-				throw new UnauthorizedError('Invalid credentials')
-			}
-			if (decision.action === 'password_login') {
-				return { kind: 'back_to_login', redirectPath: '/login?googlePasswordRequired=1' }
-			}
+		if (user?.deletedAt && !isWithinAccountDeletionQuarantine(user.deletedAt)) {
+			throw new UnauthorizedError('Invalid credentials')
+		}
+
+		if (decision.action === 'password_login') {
+			return { kind: 'back_to_login', redirectPath: '/login?googlePasswordRequired=1' }
+		}
+
+		if (decision.action === 'deletion_decision') {
+			if (!user) throw new UnauthorizedError('Invalid credentials')
 			return this.deletionDecisionResult(user, input, flags, injectables)
 		}
 
@@ -182,7 +185,9 @@ export default class HandleGoogleOAuthCallback extends UseCaseMasterPort<Input, 
 		}
 
 		if (decision.linkGoogle) {
-			working = await linkGoogle(working, 'automatic', injectables)
+			working = await linkGoogle(working, google.sub, 'automatic', injectables)
+		} else if (!working.googleSub) {
+			await userRepository.rememberGoogleSub(working.id, google.sub)
 		}
 
 		return this.sessionResult(working, input, returnUrl, flags, decision.linkGoogle, injectables)
@@ -198,6 +203,7 @@ export default class HandleGoogleOAuthCallback extends UseCaseMasterPort<Input, 
 		const pendingToken = await signGoogleOAuthPendingToken({
 			flow,
 			email: google.email,
+			googleSub: google.sub,
 			userId,
 			name: google.name,
 			picture: google.picture,

@@ -65,6 +65,9 @@ test.describe('paginação por cursor no Mongo real (admin)', () => {
 		expect(second.data.items).toHaveLength(1)
 		expect(second.data.pageInfo).toMatchObject({ hasNext: false, nextCursor: null })
 
+		expect((await list(`q=${encodeURIComponent('.*')}`)).data.items).toEqual([])
+		expect((await list(`q=${encodeURIComponent(`${tag}|`)}`)).data.items).toEqual([])
+
 		const seen = [...first.data.items, ...second.data.items].map((item) => item.nickname)
 		expect(new Set(seen).size).toBe(3)
 		expect(seen.sort()).toEqual(nicknames)

@@ -58,6 +58,10 @@ describe('parsePageQuery', () => {
 		})
 	})
 
+	it('q com caractere NUL é 400: o MongoDB recusaria a busca com 500', () => {
+		expect(() => query({ q: 'a\0b' })).toThrow(ValidationError)
+	})
+
 	it('q vazio ou só espaços vira undefined', () => {
 		expect(query({ q: '   ' }).q).toBeUndefined()
 	})

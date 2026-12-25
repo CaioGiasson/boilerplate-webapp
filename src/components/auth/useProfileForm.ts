@@ -170,7 +170,7 @@ export function useProfileForm(): ProfileFormModel | { ready: false } {
 		if (user) {
 			setName(user.name ?? '')
 			setNickname(user.nickname)
-			setNicknameStatus('available')
+			setNicknameStatus('idle')
 		}
 	}, [user])
 
@@ -187,27 +187,28 @@ export function useProfileForm(): ProfileFormModel | { ready: false } {
 			return
 		}
 
+		setNicknameStatus('idle')
 		const trimmed = nickname.trim()
-		if (!trimmed) {
-			setNicknameStatus('idle')
+		// Durante o salvamento o apelido novo já pode ser o da própria conta, e a checagem diria "em uso".
+		if (saving || !trimmed || canonicalizeNickname(trimmed) === canonicalizeNickname(user.nickname)) {
 			return
 		}
 
-		if (canonicalizeNickname(trimmed) === user.nickname) {
-			setNicknameStatus('available')
-			return
-		}
-
+		// Resposta de um apelido que a pessoa já trocou não vale para o que está no campo.
+		let current = true
 		const handle = window.setTimeout(() => {
 			void checkNicknameExists(trimmed)
 				.then((exists) => {
-					setNicknameStatus(exists ? 'taken' : 'available')
+					if (current) setNicknameStatus(exists ? 'taken' : 'available')
 				})
-				.catch(() => setNicknameStatus('idle'))
+				.catch(() => undefined)
 		}, 400)
 
-		return () => window.clearTimeout(handle)
-	}, [nickname, user])
+		return () => {
+			current = false
+			window.clearTimeout(handle)
+		}
+	}, [nickname, user, saving])
 
 	const loadSessions = React.useCallback(async () => {
 		setSessionsLoading(true)
@@ -344,6 +345,8 @@ export function useProfileForm(): ProfileFormModel | { ready: false } {
 				nickname,
 				...(photoRemoved && !pendingPhoto ? { photoUrl: null } : {}),
 			})
+			// Antes da foto: se o envio dela falhar, o resto já está salvo e a tela precisa saber.
+			setUser(updated)
 
 			if (pendingPhoto) {
 				const dataUrl = await readFileAsDataUrl(pendingPhoto)
@@ -353,11 +356,10 @@ export function useProfileForm(): ProfileFormModel | { ready: false } {
 				}
 				setPendingPhoto(null)
 				setPhotoPreviewUrl(null)
+				setUser(updated)
 			}
 
 			setPhotoRemoved(false)
-
-			setUser(updated)
 			toast({ variant: 'success', title: t('successProfile') })
 		} catch (error: unknown) {
 			const title =

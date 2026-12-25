@@ -8,5 +8,6 @@ alwaysApply: false
 
 - Único lugar com Prisma direto (exceto health/scripts).
 - Recebem `Prisma.TransactionClient` (ou client root quando fase A/C).
+- Texto digitado em `contains`, `startsWith` ou `endsWith` passa por `escapeRegex`: no MongoDB o Prisma o transforma em regex. `tests/conventions/literalSearch.test.ts` confere.
 - Expor DTOs públicos via mappers (`toPublicUser`, etc.) — checklist em `docs/dto-checklist.md`.
 - Soft-delete Mongo: queries ativas via `activeWhere` / OR com campo ausente.

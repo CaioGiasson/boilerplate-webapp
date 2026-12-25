@@ -126,7 +126,8 @@ describe('buildFiles', () => {
 		const repository = byPath('src/repositories/Task.repository.ts')
 
 		expect(repository).toContain('where: { id, userId }')
-		expect(repository).toContain("title: { contains: input.q, mode: 'insensitive' as const }")
+		expect(repository).toContain("title: { contains: escapeRegex(input.q), mode: 'insensitive' as const }")
+		expect(repository).toContain("import { escapeRegex } from '@/utils/escapeRegex'")
 		expect(repository).toContain('listAllByUser')
 		expect(repository).toContain('deleteAllByUser')
 	})

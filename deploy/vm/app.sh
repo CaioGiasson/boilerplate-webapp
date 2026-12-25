@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Opera o app numa VM que só tem Docker. Guia: docs/operators/vm.md
 #
-#   ./app.sh prepare <imagem>                      cria o .env com senhas aleatórias (ex.: ghcr.io/voce/meu-app)
+#   ./app.sh prepare <imagem> [nome]               cria o .env com senhas aleatórias (ex.: ghcr.io/voce/meu-app)
 #   ./app.sh update [versão]                       baixa e sobe a versão (sem ela, a mais nova)
 #   ./app.sh rollback                              volta para a versão anterior
 #   ./app.sh backup [arquivo]                      copia o banco para backups/
@@ -10,6 +10,9 @@ set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")"
 # O .env e os backups têm senhas e dados pessoais.
 umask 077
+# No compose, variável do terminal vence o .env: sem isto, o script leria um valor e o compose usaria outro.
+unset COMPOSE_FILE COMPOSE_PROJECT_NAME COMPOSE_PROFILES APP_IMAGE APP_TAG SERVER_PORT
+unset MONGO_DATABASE MONGO_ROOT_USERNAME MONGO_ROOT_PASSWORD
 
 REQUIRED=(APP_IMAGE APP_BASE_URL SPACES_BUCKET SPACES_ACCESS_KEY_ID SPACES_SECRET_ACCESS_KEY EMAIL_FROM BREVO_API_KEY)
 
@@ -29,6 +32,13 @@ set_env() {
 	else
 		printf '%s="%s"\n' "$1" "$2" >>.env
 	fi
+}
+
+# `compose <versão> ...`. Sem versão vale a do .env; antes do primeiro update não há nenhuma, e o banco não precisa.
+compose() {
+	local tag=${1:-$(env_value APP_TAG)}
+	shift
+	APP_TAG=${tag:-none} docker compose "$@"
 }
 
 random_secret() {
@@ -57,7 +67,10 @@ prepare() {
 		local image=${1:-} name
 		[[ $image =~ ^[a-z0-9./:_-]+/[a-z0-9._-]+$ ]] ||
 			die 'Uso: ./app.sh prepare <imagem, em minúsculas e sem versão>, por exemplo ghcr.io/voce/meu-app'
-		name=$(basename "$image" | tr -c 'a-z0-9\n' '-')
+		name=${2:-$(basename "$image" | tr -c 'a-z0-9\n' '-')}
+		[[ $name =~ ^[a-z0-9][a-z0-9-]*$ ]] || die "Nome inválido: $name. Use letras minúsculas, dígitos e hífens."
+		! docker volume inspect "${name}_mongo1_data" >/dev/null 2>&1 ||
+			die "Já existe um banco \"$name\" nesta máquina. Recupere o .env dele ou escolha outro nome: ./app.sh prepare $image <nome>"
 		cp .env.example .env
 		set_env APP_IMAGE "$image"
 		set_env COMPOSE_PROJECT_NAME "$name"
@@ -67,6 +80,7 @@ prepare() {
 		set_env ENVIRONMENT prod
 		set_env EMAIL_PROVIDER brevo
 		set_env APP_BASE_URL ''
+		set_env SPACES_BUCKET ''
 		set_env EMAIL_FROM ''
 		set_env BREVO_API_KEY ''
 		# Quem monta a URL do banco é o compose.yaml, e o banco não tem porta fora dele.
@@ -80,7 +94,21 @@ prepare() {
 }
 
 start_app() {
-	APP_TAG=$1 docker compose up -d --wait --wait-timeout 180 app
+	compose "$1" up -d --wait --wait-timeout 180 app
+}
+
+start_database() {
+	compose "${1:-}" up -d --wait --wait-timeout 180 mongo1
+}
+
+sync_schema() {
+	compose "$1" run --rm --no-deps -T app node_modules/.bin/prisma db push --skip-generate
+}
+
+# Ao voltar de versão o app vem primeiro. Os índices que a versão nova tirou voltam em seguida, se os dados deixarem.
+start_previous() {
+	start_app "$1" || die "A versão $1 não subiu. Veja: docker compose logs app"
+	sync_schema "$1" || echo "Aviso: os índices da versão $1 não foram refeitos. O motivo está acima." >&2
 }
 
 # Guarda no disco só a versão no ar e a anterior.
@@ -96,10 +124,10 @@ switch_to() {
 	local tag=$1 current
 	current=$(env_value APP_TAG)
 	if ! start_app "$tag"; then
-		APP_TAG=$tag docker compose logs --no-color --tail 40 app >&2 || true
+		compose "$tag" logs --no-color --tail 40 app >&2 || true
 		[[ -n $current && $current != "$tag" ]] || die "A versão $tag não ficou saudável."
 		echo "A versão $tag não ficou saudável. Voltando para $current..." >&2
-		start_app "$current" || die "A versão $current também não subiu."
+		start_previous "$current"
 		die "No ar: $current. A versão $tag falhou; o motivo está no log acima."
 	fi
 	if [[ $current != "$tag" ]]; then
@@ -124,10 +152,9 @@ update() {
 		docker pull "$image:$tag"
 	fi
 
-	APP_TAG=$tag docker compose up -d --wait --wait-timeout 180 mongo1
+	start_database "$tag"
 	echo 'Criando coleções e índices...'
-	APP_TAG=$tag docker compose run --rm --no-deps -T app node_modules/.bin/prisma db push --skip-generate ||
-		die 'O banco recusou os índices da versão nova. O app não foi trocado.'
+	sync_schema "$tag" || die 'O banco não aceitou o schema da versão nova; o motivo está acima. O app não foi trocado.'
 	switch_to "$tag"
 	remove_old_images "$image"
 }
@@ -139,12 +166,15 @@ rollback() {
 	image=$(env_value APP_IMAGE)
 	[[ -n $tag ]] || die 'Não há versão anterior registrada.'
 	docker image inspect "$image:$tag" >/dev/null 2>&1 || docker pull "$image:$tag"
-	switch_to "$tag"
+	start_previous "$tag"
+	set_env APP_PREVIOUS_TAG "$(env_value APP_TAG)"
+	set_env APP_TAG "$tag"
+	echo "No ar: $tag"
 }
 
 # A senha vai por arquivo de configuração: na linha de comando ela apareceria na lista de processos.
 mongo_tool() {
-	docker compose exec -T mongo1 bash -c \
+	compose '' exec -T mongo1 bash -c \
 		'exec "$0" --config <(printf "password: \"%s\"\n" "$MONGO_INITDB_ROOT_PASSWORD") --username "$MONGO_INITDB_ROOT_USERNAME" --authenticationDatabase admin --archive --gzip "$@"' "$@"
 }
 
@@ -175,13 +205,13 @@ restore() {
 		[[ -z $confirm ]] || exit 1
 		return
 	fi
-	docker compose stop app
-	docker compose up -d --wait --wait-timeout 180 mongo1
+	compose '' stop app
+	start_database
 	backup "backups/antes-de-restaurar-$(date -u +%Y-%m-%dT%H-%M-%S).archive.gz"
 	# O backup pode ter vindo de um banco com outro nome.
 	mongo_tool mongorestore --drop --stopOnError --nsFrom='$db$.$collection$' --nsTo="$database.\$collection\$" <"$file" ||
 		die 'A restauração parou no meio, e o banco está incompleto. O app segue parado. Rode de novo.'
-	echo 'Banco restaurado. O app segue parado: siga "Depois de restaurar" em docs/operators/vm.md e abra com'
+	echo 'Banco restaurado. O app segue parado: siga "Depois de restaurar" em docs/operators/vm.md e abra o app com'
 	echo "  ./app.sh update $(env_value APP_TAG)"
 }
 

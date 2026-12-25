@@ -6,7 +6,7 @@
  *   npm run smoke:vm -- app:ci
  */
 import { execFileSync, spawnSync } from 'node:child_process'
-import { appendFileSync, mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs'
+import { appendFileSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
@@ -20,11 +20,16 @@ const REGISTRY = 'smoke-vm-registry'
 const PORT = 31987
 const dir = mkdtempSync(join(tmpdir(), 'smoke-vm-'))
 
-const docker = (args, options) => execFileSync('docker', args, { encoding: 'utf8', cwd: dir, ...options }).trim()
+/** O CI e o terminal podem ter variáveis do compose, que venceriam o `.env` e levariam a limpeza a outro projeto. */
+const env = Object.fromEntries(
+	Object.entries(process.env).filter(([name]) => !/^(APP|COMPOSE|MONGO)_|^SERVER_PORT$/.test(name))
+)
+
+const docker = (args, options) => execFileSync('docker', args, { encoding: 'utf8', cwd: dir, env, ...options }).trim()
 
 /** Roda o `app.sh` e confere se ele deu certo ou, com `fails`, se recusou. Devolve o que ele escreveu. */
 function app(args, { fails = false } = {}) {
-	const result = spawnSync('./app.sh', args, { cwd: dir, encoding: 'utf8' })
+	const result = spawnSync('./app.sh', args, { cwd: dir, encoding: 'utf8', env })
 	const output = `${result.stdout}${result.stderr}`
 	if ((result.status !== 0) !== fails)
 		throw new Error(`./app.sh ${args.join(' ')} saiu com ${result.status}\n${output}`)
@@ -60,17 +65,22 @@ function rehearse() {
 
 	step('a VM recebe os arquivos da própria imagem', () => {
 		publish(image, 'v1')
-		execFileSync('bash', ['-c', `docker run --rm --pull=always -q ${image}:latest tar -cC deploy/vm . | tar -x`], {
-			cwd: dir,
-		})
+		execFileSync(
+			'bash',
+			['-c', `docker run --rm --pull=always -q ${image}:latest tar -cC deploy/vm . | tar -x --no-same-owner`],
+			{ cwd: dir, env }
+		)
 	})
 	step('prepare cria o .env, e update cobra o que falta', () => {
 		app(['prepare', image])
-		if (!app(['update'], { fails: true }).includes('BREVO_API_KEY')) throw new Error('não listou BREVO_API_KEY')
+		const refusal = app(['update'], { fails: true })
+		for (const name of ['APP_BASE_URL', 'SPACES_BUCKET', 'BREVO_API_KEY'])
+			if (!refusal.includes(name)) throw new Error(`não cobrou ${name}`)
 		appendFileSync(
 			join(dir, '.env'),
 			[
 				'APP_BASE_URL=https://app.example.com',
+				'SPACES_BUCKET=smoke',
 				'SPACES_ACCESS_KEY_ID=smoke',
 				'SPACES_SECRET_ACCESS_KEY=smoke',
 				'EMAIL_FROM=smoke@example.com',
@@ -109,8 +119,17 @@ function rehearse() {
 		expect(mongo('db.Smoke.findOne().from'), 'depois', 'sem --confirm')
 		app(['restore', `backups/${file}`, '--confirm=smoke-vm'])
 		expect(mongo('db.Smoke.findOne().from'), 'backup', 'com --confirm')
-		app(['update', readFileSync(join(dir, '.env'), 'utf8').match(/^APP_TAG="(.*)"$/m)[1]])
+		app(['update', 'v1'])
 		expect(runningVersion(), 'v1 healthy', 'depois da restauração')
+	})
+	step('restore funciona numa VM nova, antes do primeiro update', () => {
+		docker(['compose', 'down', '-v', '--timeout', '1'])
+		const envFile = join(dir, '.env')
+		writeFileSync(envFile, readFileSync(envFile, 'utf8').replace(/^APP_(PREVIOUS_)?TAG=.*\n/gm, ''))
+		const [file] = readdirSync(join(dir, 'backups')).filter((name) => name.startsWith('smoke-vm-'))
+		app(['restore', `backups/${file}`, '--confirm=smoke-vm'])
+		app(['update', 'v1'])
+		expect(mongo('db.Smoke.findOne().from'), 'backup', 'na VM nova')
 	})
 }
 
@@ -120,7 +139,7 @@ function step(name, run) {
 }
 
 function cleanUp() {
-	const options = { cwd: dir, stdio: 'ignore', env: { ...process.env, APP_TAG: 'none' } }
+	const options = { cwd: dir, stdio: 'ignore', env: { ...env, APP_TAG: 'none' } }
 	spawnSync('docker', ['compose', 'down', '-v', '--timeout', '1'], options)
 	spawnSync('docker', ['rm', '-fv', REGISTRY], options)
 	const image = `localhost:${PORT}/smoke/smoke-vm`

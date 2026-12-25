@@ -14,6 +14,9 @@ services:
         logging: *logging
         env_file: .env
         environment:
+            # O `app.sh` muda estas duas depois de subir; vazias aqui, elas não fazem o próximo `up` recriar o app.
+            APP_TAG: ''
+            APP_PREVIOUS_TAG: ''
             DATABASE_URL: mongodb://${MONGO_ROOT_USERNAME:-mongo}:${MONGO_ROOT_PASSWORD:?Set MONGO_ROOT_PASSWORD in .env}@mongo1:27017/${MONGO_DATABASE:?Set MONGO_DATABASE in .env}?replicaSet=rs0&directConnection=true&authSource=admin&maxPoolSize=10
         depends_on:
             mongo1:
@@ -44,9 +47,11 @@ services:
         healthcheck:
             test:
                 - CMD-SHELL
+                # Só passa quando o banco aceita escrita: o replica set leva um instante para eleger o membro.
                 - >
-                    echo "try { rs.status() } catch (err) { rs.initiate({_id:'rs0',members:[{_id:0,host:'localhost:27017'}]}) }" |
                     mongosh --port 27017 --username="$$MONGO_INITDB_ROOT_USERNAME" --password="$$MONGO_INITDB_ROOT_PASSWORD" --authenticationDatabase admin --quiet
+                    --eval "try { rs.status() } catch (err) { rs.initiate({_id:'rs0',members:[{_id:0,host:'localhost:27017'}]}) }"
+                    --eval "const hello = db.hello(); quit(hello.setName && hello.isWritablePrimary ? 0 : 1)"
             interval: 5s
             timeout: 30s
             retries: 30

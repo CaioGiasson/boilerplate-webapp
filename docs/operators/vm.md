@@ -1,6 +1,6 @@
 # Deploy numa VM, sem build
 
-A VM só precisa de **Docker com o plugin compose** e de um nginx. Não precisa do repositório, de Node nem de memória para compilar: o GitHub constrói a imagem, e a VM baixa pronta.
+A VM só precisa de **Docker com o plugin compose** e de um nginx, em x86-64 (a imagem não é construída para ARM). Não precisa do repositório, de Node nem de memória para compilar: o GitHub constrói a imagem, e a VM baixa pronta.
 
 Arquivos: [`deploy/vm/`](../../deploy/vm/) (`app.sh` e `compose.yaml`), [`deploy/nginx/app.conf.example`](../../deploy/nginx/app.conf.example) e o workflow [`publish.yml`](../../.github/workflows/publish.yml).
 
@@ -18,14 +18,14 @@ docker login ghcr.io -u <seu usuário>
 
 ```bash
 mkdir meu-app && cd meu-app
-docker run --rm --pull=always ghcr.io/voce/meu-app:latest tar -cC deploy/vm . | tar -x
+docker run --rm --pull=always ghcr.io/voce/meu-app:latest tar -cC deploy/vm . | tar -x --no-same-owner
 ./app.sh prepare ghcr.io/voce/meu-app
 vi .env
 ./app.sh update
 ```
 
 - O segundo comando copia para a pasta o `app.sh`, o `compose.yaml`, o `.env.example` e o `nginx.conf.example` que estão dentro da imagem.
-- O `prepare` cria o `.env` com senhas aleatórias e lista o que falta preencher. Rode de novo quando quiser conferir; ele não altera um `.env` que já existe.
+- O `prepare` cria o `.env` com senhas aleatórias e lista o que falta preencher. Rode de novo quando quiser conferir; ele não altera um `.env` que já existe. Para dois ambientes na mesma VM, use pastas separadas e dê um nome ao segundo: `./app.sh prepare ghcr.io/voce/meu-app meu-app-teste`, com outra `SERVER_PORT`.
 - **Guarde uma cópia do `.env` fora da VM.** Sem a `TWO_FACTOR_ENCRYPTION_KEY`, se você a usar, quem tem 2FA não entra mais.
 - O app responde em `127.0.0.1:3000` (`SERVER_PORT` no `.env`). O banco não tem porta na VM.
 
@@ -35,7 +35,7 @@ Depois, o nginx: ajuste o domínio, os certificados e a porta em `nginx.conf.exa
 
 | Comando                                     | O que faz                                                                                 |
 | ------------------------------------------- | ----------------------------------------------------------------------------------------- |
-| `./app.sh update`                           | Baixa a versão mais nova, cria coleções e índices que faltam e troca o app                |
+| `./app.sh update`                           | Baixa a versão mais nova, ajusta coleções e índices ao schema dela e troca o app          |
 | `./app.sh update <sha>`                     | O mesmo, com uma versão escolhida                                                         |
 | `./app.sh rollback`                         | Volta para a versão anterior. Rodar de novo desfaz a volta                                |
 | `./app.sh backup`                           | Copia o banco para `backups/`                                                             |
@@ -43,12 +43,18 @@ Depois, o nginx: ajuste o domínio, os certificados e a porta em `nginx.conf.exa
 
 - A troca deixa o app fora do ar por alguns segundos.
 - Se a versão nova não ficar saudável em 3 minutos, o `update` volta sozinho para a que estava no ar e mostra o log.
-- **O `rollback` troca só o app, não o banco.** O que a versão nova gravou continua lá. Antes de uma versão que muda dados, rode `./app.sh backup`.
+- **O `rollback` troca o app e refaz os índices, mas não os dados.** O que a versão nova gravou continua lá. Antes de uma versão que muda dados, rode `./app.sh backup`.
 - O `update` apaga da VM as imagens antigas do app e guarda a atual e a anterior.
 - Mudou o `.env`? Aplique com `docker compose up -d --wait`.
 - O `app.sh` e o `compose.yaml` da pasta não se atualizam sozinhos. Quando o changelog avisar, repita o comando que os copia da imagem; ele não mexe no `.env` nem nos backups.
 
-Se o `update` parar em "O banco recusou os índices", há dados que não cabem no índice novo, como dois registros com o mesmo valor num campo que passou a ser único. O app anterior segue no ar; corrija os dados e repita.
+Se o `update` parar em "O banco não aceitou o schema", leia o motivo no log. O mais comum são dados que não cabem num índice novo, como dois registros com o mesmo valor num campo que passou a ser único. O app anterior segue no ar; corrija os dados e repita.
+
+O MongoDB não se atualiza com o app. De tempos em tempos, aplique as correções da versão 7.0:
+
+```bash
+./app.sh backup && docker compose pull mongo1 && docker compose up -d --wait
+```
 
 ### Backup
 
@@ -64,6 +70,10 @@ A segunda linha é a [limpeza de retenção](retention.md). Os backups não são
 ### Depois de restaurar
 
 O app fica parado até você abri-lo. Antes disso, siga [Depois de restaurar](backup.md#depois-de-restaurar), com estas diferenças: o `JWT_SECRET` novo vai no `.env` da pasta, e os comandos `npm run …` rodam com `docker compose run --rm app npm run …`. O `prisma:push` já é feito pelo `./app.sh update <versão>` que abre o app.
+
+### Recuperar numa VM nova
+
+Copie os arquivos da imagem como na primeira vez, ponha na pasta o `.env` guardado e o backup, e rode o `restore` com `--confirm` antes do primeiro `update`.
 
 ## Scripts de operador
 

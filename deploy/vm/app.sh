@@ -4,6 +4,7 @@
 #   ./app.sh prepare <imagem> [nome]               cria o .env com senhas aleatórias (ex.: ghcr.io/voce/meu-app)
 #   ./app.sh update [versão]                       baixa e sobe a versão (sem ela, a mais nova)
 #   ./app.sh rollback                              volta para a versão anterior
+#   ./app.sh blue-green on|off                    troca de versão sem interrupção (usa mais memória durante a troca)
 #   ./app.sh backup [arquivo]                      copia o banco para backups/
 #   ./app.sh restore <arquivo> [--confirm=<banco>] restaura o banco; sem --confirm só mostra o destino
 set -euo pipefail
@@ -93,8 +94,98 @@ prepare() {
 	echo 'Depois: ./app.sh update'
 }
 
+is_blue_green() {
+	[[ $(env_value COMPOSE_FILE) == *compose.blue-green.yaml* ]]
+}
+
 start_app() {
-	compose "$1" up -d --wait --wait-timeout 180 app
+	if is_blue_green; then
+		start_slot "$1"
+	elif ! compose "$1" up -d --wait --wait-timeout 180 app; then
+		compose "$1" logs --no-color --tail 40 app >&2 || true
+		return 1
+	fi
+}
+
+# O container que recebe as visitas, pelo nome que está no slot.conf.
+active_slot() {
+	[[ ! -f proxy/slot.conf ]] || sed -n 's/.*default \(.*\);.*/\1/p' proxy/slot.conf
+}
+
+proxy_is_running() {
+	[[ -n $(compose '' ps -q --status running proxy) ]]
+}
+
+# Todos os containers do app, inclusive o que está caindo e reiniciando.
+slots() {
+	compose '' ps -a --format '{{.Name}}' app
+}
+
+# O nginx termina o que já começou com o container antigo; só depois ele pode parar.
+reload_proxy() {
+	compose '' exec -T proxy nginx -s reload 2>/dev/null || return 1
+	local attempt
+	for attempt in {1..30}; do
+		sleep 1
+		compose '' exec -T proxy ps | grep -q 'worker process is shutting down' || return 0
+	done
+}
+
+wait_healthy() {
+	local attempt state
+	for attempt in {1..90}; do
+		state=$(docker inspect "$1" --format '{{.State.Health.Status}} {{.RestartCount}}') || return 1
+		[[ $state != healthy* ]] || return 0
+		# Reiniciou sozinho: o processo está caindo, e esperar não resolve.
+		[[ ${state##* } == 0 ]] || return 1
+		sleep 2
+	done
+	return 1
+}
+
+remove_slots() {
+	local name
+	for name in "$@"; do
+		docker stop "$name" >/dev/null
+		docker rm "$name" >/dev/null
+	done
+}
+
+# Sobe a versão ao lado da que está no ar, e só troca quando ela responde. Uma falha antes disso não muda nada.
+start_slot() {
+	local tag=$1 active slot
+	local -a old
+	active=$(active_slot)
+	# Uma troca interrompida pode ter deixado um container a mais, ou o slot.conf escrito e ainda não lido.
+	compose "$tag" rm -f app >/dev/null
+	if proxy_is_running && slots | grep -qxF "$active"; then
+		reload_proxy || return 1
+		mapfile -t old < <(slots | grep -vxF "$active")
+		remove_slots "${old[@]}"
+	fi
+
+	mapfile -t old < <(slots)
+	compose "$tag" up -d --no-deps --no-recreate --scale app=$((${#old[@]} + 1)) app || return 1
+	slot=$(slots | grep -vxF -f <(printf '%s\n' "${old[@]}" '-'))
+	if ! wait_healthy "$slot"; then
+		docker logs --tail 40 "$slot" >&2 || true
+		docker rm -f "$slot" >/dev/null
+		return 1
+	fi
+
+	printf 'map "" $app_slot { default %s; }\n' "$slot" >proxy/slot.conf
+	if proxy_is_running; then
+		if ! reload_proxy; then
+			[[ -z $active ]] || printf 'map "" $app_slot { default %s; }\n' "$active" >proxy/slot.conf
+			docker rm -f "$slot" >/dev/null
+			return 1
+		fi
+		remove_slots "${old[@]}"
+	else
+		# Na primeira vez a porta ainda é do container antigo.
+		remove_slots "${old[@]}"
+		compose "$tag" up -d --no-deps --wait proxy || return 1
+	fi
 }
 
 start_database() {
@@ -115,6 +206,10 @@ sync_schema() {
 # Ao voltar de versão o app vem primeiro. Os índices que a versão nova tirou voltam em seguida, se os dados deixarem.
 start_previous() {
 	start_app "$1" || die "A versão $1 não subiu. Veja: docker compose logs app"
+	restore_indexes "$1"
+}
+
+restore_indexes() {
 	sync_schema "$1" || echo "Aviso: os índices da versão $1 não foram refeitos. O motivo está acima." >&2
 }
 
@@ -131,10 +226,13 @@ switch_to() {
 	local tag=$1 current
 	current=$(env_value APP_TAG)
 	if ! start_app "$tag"; then
-		compose "$tag" logs --no-color --tail 40 app >&2 || true
 		[[ -n $current && $current != "$tag" ]] || die "A versão $tag não ficou saudável."
 		echo "A versão $tag não ficou saudável. Voltando para $current..." >&2
-		start_previous "$current"
+		if is_blue_green && slots | grep -qxF "$(active_slot)"; then
+			restore_indexes "$current"
+		else
+			start_previous "$current"
+		fi
 		die "No ar: $current. A versão $tag falhou; o motivo está no log acima."
 	fi
 	if [[ $current != "$tag" ]]; then
@@ -177,6 +275,27 @@ rollback() {
 	set_env APP_PREVIOUS_TAG "$(env_value APP_TAG)"
 	set_env APP_TAG "$tag"
 	echo "No ar: $tag"
+}
+
+blue-green() {
+	require_env
+	local tag
+	tag=$(env_value APP_TAG)
+	case ${1:-} in
+	on)
+		set_env COMPOSE_FILE compose.yaml:compose.blue-green.yaml
+		[[ -z $tag ]] || start_app "$tag" || die 'O app não ficou saudável. Desfaça com: ./app.sh blue-green off'
+		echo 'Ligado: as próximas trocas de versão não interrompem o app.'
+		;;
+	off)
+		compose '' rm -sf proxy app
+		rm -f proxy/slot.conf
+		set_env COMPOSE_FILE compose.yaml
+		[[ -z $tag ]] || start_app "$tag" || die 'O app não ficou saudável. Veja: docker compose logs app'
+		echo 'Desligado.'
+		;;
+	*) die 'Uso: ./app.sh blue-green on|off' ;;
+	esac
 }
 
 # A senha vai por arquivo de configuração: na linha de comando ela apareceria na lista de processos.
@@ -224,7 +343,7 @@ restore() {
 
 command=${1:-}
 case $command in
-prepare | update | rollback | backup | restore)
+prepare | update | rollback | blue-green | backup | restore)
 	shift
 	"$command" "$@"
 	;;

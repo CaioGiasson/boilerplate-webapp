@@ -6,6 +6,7 @@ O que muda para quem usa ou opera o app, por versão. Processo: [`docs/operators
 
 ### Adicionado
 
+- Deploy na VM sem interrupção, opcional: com `./app.sh blue-green on`, a versão nova sobe ao lado da atual e só recebe visitas depois de saudável. **Ao atualizar uma VM**, copie de novo os arquivos da imagem ([`docs/operators/vm.md`](docs/operators/vm.md#troca-sem-interrupção-bluegreen)).
 - Buscadores: endereço único, idiomas alternativos, Open Graph e dados estruturados nas páginas públicas, e `npm run indexnow` para avisar Bing e outros. **Ao atualizar**, toda página fora de `src/constants/publicPages.ts` passa a sair com `noindex`: se o seu projeto tem outras páginas públicas, ponha nessa lista e use `buildPublicPageMetadata` em cada uma ([`docs/operators/seo.md`](docs/operators/seo.md)).
 - Métricas de visita sem cookies com o Umami, desligadas por padrão: `ANALYTICS_SCRIPT_URL` e `ANALYTICS_WEBSITE_ID`. Sem elas nenhum script externo é carregado.
 - Assinaturas com a Stripe, na mesma loja e com as mesmas chaves: planos por mês ou por ano, com troca de plano, cancelamento e cartão no portal da Stripe. Excluir ou banir uma conta cancela a renovação. Os planos de exemplo dão espaço. **Ao atualizar**, rode `npm run prisma:push` antes de subir a versão. Os planos de exemplo aparecem na loja quando a Stripe está ligada: ajuste `src/constants/plans.ts` antes ([`docs/operators/billing.md`](docs/operators/billing.md#assinaturas)).

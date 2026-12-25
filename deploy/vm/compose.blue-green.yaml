@@ -1,0 +1,14 @@
+# Troca de versão sem interrupção: o `proxy` fica com a porta, e o app pode ter dois containers durante a troca.
+# Quem liga é `./app.sh blue-green on`. Guia: docs/operators/vm.md
+services:
+    app:
+        ports: !reset []
+
+    proxy:
+        image: nginx:1.29-alpine
+        restart: unless-stopped
+        logging: { driver: json-file, options: { max-size: 10m, max-file: '3' } }
+        ports:
+            - '127.0.0.1:${SERVER_PORT:-3000}:80'
+        volumes:
+            - ./proxy:/etc/nginx/conf.d:ro

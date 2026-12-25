@@ -38,10 +38,11 @@ Depois, o nginx: ajuste o domínio, os certificados e a porta em `nginx.conf.exa
 | `./app.sh update`                           | Baixa a versão mais nova, ajusta coleções e índices ao schema dela e troca o app          |
 | `./app.sh update <sha>`                     | O mesmo, com uma versão escolhida                                                         |
 | `./app.sh rollback`                         | Volta para a versão anterior. Rodar de novo desfaz a volta                                |
+| `./app.sh blue-green on`                    | Liga a [troca sem interrupção](#troca-sem-interrupção-bluegreen); `off` desliga           |
 | `./app.sh backup`                           | Copia o banco para `backups/`                                                             |
 | `./app.sh restore <arquivo> --confirm=<db>` | Para o app, faz um backup do estado atual e restaura. Sem `--confirm` só mostra o destino |
 
-- A troca deixa o app fora do ar por alguns segundos.
+- A troca deixa o app fora do ar por alguns segundos, a menos que a [troca sem interrupção](#troca-sem-interrupção-bluegreen) esteja ligada.
 - Se a versão nova não ficar saudável em 3 minutos, o `update` volta sozinho para a que estava no ar e mostra o log.
 - **O `rollback` troca o app e refaz os índices, mas não os dados.** O que a versão nova gravou continua lá. Antes de uma versão que muda dados, rode `./app.sh backup`.
 - O `update` apaga da VM as imagens antigas do app e guarda a atual e a anterior.
@@ -55,6 +56,29 @@ O MongoDB não se atualiza com o app. De tempos em tempos, aplique as correçõe
 ```bash
 ./app.sh backup && docker compose pull mongo1 && docker compose up -d --wait
 ```
+
+### Troca sem interrupção (blue/green)
+
+Opcional. Ligue uma vez, e o `update` e o `rollback` deixam de tirar o app do ar:
+
+```bash
+./app.sh blue-green on
+```
+
+Um nginx pequeno, em container, passa a ocupar a `SERVER_PORT`. O nginx da máquina não muda. A cada troca:
+
+1. A versão nova sobe **ao lado** da que está no ar e tem 3 minutos para ficar saudável. Se falhar, ela é apagada, e quem visita não percebe.
+2. O nginx do container passa a mandar as visitas para ela.
+3. A antiga termina os pedidos em andamento (até 30 s) e sai.
+
+O `rollback` faz o mesmo caminho com a versão anterior, que já está na máquina: leva o tempo de o app iniciar.
+
+Antes de ligar, saiba que:
+
+- Durante a troca há **dois apps na memória**. Numa VM justa, o sistema pode matar um processo, e pode ser o banco. Confira com `free -m` se sobra o que o app usa em `docker stats`.
+- Por alguns segundos as duas versões usam o mesmo banco, e os índices da nova são criados antes da troca. Mudança que a versão antiga não entende (campo renomeado, por exemplo) vai em duas versões: a primeira acrescenta, a segunda remove.
+- Ligar e desligar causam uma pausa curta, porque a porta muda de dono.
+- Mudou o `.env`? `docker compose up -d --wait` funciona, com pausa. Sem pausa, use `./app.sh update <versão no ar>`; a versão é o `APP_TAG` do `.env`.
 
 ### Backup
 

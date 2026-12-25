@@ -406,6 +406,7 @@ export async function completeGoogleRegistrationRequest(input: {
 	birthDate: string
 	acceptedTerms: true
 	acceptedPrivacy: true
+	locale: AppLocale
 }): Promise<{ user: AuthUser; returnUrl: string }> {
 	const response = await fetchApi('/api/v1/auth/google/complete-registration', {
 		method: 'POST',

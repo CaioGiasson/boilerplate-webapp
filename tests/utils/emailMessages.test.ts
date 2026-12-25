@@ -75,6 +75,7 @@ describe('modelo de e-mail', () => {
 				{ type: 'text', value: evil },
 				{ type: 'code', value: evil },
 				{ type: 'note', value: evil },
+				{ type: 'link', label: evil, url: `https://app.example.test/"><script>` },
 				{ type: 'action', label: evil, url: `https://app.example.test/"><script>&b=2` },
 			],
 		})
@@ -88,7 +89,19 @@ describe('modelo de e-mail', () => {
 
 	it('usa cores do tema claro e um logo que existe', () => {
 		const theme = readFileSync('src/design-system/styles/globals.css', 'utf8').split('.dark')[0]
-		for (const color of Object.values(EMAIL_BRAND.colors)) expect(theme).toContain(color)
+		const variables = {
+			background: 'background',
+			card: 'card',
+			border: 'border',
+			text: 'foreground',
+			mutedText: 'muted-foreground',
+			codeBackground: 'muted',
+			button: 'primary',
+			buttonText: 'primary-foreground',
+		} satisfies Record<keyof typeof EMAIL_BRAND.colors, string>
+		for (const [color, variable] of Object.entries(variables)) {
+			expect(theme).toContain(`--${variable}: ${EMAIL_BRAND.colors[color as keyof typeof variables]};`)
+		}
 		expect(existsSync(`public${EMAIL_BRAND.logoPath}`)).toBe(true)
 	})
 })

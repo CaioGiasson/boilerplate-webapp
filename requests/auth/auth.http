@@ -105,7 +105,8 @@ Origin: {{baseUrl}}
 {
   "birthDate": "1990-01-15",
   "acceptedTerms": true,
-  "acceptedPrivacy": true
+  "acceptedPrivacy": true,
+  "locale": "pt"
 }
 
 ###

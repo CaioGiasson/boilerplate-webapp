@@ -86,7 +86,7 @@ export function buildAccountDeletionQuarantineMail(
 			{ type: 'action', label: texts.signIn, url: pageUrl(input, 'login') },
 			{ type: 'text', value: texts.irreversible },
 			{ type: 'note', value: texts.note },
-			{ type: 'note', value: `${texts.details}: ${pageUrl(input, 'account-delete')}` },
+			{ type: 'link', label: texts.details, url: pageUrl(input, 'account-delete') },
 		],
 	})
 }

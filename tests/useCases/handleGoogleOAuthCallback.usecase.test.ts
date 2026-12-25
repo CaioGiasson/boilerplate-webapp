@@ -66,6 +66,7 @@ jest.mock('@/utils/googleOAuthCookies', () => {
 	}
 })
 
+import { EMAIL_TEXTS } from '@/constants/emailTexts'
 import HandleGoogleOAuthCallback from '@/useCases/handleGoogleOAuthCallback.usecase'
 import { mockPrismaRuntime } from '../helpers/mockDbCommander'
 import { UnauthorizedError } from '@/errors'
@@ -148,7 +149,7 @@ describe('HandleGoogleOAuthCallback', () => {
 		expect(result.redirectPath).toBe('/')
 		expect(result.device).toBe(KNOWN_DEVICE)
 		expect(email.send).toHaveBeenCalledTimes(1)
-		expect(email.send).toHaveBeenCalledWith(expect.objectContaining({ subject: 'Novo acesso à sua conta no App' }))
+		expect(email.send).toHaveBeenCalledWith(expect.objectContaining({ subject: EMAIL_TEXTS.pt.newLogin.subject }))
 	})
 
 	it('conta com senha sem Google → pending link', async () => {

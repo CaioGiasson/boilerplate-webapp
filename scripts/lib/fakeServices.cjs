@@ -24,7 +24,8 @@ function mailboxPage(messages) {
 	const items = messages.map(
 		(message) =>
 			`<article><h2>${escapeHtml(message.subject)}</h2><small>Para ${escapeHtml(message.to.join(', '))}, ${escapeHtml(message.sentAt)}</small>` +
-			(message.html && `<iframe sandbox="allow-popups" srcdoc="${escapeHtml(message.html)}"></iframe>`) +
+			(message.html &&
+				`<iframe sandbox="allow-popups allow-popups-to-escape-sandbox" srcdoc="${escapeHtml(message.html)}"></iframe>`) +
 			`<details${message.html ? '' : ' open'}><summary>Texto simples</summary><pre>${linkify(escapeHtml(message.text))}</pre></details></article>`
 	)
 	return page('E-mails da demo', items.join(''))

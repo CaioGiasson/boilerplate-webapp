@@ -18,6 +18,7 @@ O que muda para quem usa ou opera o app, por versão. Processo: [`docs/operators
 
 ### Alterado
 
+- Conta criada pelo Google começa no idioma da tela do cadastro; antes, começava sempre em português.
 - Quem não tem foto aparece com as iniciais do nome, numa cor que não muda, no menu e no perfil. O mesmo vale quando a foto não carrega.
 - `ComplexButton`: `imageSrc` deu lugar a `media`, que recebe um componente, como o `Avatar`.
 - No máximo 2 envios de imagem ao mesmo tempo por pessoa e 4 no servidor; o excedente recebe 429 com `Retry-After`. Envio parado por 60 s é cancelado.

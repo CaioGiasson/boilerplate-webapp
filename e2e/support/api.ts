@@ -49,6 +49,7 @@ export function register(request: APIRequestContext, user: E2eUser): Promise<API
 			birthDate: user.birthDate,
 			acceptedTerms: true,
 			acceptedPrivacy: true,
+			locale: 'pt',
 		},
 	})
 }

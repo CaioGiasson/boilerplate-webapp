@@ -28,6 +28,7 @@ jest.mock('@/repositories/User.repository', () => {
 	}
 })
 
+import { EMAIL_TEXTS } from '@/constants/emailTexts'
 import SendEmailVerification from '@/useCases/sendEmailVerification.usecase'
 import { mockPrismaRuntime } from '../helpers/mockDbCommander'
 import { NotFoundError, ValidationError } from '@/errors'
@@ -113,7 +114,7 @@ describe('SendEmailVerification', () => {
 		expect(emailService.send).toHaveBeenCalledWith(
 			expect.objectContaining({
 				to: 'ada@example.com',
-				subject: 'Confirme sua conta no App',
+				subject: EMAIL_TEXTS.pt.verify.subject,
 				text: expect.stringMatching(/\n\n[A-Z0-9]{8}\n\n/),
 			})
 		)

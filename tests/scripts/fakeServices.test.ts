@@ -93,6 +93,8 @@ describe('serviços simulados, usados pelos serviços de verdade', () => {
 		})
 
 		const inbox = await (await fetch(origin)).text()
-		expect(inbox).toContain('sandbox="allow-popups" srcdoc="&#60;b title=&#34;a&#34;&#62;oi&#60;/b&#62;"')
+		expect(inbox).toContain(
+			'sandbox="allow-popups allow-popups-to-escape-sandbox" srcdoc="&#60;b title=&#34;a&#34;&#62;oi&#60;/b&#62;"'
+		)
 	})
 })

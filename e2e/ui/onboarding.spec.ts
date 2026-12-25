@@ -1,5 +1,6 @@
 import { expect, test, type APIRequestContext } from '@playwright/test'
 import sharp from 'sharp'
+import { EMAIL_TEXTS } from '../../src/constants/emailTexts'
 import { messagesByLocale } from '../../src/constants/texts'
 import { deleteE2eUsers, disconnectDb } from '../support/db'
 import { newUser, register } from '../support/api'
@@ -43,6 +44,19 @@ test('cadastro pelo formulário → link do e-mail confirma a conta', async ({ p
 
 	await page.goto(await emailedLink(request, user.email))
 	await expect(page.getByText(t.profile.verifyEmailSuccess).first()).toBeVisible()
+})
+
+test('botão do e-mail, na caixa da demo, abre o app funcionando', async ({ page }) => {
+	const user = newUser()
+	await register(page.request, user)
+
+	await page.goto(E2E_FAKES_URL)
+	const mail = page.locator('article').filter({ hasText: user.email })
+	const [app] = await Promise.all([
+		page.waitForEvent('popup'),
+		mail.frameLocator('iframe').getByRole('link', { name: EMAIL_TEXTS.pt.verify.action, exact: true }).click(),
+	])
+	await expect(app.getByText(t.profile.verifyEmailSuccess).first()).toBeVisible()
 })
 
 test('foto de perfil é gravada no armazenamento e volta na tela', async ({ page }) => {

@@ -151,6 +151,7 @@ export function validateEnv(): void {
 	getHstsIncludeSubDomains()
 	assertAiConfig(getAiConfig())
 	assertVapidConfig(process.env)
+	assertTurnstileConfig(process.env)
 	assertTwoFactorConfig(process.env)
 }
 
@@ -427,6 +428,37 @@ export function assertVapidConfig(env: NodeJS.ProcessEnv = process.env): void {
 	}
 }
 
+const TURNSTILE_VERIFY_URL = 'https://challenges.cloudflare.com/turnstile/v0/siteverify'
+
+export type TurnstileConfig = {
+	siteKey: string
+	secretKey: string
+	verifyUrl: string
+	/** As chaves públicas de teste da Cloudflare aceitam qualquer um. */
+	acceptTestingKeys: boolean
+}
+
+/** Captcha do cadastro, do login e da recuperação de senha. Só liga com as duas chaves; sem elas devolve `null`. */
+export function getTurnstileConfig(env: NodeJS.ProcessEnv = process.env): TurnstileConfig | null {
+	const siteKey = env.TURNSTILE_SITE_KEY?.trim()
+	const secretKey = env.TURNSTILE_SECRET_KEY?.trim()
+	if (!siteKey || !secretKey) return null
+	return {
+		siteKey,
+		secretKey,
+		verifyUrl: env.TURNSTILE_FAKE_URL?.trim() || TURNSTILE_VERIFY_URL,
+		acceptTestingKeys: !isProductionEnvironment(env.ENVIRONMENT ?? ''),
+	}
+}
+
+/** Com uma chave só, o captcha ficaria desligado sem ninguém notar: recusa o boot. */
+export function assertTurnstileConfig(env: NodeJS.ProcessEnv = process.env): void {
+	if (Boolean(env.TURNSTILE_SITE_KEY?.trim()) !== Boolean(env.TURNSTILE_SECRET_KEY?.trim())) {
+		throw new Error('TURNSTILE_SITE_KEY and TURNSTILE_SECRET_KEY must be set together')
+	}
+	assertFakeUrl('TURNSTILE_FAKE_URL', env)
+}
+
 export function getAppBaseUrl(env: NodeJS.ProcessEnv = process.env): string {
 	const raw = env.APP_BASE_URL?.trim() || DEFAULT_APP_BASE_URL
 	return raw.replace(/\/$/, '')
@@ -501,11 +533,15 @@ export type GoogleOAuthConfig = {
 
 /** Quem responde nesse endereço decide quem entra: só vale na própria máquina e fora de produção. */
 export function assertGoogleOAuthFakeUrl(env: NodeJS.ProcessEnv = process.env): void {
-	const raw = env.GOOGLE_OAUTH_FAKE_URL?.trim()
+	assertFakeUrl('GOOGLE_OAUTH_FAKE_URL', env)
+}
+
+function assertFakeUrl(name: string, env: NodeJS.ProcessEnv): void {
+	const raw = env[name]?.trim()
 	if (!raw) return
 	const local = URL.canParse(raw) && LOOPBACK_HOSTNAMES.has(new URL(raw).hostname)
 	if (!local || isProductionEnvironment(env.ENVIRONMENT ?? '')) {
-		throw new Error('GOOGLE_OAUTH_FAKE_URL only works on localhost with ENVIRONMENT other than prod')
+		throw new Error(`${name} only works on localhost with ENVIRONMENT other than prod`)
 	}
 }
 

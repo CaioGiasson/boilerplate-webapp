@@ -18,14 +18,14 @@ src/
   errors/              AppError e subclasses
   hooks/               useMediaQuery, useUnreadNotificationCount
   i18n/                routing, navigation, request
-  lib/                 clientes de API do browser (auth-client, push-client, notifications-client), readEventStream (SSE), pwa/, image/, errors/
+  lib/                 clientes de API do browser (auth-client, push-client, notifications-client), readEventStream (SSE), turnstile (script do captcha), pwa/, image/, errors/
   managers/            Cookies Db Error FeatureFlag Log Settings
   masterPorts/         UseCase.masterport.ts
-  middleware/          auth.middleware.ts, rateLimit.middleware.ts, uploadLimit.middleware.ts (`withUploadSlot`)
+  middleware/          auth.middleware.ts, rateLimit.middleware.ts, captcha.middleware.ts (`assertCaptcha`), uploadLimit.middleware.ts (`withUploadSlot`)
   proxy.ts             idioma na URL (next-intl); convenção do Next 16, antigo middleware.ts
   repositories/        acesso ao Prisma
   schemas/             Zod compartilhado (uploadPhoto, userSetting)
-  services/            AI Email Example GoogleOAuth resilience Storage WebPush
+  services/            AI Captcha Email Example GoogleOAuth resilience Storage WebPush
   useCases/            regras de domínio
   utils/               funções puras e helpers
 prisma/models/*.prisma (fonte) → prisma/schema.prisma (gerado por prisma/merge.mjs; não editar)
@@ -67,6 +67,7 @@ Todos recebem `Prisma.TransactionClient` e lançam `RepositoryError` em falha de
 | `Email/Email.service`             | Fachada `getEmailService()` → `Brevo.service` ou noop (`email.port.ts`)                                                                                                                                                                  |
 | `GoogleOAuth/GoogleOAuth.service` | Authorization Code (`googleOAuth.port.ts`)                                                                                                                                                                                               |
 | `AI/AI.service`                   | `AIService` (`AiPort`): `generateText`, `summarize`, `generateTitle`, `classify`, os dois primeiros também em partes (`AiStream`); `getAIService()`; `AiLog.recorder`; `AiQuota`; `generateWithFallback`; `vendors/` (Anthropic, OpenAI) |
+| `Captcha/Turnstile.service`       | `isEnabled`, `verify` (`captcha.port.ts`); na tela, o hook `useCaptcha` (`src/components/auth`)                                                                                                                                          |
 | `WebPush/WebPush.service`         | `sendToUser`, `isEnabled`, `getPublicKey`, `buildPushBody` (`webPush.port.ts`)                                                                                                                                                           |
 | `resilience/externalBreakers`     | Circuit breakers: brevo, spaces, anthropic, openai                                                                                                                                                                                       |
 | `Example/Example.service`         | Exemplo de serviço                                                                                                                                                                                                                       |

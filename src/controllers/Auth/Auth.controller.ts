@@ -13,6 +13,7 @@ import completeGoogleRegistrationRoute from './routes/completeGoogleRegistration
 import linkGoogleAccountRoute from './routes/linkGoogleAccount.route'
 import impersonateRoute from './routes/impersonate.route'
 import verifyTwoFactorRoute from './routes/verifyTwoFactor.route'
+import type { CaptchaPort } from '@/services/Captcha/captcha.port'
 import type RegisterUser from '@/useCases/registerUser.usecase'
 import type LoginUser from '@/useCases/loginUser.usecase'
 import type LogoutUser from '@/useCases/logoutUser.usecase'
@@ -43,6 +44,7 @@ type Dependencies = {
 	linkGoogleAccountUseCase: LinkGoogleAccount
 	consumeImpersonationTokenUseCase: ConsumeImpersonationToken
 	verifyTwoFactorLoginUseCase: VerifyTwoFactorLogin
+	captchaService: CaptchaPort
 }
 
 export default class AuthController {

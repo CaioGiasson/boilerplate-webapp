@@ -1,6 +1,6 @@
 import type { NextRequest } from 'next/server'
 import createMiddleware from 'next-intl/middleware'
-import { getHstsIncludeSubDomains } from '@/config/env'
+import { getHstsIncludeSubDomains, getTurnstileConfig } from '@/config/env'
 import { buildPageSecurityHeaders } from '@/config/securityHeaders'
 import { routing } from '@/i18n/routing'
 
@@ -8,7 +8,12 @@ const handleLocale = createMiddleware(routing)
 
 export default function proxy(request: NextRequest) {
 	const response = handleLocale(request)
-	for (const { key, value } of buildPageSecurityHeaders({ hstsIncludeSubDomains: getHstsIncludeSubDomains() })) {
+	const headers = buildPageSecurityHeaders({
+		hstsIncludeSubDomains: getHstsIncludeSubDomains(),
+		// Em toda página: na navegação interna vale a CSP da primeira que abriu.
+		turnstile: getTurnstileConfig() !== null,
+	})
+	for (const { key, value } of headers) {
 		response.headers.set(key, value)
 	}
 	return response

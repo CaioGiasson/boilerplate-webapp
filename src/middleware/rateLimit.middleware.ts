@@ -11,8 +11,8 @@ import { extractClientIp, rateLimitIpKey } from '@/utils/clientIp'
  * rely on this alone — enforce rate limits at the **API gateway** (preferred) or
  * swap the store for a shared one. Tracked as ESC-01 in `docs/known-issues/scalability.md`.
  *
- * Phase 2 (not implemented): CAPTCHA (Turnstile/hCaptcha) after repeated
- * lockouts — no provider or credentials in this change.
+ * Sign-up, sign-in and password recovery can also require a CAPTCHA
+ * (`captcha.middleware.ts`), off unless its keys are set.
  *
  * Defaults for auth/nickname routes: 5 requests / 60s per IP+identifier key.
  * Progressive lockout after consecutive limit hits: 60s, then 5min, then 15min.
@@ -178,7 +178,15 @@ const twoFactorIpRateLimiter = new InMemoryRateLimiter({
 	lockoutsMs: [AUTH_RATE_LIMIT_WINDOW_MS],
 })
 
+/** Só com o captcha ligado: o limite do login é por identificador, e trocá-lo a cada pedido inundaria a Cloudflare. */
+export const CAPTCHA_IP_RATE_LIMIT_MAX = 30
+const captchaIpRateLimiter = new InMemoryRateLimiter({
+	max: CAPTCHA_IP_RATE_LIMIT_MAX,
+	lockoutsMs: [AUTH_RATE_LIMIT_WINDOW_MS],
+})
+
 export function resetAuthRateLimitStoreForTests(): void {
+	captchaIpRateLimiter.clear()
 	aiRateLimiter.clear()
 	twoFactorUserRateLimiter.clear()
 	twoFactorIpRateLimiter.clear()
@@ -218,6 +226,10 @@ export function assertRateLimit(
  */
 export function assertTwoFactorIpRateLimit(request: RateLimitRequest): void {
 	assertRateLimit(request, 'two-factor-verify', '', twoFactorIpRateLimiter)
+}
+
+export function assertCaptchaIpRateLimit(request: RateLimitRequest): void {
+	assertRateLimit(request, 'captcha', '', captchaIpRateLimiter)
 }
 
 export function assertTwoFactorUserRateLimit(userId: string): void {

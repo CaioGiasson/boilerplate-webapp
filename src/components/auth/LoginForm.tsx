@@ -16,13 +16,15 @@ import { useRouter, Link } from '@/i18n/navigation'
 import { useTheme } from '@/components/theme-provider'
 import { LegalLinks } from '@/components/legal/LegalLinks'
 import { cn } from '@/lib/utils'
+import { CAPTCHA_FAILED, useCaptcha, type CaptchaProps } from '@/components/auth/useCaptcha'
 
 type FormFeedback = {
 	variant: 'success' | 'error'
 	message: string
 }
 
-export function LoginForm() {
+export function LoginForm({ captchaSiteKey }: CaptchaProps) {
+	const captcha = useCaptcha(captchaSiteKey, 'login')
 	const t = useTranslations('auth')
 	const tApiError = useTranslations('apiError')
 	const tValidation = useTranslations('validation')
@@ -83,7 +85,9 @@ export function LoginForm() {
 		setLoading(true)
 		setFeedback(null)
 		try {
-			const result = await loginRequest({ identifier, password })
+			const result = await captcha.withToken((captchaToken) =>
+				loginRequest({ identifier, password, captchaToken })
+			)
 			if (result.twoFactorRequired) {
 				setChallengeToken(result.challengeToken)
 				setPassword('')
@@ -91,25 +95,28 @@ export function LoginForm() {
 			}
 			finishLogin(result)
 		} catch (error: unknown) {
+			const isCaptchaFailed = error instanceof ApiClientError && error.code === CAPTCHA_FAILED
 			const isGoogleLoginRequired = error instanceof ApiClientError && error.code === 'GOOGLE_LOGIN_REQUIRED'
 			const isUnauthorized =
 				error instanceof ApiClientError && (error.code === 'UNAUTHORIZED' || error.kind === 'unauthorized')
 			showError(
-				isGoogleLoginRequired
-					? t('googleLoginRequired')
-					: isUnauthorized
-						? t('invalidCredentials')
-						: resolveApiErrorMessage(
-								error,
-								{
-									timeout: tApiError('timeout'),
-									unauthorized: tApiError('unauthorized'),
-									server: tApiError('server'),
-									network: tApiError('network'),
-									generic: tApiError('generic'),
-								},
-								t('errorGeneric')
-							)
+				isCaptchaFailed
+					? t('captchaFailed')
+					: isGoogleLoginRequired
+						? t('googleLoginRequired')
+						: isUnauthorized
+							? t('invalidCredentials')
+							: resolveApiErrorMessage(
+									error,
+									{
+										timeout: tApiError('timeout'),
+										unauthorized: tApiError('unauthorized'),
+										server: tApiError('server'),
+										network: tApiError('network'),
+										generic: tApiError('generic'),
+									},
+									t('errorGeneric')
+								)
 			)
 		} finally {
 			setLoading(false)
@@ -267,6 +274,7 @@ export function LoginForm() {
 						{t('forgotPasswordLink')}
 					</Link>
 				</p>
+				{captcha.field}
 				<Button type="submit" disabled={loading} className="w-full">
 					{t('submitLogin')}
 				</Button>

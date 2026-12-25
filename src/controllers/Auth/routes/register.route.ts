@@ -6,6 +6,8 @@ import { ValidationError } from '@/errors'
 import { handleRoute, parseJsonBodyUnknown } from '@/utils/routeHandler'
 import { assertAuthRateLimit, rateLimitKeyPartFromBody } from '@/middleware/rateLimit.middleware'
 import { assertSameOrigin } from '@/utils/csrfOrigin'
+import { assertCaptcha } from '@/middleware/captcha.middleware'
+import type { CaptchaPort } from '@/services/Captcha/captcha.port'
 import { applySessionCookie } from '@/utils/session'
 import { PASSWORD_MAX_LENGTH } from '@/utils/passwordPolicy'
 import { registerSettingsSchema } from '@/schemas/userSetting.schema'
@@ -15,6 +17,7 @@ import { withIdempotencyKey } from '@/utils/idempotency'
 
 type Dependencies = {
 	registerUserUseCase: RegisterUser
+	captchaService: CaptchaPort
 }
 
 const bodySchema = z.object({
@@ -47,6 +50,7 @@ export default async function registerRoute(request: NextRequest, dependencies: 
 			if (!parsed.success) {
 				throw new ValidationError(parsed.error.issues[0]?.message ?? 'Invalid body')
 			}
+			await assertCaptcha(request, dependencies.captchaService, body, 'register')
 
 			const locale = resolveRequestLocale(request, parsed.data.locale)
 			const result = await dependencies.registerUserUseCase.run({ ...parsed.data, locale })

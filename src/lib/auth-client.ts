@@ -48,6 +48,7 @@ export type LoginTwoFactorRequired = { twoFactorRequired: true; challengeToken: 
 export async function loginRequest(input: {
 	identifier: string
 	password: string
+	captchaToken?: string
 }): Promise<LoginCompleted | LoginTwoFactorRequired> {
 	const response = await fetchApi('/api/v1/auth/login', {
 		method: 'POST',
@@ -119,6 +120,7 @@ export async function registerRequest(input: {
 	acceptedPrivacy: boolean
 	settings?: SettingEntry[]
 	locale?: AppLocale
+	captchaToken?: string
 }): Promise<{ user: AuthUser }> {
 	const response = await fetchApi('/api/v1/auth/register', {
 		method: 'POST',
@@ -155,7 +157,11 @@ export async function confirmEmailChallengeRequest(input: {
 	return parseApi(response)
 }
 
-export async function forgotPasswordRequest(input: { email: string; locale?: AppLocale }): Promise<void> {
+export async function forgotPasswordRequest(input: {
+	email: string
+	locale?: AppLocale
+	captchaToken?: string
+}): Promise<void> {
 	const response = await fetchApi('/api/v1/auth/password/forgot', {
 		method: 'POST',
 		credentials: 'include',

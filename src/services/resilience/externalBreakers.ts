@@ -33,9 +33,15 @@ export const anthropicCircuitBreaker = new CircuitBreaker('anthropic', {
 	isInconclusive: isCancelled,
 })
 
+export const turnstileCircuitBreaker = new CircuitBreaker('turnstile', {
+	failureThreshold: 5,
+	resetTimeoutMs: 30_000,
+})
+
 export function resetExternalBreakersForTests(): void {
 	brevoCircuitBreaker.resetForTests()
 	spacesCircuitBreaker.resetForTests()
 	anthropicCircuitBreaker.resetForTests()
 	openAiCircuitBreaker.resetForTests()
+	turnstileCircuitBreaker.resetForTests()
 }

@@ -8,9 +8,13 @@ export const E2E_PORT = Number(process.env.E2E_PORT ?? 3100)
 /** Vai também como `APP_BASE_URL` do servidor: a checagem de CSRF compara as duas com o `Origin`. */
 export const E2E_BASE_URL = `http://localhost:${E2E_PORT}`
 
-/** Serviços simulados (`scripts/fake-services.mjs`): caixa de e-mails, imagens e Google. */
+/** Serviços simulados (`scripts/fake-services.mjs`): caixa de e-mails, imagens, Google, IA e captcha. */
 export const E2E_FAKES_PORT = E2E_PORT + 1
 export const E2E_FAKES_URL = `http://127.0.0.1:${E2E_FAKES_PORT}`
+
+/** Segundo servidor, com o captcha ligado. */
+export const E2E_CAPTCHA_PORT = E2E_PORT + 2
+export const E2E_CAPTCHA_BASE_URL = `http://localhost:${E2E_CAPTCHA_PORT}`
 
 /**
  * Banco **separado** do de desenvolvimento: `E2E_DATABASE_URL`, ou o `DATABASE_URL` com o nome do banco trocado

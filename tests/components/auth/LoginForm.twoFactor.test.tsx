@@ -14,6 +14,7 @@ const replace = jest.fn()
 const toast = jest.fn()
 
 jest.mock('next-intl', () => ({
+	useLocale: () => 'pt',
 	useTranslations: () => (key: string) => key,
 }))
 jest.mock('@/i18n/navigation', () => ({

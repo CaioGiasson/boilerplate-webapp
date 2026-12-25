@@ -38,6 +38,10 @@ Não afirmar adequação UE–EUA inexistente ou não verificada; a salvaguarda 
 
 Com `VAPID_*` configurado, o texto das notificações passa pelo serviço de push do navegador do titular (Google FCM, Mozilla autopush ou Apple), normalmente fora do Brasil. É uma transferência internacional **iniciada pelo próprio titular** ao ativar o push no aparelho. Não coloque dado sensível no `title`/`text`. Desligado por padrão. Operação em `docs/operators/web-push.md`.
 
+## Cloudflare Turnstile (opcional)
+
+Com `TURNSTILE_*` configurado, o navegador de quem abre cadastro, login ou recuperação de senha baixa o widget da Cloudflare, que recebe o IP e sinais do navegador. O servidor envia a ela só o token do widget. É uma **transferência internacional** adicional: cite-a na política antes de ligar.
+
 ## Anthropic e OpenAI (opcional)
 
 Com `AI_PROVIDER` definido e a flag `ai_enabled` ligada, o texto enviado pelos use cases que usam o AI Service sai do app host para a API do fornecedor configurado, Anthropic ou OpenAI (EUA). Com os dois na lista, qualquer um pode receber o texto. É uma **transferência internacional** adicional, separada do Spaces.

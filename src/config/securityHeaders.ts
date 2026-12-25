@@ -11,10 +11,15 @@ export type SecurityHeaderEnv = {
 	spacesBucket?: string
 	spacesPublicBaseUrl?: string
 	hstsIncludeSubDomains?: boolean
+	/** Só as páginas ligam: o widget não aparece em nenhuma outra resposta. */
+	turnstile?: boolean
 }
 
 /** Versão fixa: a CSP do Swagger libera só este caminho do CDN. */
 export const SWAGGER_UI_BASE_URL = 'https://cdn.jsdelivr.net/npm/swagger-ui-dist@5.18.2/'
+
+/** Script e iframe do captcha (Cloudflare Turnstile). */
+const TURNSTILE_ORIGIN = 'https://challenges.cloudflare.com'
 
 const PERMISSIONS_POLICY = [
 	'accelerometer=()',
@@ -82,14 +87,16 @@ function serializeCsp(directives: CspDirectives): string {
 
 function cspDirectives(env: SecurityHeaderEnv): CspDirectives {
 	const isDev = (env.nodeEnv ?? process.env.NODE_ENV) === 'development'
+	const turnstile = env.turnstile ? [TURNSTILE_ORIGIN] : []
 	return {
 		'default-src': ["'self'"],
 		// `unsafe-inline`: o Next hidrata com scripts inline. Trocar por nonce tornaria todas as páginas dinâmicas.
-		'script-src': ["'self'", "'unsafe-inline'", ...(isDev ? ["'unsafe-eval'"] : [])],
+		'script-src': ["'self'", "'unsafe-inline'", ...(isDev ? ["'unsafe-eval'"] : []), ...turnstile],
 		'style-src': ["'self'", "'unsafe-inline'"],
 		'img-src': ["'self'", 'data:', 'blob:', ...spacesImageSrcOrigins(env)],
 		'font-src': ["'self'", 'data:'],
 		'connect-src': ["'self'", ...(isDev ? ['ws:', 'wss:'] : [])],
+		'frame-src': ["'self'", ...turnstile],
 		'object-src': ["'none'"],
 		'base-uri': ["'self'"],
 		'form-action': ["'self'"],

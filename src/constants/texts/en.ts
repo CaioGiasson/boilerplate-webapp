@@ -92,6 +92,9 @@ const en: AppMessages = {
 		newPasswordConfirmation: 'Confirm new password',
 		backToLogin: 'Back to sign in',
 		continueWithGoogle: 'Continue with Google',
+		captchaFailed:
+			'We could not confirm that you are not a robot. Try again. If it keeps happening, reload the page or turn off your ad blocker.',
+		captchaWaiting: 'Checking that you are not a robot. If a checkbox appears above, tick it.',
 		googleLoginRequired: 'This account uses Google. Sign in with Continue with Google.',
 		googleRegisterTitle: 'Finish Google sign-up',
 		googleRegisterHint: 'Confirm your age and accept the legal documents to create your account.',

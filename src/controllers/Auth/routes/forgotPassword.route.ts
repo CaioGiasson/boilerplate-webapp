@@ -6,11 +6,14 @@ import { ValidationError } from '@/errors'
 import { handleRoute, parseJsonBodyUnknown } from '@/utils/routeHandler'
 import { assertAuthRateLimit, rateLimitKeyPartFromBody } from '@/middleware/rateLimit.middleware'
 import { assertSameOrigin } from '@/utils/csrfOrigin'
+import { assertCaptcha } from '@/middleware/captcha.middleware'
+import type { CaptchaPort } from '@/services/Captcha/captcha.port'
 import { resolveRequestLocale } from '@/utils/requestLocale'
 import { locales } from '@/constants/texts'
 
 type Dependencies = {
 	forgotPasswordUseCase: ForgotPassword
+	captchaService: CaptchaPort
 }
 
 const bodySchema = z.object({
@@ -31,6 +34,7 @@ export default async function forgotPasswordRoute(
 		if (!parsed.success) {
 			throw new ValidationError(parsed.error.issues[0]?.message ?? 'Invalid body')
 		}
+		await assertCaptcha(request, dependencies.captchaService, body, 'account-recovery')
 
 		const locale = resolveRequestLocale(request, parsed.data.locale)
 		await dependencies.forgotPasswordUseCase.run({

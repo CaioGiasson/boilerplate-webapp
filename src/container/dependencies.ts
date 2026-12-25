@@ -46,6 +46,8 @@ import RegisterPushSubscription from '@/useCases/registerPushSubscription.usecas
 import UnregisterPushSubscription from '@/useCases/unregisterPushSubscription.usecase'
 import SendTestPushNotification from '@/useCases/sendTestPushNotification.usecase'
 import { getWebPushService } from '@/services/WebPush/WebPush.service'
+import type { CaptchaPort } from '@/services/Captcha/captcha.port'
+import { getCaptchaService } from '@/services/Captcha/Turnstile.service'
 import type { WebPushPort } from '@/services/WebPush/webPush.port'
 import AIService, { getAIService } from '@/services/AI/AI.service'
 
@@ -92,6 +94,7 @@ export type AppDependencies = {
 	regenerateRecoveryCodesUseCase: RegenerateRecoveryCodes
 	verifyTwoFactorLoginUseCase: VerifyTwoFactorLogin
 	webPushService: WebPushPort
+	captchaService: CaptchaPort
 	createNotificationUseCase: CreateNotification
 	listNotificationsUseCase: ListNotifications
 	markNotificationReadUseCase: MarkNotificationRead
@@ -150,6 +153,7 @@ export function getDependencies(): AppDependencies {
 	const regenerateRecoveryCodesUseCase = new RegenerateRecoveryCodes()
 	const verifyTwoFactorLoginUseCase = new VerifyTwoFactorLogin()
 	const webPushService = getWebPushService()
+	const captchaService = getCaptchaService()
 	const createNotificationUseCase = new CreateNotification(webPushService)
 	const listNotificationsUseCase = new ListNotifications()
 	const markNotificationReadUseCase = new MarkNotificationRead()
@@ -201,6 +205,7 @@ export function getDependencies(): AppDependencies {
 		regenerateRecoveryCodesUseCase,
 		verifyTwoFactorLoginUseCase,
 		webPushService,
+		captchaService,
 		createNotificationUseCase,
 		listNotificationsUseCase,
 		markNotificationReadUseCase,

@@ -1,5 +1,7 @@
 import { defineConfig, devices } from '@playwright/test'
 import {
+	E2E_CAPTCHA_BASE_URL,
+	E2E_CAPTCHA_PORT,
 	E2E_BASE_URL,
 	E2E_FAKES_PORT,
 	E2E_FAKES_URL,
@@ -10,6 +12,53 @@ import {
 	e2eDatabaseUrl,
 } from './e2e/support/env'
 
+function appServer(port: number, baseUrl: string, extraEnv: Record<string, string> = {}) {
+	return {
+		command: 'npm run start',
+		url: `${baseUrl}/api/ping`,
+		reuseExistingServer: !process.env.CI,
+		timeout: 120_000,
+		stdout: 'pipe',
+		stderr: 'pipe',
+		env: {
+			...(process.env as Record<string, string>),
+			PORT: String(port),
+			SERVER_PORT: String(port),
+			DATABASE_URL: e2eDatabaseUrl(),
+			ENVIRONMENT: 'dev',
+			APP_BASE_URL: baseUrl,
+			TRUSTED_PROXY: 'none',
+			HSTS_INCLUDE_SUBDOMAINS: 'false',
+			SPACES_ENDPOINT: E2E_FAKES_URL,
+			SPACES_PUBLIC_BASE_URL: E2E_IMAGE_BASE_URL,
+			SWAGGER_ENABLED: 'true',
+			SWAGGER_USER: E2E_SWAGGER.user,
+			SWAGGER_PASSWORD: E2E_SWAGGER.password,
+			TWO_FACTOR_ENCRYPTION_KEY: E2E_TWO_FACTOR_KEY,
+			JOBS_WORKER: 'off',
+			AI_PROVIDER: 'anthropic',
+			ANTHROPIC_API_KEY: 'e2e-not-a-real-key',
+			ANTHROPIC_BASE_URL: `${E2E_FAKES_URL}/anthropic`,
+			GOOGLE_OAUTH_CLIENT_ID: 'e2e',
+			GOOGLE_OAUTH_CLIENT_SECRET: 'e2e',
+			GOOGLE_OAUTH_REDIRECT_URI: `${baseUrl}/api/v1/auth/google/callback`,
+			GOOGLE_OAUTH_FAKE_URL: `${E2E_FAKES_URL}/google`,
+			// `next start` é NODE_ENV=production, que recusa EMAIL_PROVIDER=none.
+			EMAIL_PROVIDER: 'brevo',
+			BREVO_API_KEY: 'e2e-not-a-real-key',
+			BREVO_API_BASE_URL: E2E_FAKES_URL,
+			EMAIL_FROM: 'e2e@example.test',
+			EMAIL_TIMEOUT_MS: '1000',
+			LOG_LEVEL: 'error',
+			// Vazias, e não ausentes: o `.env` de quem desenvolve pode ter as chaves.
+			TURNSTILE_SITE_KEY: '',
+			TURNSTILE_SECRET_KEY: '',
+			TURNSTILE_FAKE_URL: '',
+			...extraEnv,
+		},
+	} as const
+}
+
 /**
  * E2E contra o app **construído** (`npm run build` antes) e um MongoDB só dos testes (banco `e2e`).
  * Guia: docs/operators/e2e.md.
@@ -17,7 +66,8 @@ import {
  *   npm run e2e:prepare   # cria as coleções no banco e2e (prisma db push)
  *   npm run e2e           # sobe o servidor e roda tudo
  *
- * Projetos: `api` (sem navegador, rápido) e `ui` (Chromium; `npx playwright install chromium`).
+ * Projetos: `api` (sem navegador, rápido), `ui` (Chromium; `npx playwright install chromium`) e `captcha` (Chromium, num
+ * segundo servidor com o Turnstile ligado).
  */
 export default defineConfig({
 	testDir: './e2e',
@@ -36,6 +86,11 @@ export default defineConfig({
 	projects: [
 		{ name: 'api', testMatch: /api\/.*\.spec\.ts/ },
 		{ name: 'ui', testMatch: /ui\/.*\.spec\.ts/, use: { ...devices['Desktop Chrome'], locale: 'pt-BR' } },
+		{
+			name: 'captcha',
+			testMatch: /captcha\/.*\.spec\.ts/,
+			use: { ...devices['Desktop Chrome'], locale: 'pt-BR', baseURL: E2E_CAPTCHA_BASE_URL },
+		},
 	],
 	webServer: [
 		{
@@ -44,44 +99,12 @@ export default defineConfig({
 			url: `${E2E_FAKES_URL}/messages`,
 			reuseExistingServer: !process.env.CI,
 		},
-		{
-			command: 'npm run start',
-			url: `${E2E_BASE_URL}/api/ping`,
-			reuseExistingServer: !process.env.CI,
-			timeout: 120_000,
-			stdout: 'pipe',
-			stderr: 'pipe',
-			env: {
-				...(process.env as Record<string, string>),
-				PORT: String(E2E_PORT),
-				SERVER_PORT: String(E2E_PORT),
-				DATABASE_URL: e2eDatabaseUrl(),
-				ENVIRONMENT: 'dev',
-				APP_BASE_URL: E2E_BASE_URL,
-				TRUSTED_PROXY: 'none',
-				HSTS_INCLUDE_SUBDOMAINS: 'false',
-				SPACES_ENDPOINT: E2E_FAKES_URL,
-				SPACES_PUBLIC_BASE_URL: E2E_IMAGE_BASE_URL,
-				SWAGGER_ENABLED: 'true',
-				SWAGGER_USER: E2E_SWAGGER.user,
-				SWAGGER_PASSWORD: E2E_SWAGGER.password,
-				TWO_FACTOR_ENCRYPTION_KEY: E2E_TWO_FACTOR_KEY,
-				JOBS_WORKER: 'off',
-				AI_PROVIDER: 'anthropic',
-				ANTHROPIC_API_KEY: 'e2e-not-a-real-key',
-				ANTHROPIC_BASE_URL: `${E2E_FAKES_URL}/anthropic`,
-				GOOGLE_OAUTH_CLIENT_ID: 'e2e',
-				GOOGLE_OAUTH_CLIENT_SECRET: 'e2e',
-				GOOGLE_OAUTH_REDIRECT_URI: `${E2E_BASE_URL}/api/v1/auth/google/callback`,
-				GOOGLE_OAUTH_FAKE_URL: `${E2E_FAKES_URL}/google`,
-				// `next start` é NODE_ENV=production, que recusa EMAIL_PROVIDER=none.
-				EMAIL_PROVIDER: 'brevo',
-				BREVO_API_KEY: 'e2e-not-a-real-key',
-				BREVO_API_BASE_URL: E2E_FAKES_URL,
-				EMAIL_FROM: 'e2e@example.test',
-				EMAIL_TIMEOUT_MS: '1000',
-				LOG_LEVEL: 'error',
-			},
-		},
+		appServer(E2E_PORT, E2E_BASE_URL),
+		// O mesmo app com o captcha ligado.
+		appServer(E2E_CAPTCHA_PORT, E2E_CAPTCHA_BASE_URL, {
+			TURNSTILE_SITE_KEY: 'e2e-site-key',
+			TURNSTILE_SECRET_KEY: 'e2e-secret-key',
+			TURNSTILE_FAKE_URL: `${E2E_FAKES_URL}/turnstile/siteverify`,
+		}),
 	],
 })

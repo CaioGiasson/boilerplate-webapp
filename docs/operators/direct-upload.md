@@ -46,6 +46,8 @@ A URL de envio nunca alcança o endereço final, então o arquivo publicado não
 | `STORAGE_REFUSED`        | —      | Só no navegador: o bucket recusou, em geral por URL vencida     |
 | `NETWORK`                | —      | Só no navegador: sem conexão, ou CORS do bucket não configurado |
 
+`uploadFile` ainda lança `ABORTED` quando a pessoa cancela. Trate `error.code` antes de chamar `notifyApiError`: para ele, todo 403 é sessão vencida, inclusive o de cota cheia.
+
 Reserva de envio abandonado sai da cota depois de 1 hora. São até 60 pedidos por minuto por pessoa.
 
 ## Tipos aceitos
@@ -54,6 +56,7 @@ PDF até 50 MB e MP4 até 200 MB, em `src/constants/directUpload.ts`. Para aceit
 
 ## Limites
 
+- A cota vale para o que está publicado ou reservado. O que foi enviado e não publicado pode ocupar o bucket até o `retention-purge` passar, depois de 1 dia.
 - A conferência é do começo do arquivo: garante o tipo, não que o conteúdo seja seguro. Não há antivírus nem moderação.
 - Os metadados do arquivo (autor de um PDF, local de um vídeo) são mantidos.
 - Todo arquivo sai como download (`Content-Disposition: attachment`).

@@ -1,4 +1,4 @@
-import { DIRECT_UPLOAD_RESERVATION_MS } from '@/constants/directUpload'
+import { DIRECT_UPLOAD_RESERVATION_MS, DIRECT_UPLOAD_TYPES } from '@/constants/directUpload'
 import { USER_STORAGE_QUOTA_BYTES } from '@/constants/storageQuota'
 import FileManager from '@/services/Storage/File.manager'
 
@@ -125,7 +125,7 @@ describe('completeDirectUpload', () => {
 			code: 'UPLOAD_REJECTED',
 		})
 		expect(world.objects.size).toBe(0)
-		expect(world.files[0].status).toBe('failed')
+		expect(world.files[0].status).toBe('orphan')
 	})
 
 	it('arquivo trocado depois da conferência não é publicado', async () => {
@@ -157,6 +157,24 @@ describe('completeDirectUpload', () => {
 		expect(world.objects.has(key)).toBe(true)
 	})
 
+	it('recusa depois de uma cópia já feita deixa o arquivo final para a limpeza de órfãos', async () => {
+		const world = createWorld()
+		const { fileId, key, pendingKey } = await requested(world)
+		world.objects.set(pendingKey, PDF)
+		const complete = () => world.manager.completeDirectUpload({ ownerId: OWNER_ID, fileId })
+		const copy = world.storage.copyIfUnchanged.getMockImplementation()!
+		world.storage.copyIfUnchanged.mockImplementationOnce(async (input) => {
+			const copied = await copy(input)
+			world.objects.set(pendingKey, Buffer.from('<html>'.padEnd(PDF.length)))
+			await expect(complete()).rejects.toMatchObject({ code: 'UPLOAD_REJECTED' })
+			return copied
+		})
+
+		await expect(complete()).rejects.toMatchObject({ statusCode: 404 })
+		expect([...world.objects.keys()]).toEqual([key])
+		expect(world.files[0].status).toBe('orphan')
+	})
+
 	it('sem envio, pede para repetir e mantém a reserva', async () => {
 		const world = createWorld()
 		const { fileId } = await requested(world)
@@ -178,6 +196,7 @@ describe('completeDirectUpload', () => {
 			code: 'UPLOAD_EXPIRED',
 		})
 		expect(world.objects.size).toBe(0)
+		expect(world.files[0].status).toBe('orphan')
 	})
 
 	it('não deixa confirmar o envio de outra pessoa nem arquivo que não veio por aqui', async () => {
@@ -194,4 +213,15 @@ describe('completeDirectUpload', () => {
 		})
 		expect(world.objects.size).toBe(1)
 	})
+})
+
+it.each([
+	['isom', true],
+	['mp42', true],
+	['heic', false],
+	['avif', false],
+	['qt  ', false],
+])('MP4 com a marca "%s": %s', (brand, accepted) => {
+	const start = Buffer.from(`\0\0\0\x18ftyp${brand}\0\0\0\0`, 'latin1')
+	expect(DIRECT_UPLOAD_TYPES['video/mp4'].matches(start)).toBe(accepted)
 })

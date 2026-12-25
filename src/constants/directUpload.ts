@@ -29,6 +29,7 @@ export const DIRECT_UPLOAD_TYPES: Record<string, DirectUploadType> = {
 	'video/mp4': {
 		extension: 'mp4',
 		maxBytes: 200 * MEGABYTE,
-		matches: (start) => start.toString('latin1', 4, 8) === 'ftyp',
+		// `ftyp` sozinho também é HEIC, AVIF e MOV: a marca que vem depois diz qual é.
+		matches: (start) => /^ftyp(iso[m2-9]|mp4[12]|avc1|M4V |MSNV|dash)$/.test(start.toString('latin1', 4, 12)),
 	},
 }

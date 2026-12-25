@@ -93,6 +93,7 @@ async function deleteFileObjects(client, bucket, file) {
  */
 export async function purgePendingUploads(client, bucket, cutoff, dryRun) {
 	let deleted = 0
+	let failed = 0
 	let token
 	do {
 		const page = await client.send(
@@ -100,12 +101,17 @@ export async function purgePendingUploads(client, bucket, cutoff, dryRun) {
 		)
 		for (const { Key, LastModified } of page.Contents ?? []) {
 			if (!LastModified || LastModified >= cutoff) continue
-			if (!dryRun) await client.send(new DeleteObjectCommand({ Bucket: bucket, Key }))
-			deleted += 1
+			try {
+				if (!dryRun) await client.send(new DeleteObjectCommand({ Bucket: bucket, Key }))
+				deleted += 1
+			} catch (error) {
+				failed += 1
+				console.error(`Failed DeleteObject key=${Key}`, error)
+			}
 		}
 		token = page.IsTruncated ? page.NextContinuationToken : undefined
 	} while (token)
-	return deleted
+	return { deleted, failed }
 }
 
 /**
@@ -129,6 +135,7 @@ export async function runRetentionPurge(flags = parseCronArgs()) {
 
 	const summary = {
 		pendingUploadsDeleted: 0,
+		pendingUploadsFailed: 0,
 		orphansFound: 0,
 		orphansDeleted: 0,
 		orphansFailed: 0,
@@ -147,8 +154,11 @@ export async function runRetentionPurge(flags = parseCronArgs()) {
 	try {
 		const pendingCutoff = new Date(Date.now() - PENDING_UPLOAD_MAX_AGE_MS)
 		try {
-			summary.pendingUploadsDeleted = await purgePendingUploads(client, bucket, pendingCutoff, flags.dryRun)
+			const pending = await purgePendingUploads(client, bucket, pendingCutoff, flags.dryRun)
+			summary.pendingUploadsDeleted = pending.deleted
+			summary.pendingUploadsFailed = pending.failed
 		} catch (error) {
+			summary.pendingUploadsFailed += 1
 			console.error('Failed to purge pending uploads', error)
 		}
 		console.log(

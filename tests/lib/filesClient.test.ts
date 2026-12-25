@@ -79,4 +79,14 @@ describe('uploadFile', () => {
 		await expect(sending).rejects.toMatchObject({ code: 'ABORTED' })
 		expect(fetchMock).toHaveBeenCalledTimes(1)
 	})
+
+	it('cancelar durante a confirmação também vira ABORTED', async () => {
+		const controller = new AbortController()
+		fetchMock.mockReset().mockResolvedValueOnce(answer({ upload }))
+		fetchMock.mockImplementationOnce(async () => {
+			controller.abort()
+			throw new DOMException('Aborted', 'AbortError')
+		})
+		await expect(uploadFile(file, { signal: controller.signal })).rejects.toMatchObject({ code: 'ABORTED' })
+	})
 })

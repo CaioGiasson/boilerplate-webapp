@@ -246,7 +246,8 @@ export default class FileManager {
 
 	private async rejectDirectUpload(fileId: string, pendingKey: string): Promise<void> {
 		await this.storageService.deleteObject(pendingKey)
-		await this.fileRepository.finishPending(fileId, 'failed')
+		// `orphan`, não `failed`: outra confirmação pode ter copiado o arquivo, e só dos órfãos o `retention-purge` cuida.
+		await this.fileRepository.finishPending(fileId, 'orphan')
 	}
 
 	/** O objeto não está mais lá: ou outra confirmação do mesmo envio terminou antes, ou nada foi enviado. */

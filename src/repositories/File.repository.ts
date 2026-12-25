@@ -73,7 +73,7 @@ export default class FileRepository {
 	}
 
 	/** `false` quando o envio já saiu de `pending`. */
-	async finishPending(id: string, status: 'published' | 'failed'): Promise<boolean> {
+	async finishPending(id: string, status: 'published' | 'failed' | 'orphan'): Promise<boolean> {
 		try {
 			const { count } = await this.prisma.file.updateMany({
 				where: { id, status: FileStatus.pending },

@@ -12,7 +12,17 @@ export type UploadFileOptions = {
 }
 
 /** Envia o arquivo direto ao armazenamento, sem passar pelo servidor. Tipos aceitos em `constants/directUpload.ts`. */
-export async function uploadFile(file: File, { onProgress, signal }: UploadFileOptions = {}): Promise<UploadedFile> {
+export async function uploadFile(file: File, options: UploadFileOptions = {}): Promise<UploadedFile> {
+	try {
+		return await sendFile(file, options)
+	} catch (error) {
+		throw options.signal?.aborted ? aborted() : error
+	}
+}
+
+const aborted = () => new ApiClientError('Upload cancelled', 'ABORTED', 'generic')
+
+async function sendFile(file: File, { onProgress, signal }: UploadFileOptions): Promise<UploadedFile> {
 	const authorized = await fetchApi('/api/v1/files/uploads', {
 		method: 'POST',
 		credentials: 'include',
@@ -37,8 +47,7 @@ function putFile(file: File, upload: AuthorizedUpload, { onProgress, signal }: U
 	return new Promise((resolve, reject) => {
 		const request = new XMLHttpRequest()
 		const abort = () => request.abort()
-		const aborted = () => reject(new ApiClientError('Upload cancelled', 'ABORTED', 'generic'))
-		if (signal?.aborted) return aborted()
+		if (signal?.aborted) return reject(aborted())
 
 		request.open('PUT', upload.uploadUrl)
 		for (const [name, value] of Object.entries(upload.headers)) request.setRequestHeader(name, value)
@@ -50,7 +59,7 @@ function putFile(file: File, upload: AuthorizedUpload, { onProgress, signal }: U
 				? resolve()
 				: reject(new ApiClientError('Upload failed', 'STORAGE_REFUSED', 'server', request.status))
 		request.onerror = () => reject(new ApiClientError('Network error', 'NETWORK', 'network'))
-		request.onabort = aborted
+		request.onabort = () => reject(aborted())
 		request.onloadend = () => signal?.removeEventListener('abort', abort)
 		signal?.addEventListener('abort', abort)
 		request.send(file)

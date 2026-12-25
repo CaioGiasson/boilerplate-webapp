@@ -191,7 +191,7 @@ export const DS_CATALOG: DsCatalogEntry[] = [
 		id: 'Avatar',
 		name: 'Avatar',
 		category: 'layout',
-		description: 'User photo with fallback slot when src is missing or fails.',
+		description: 'User photo, or initials on a stable color when src is missing or fails.',
 		importLine: "import { Avatar } from '@/design-system'",
 		keywords: ['photo', 'profile', 'user'],
 	},

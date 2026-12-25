@@ -165,10 +165,12 @@ export function Sidebar({ className, onNavigate }: SidebarProps) {
 					items={user ? authItems : guestItems}
 					trigger={
 						<NavIconButton label={t('account')} data-testid="nav-account" disabled={loading}>
-							{user?.photoUrl ? (
+							{user ? (
 								<Avatar
 									src={user.photoThumbnailUrl ?? user.photoUrl}
 									alt={user.nickname}
+									names={[user.name, user.nickname]}
+									colorSeed={user.id}
 									className="h-6 w-6"
 									fallback={<Icon icon={User} />}
 								/>

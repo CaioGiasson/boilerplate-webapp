@@ -2,11 +2,12 @@
 
 import { Trash2, User } from 'lucide-react'
 import { useTranslations } from 'next-intl'
-import { Button, ComplexButton, Icon, IconButton, SettingsSection, TextInput } from '@/design-system'
+import { Avatar, Button, ComplexButton, Icon, IconButton, SettingsSection, TextInput } from '@/design-system'
 import type { ProfileFormModel } from '@/components/auth/useProfileForm'
 
 type ProfileBasicsSectionProps = Pick<
 	ProfileFormModel,
+	| 'user'
 	| 'name'
 	| 'setName'
 	| 'nickname'
@@ -24,6 +25,7 @@ type ProfileBasicsSectionProps = Pick<
 >
 
 export function ProfileBasicsSection({
+	user,
 	name,
 	setName,
 	nickname,
@@ -50,7 +52,15 @@ export function ProfileBasicsSection({
 					<div className="relative w-full">
 						<ComplexButton
 							icon={User}
-							imageSrc={visiblePhotoUrl}
+							media={
+								<Avatar
+									src={visiblePhotoUrl}
+									names={[name, nickname]}
+									colorSeed={user.id}
+									className="h-14 w-14"
+									fallback={<Icon icon={User} />}
+								/>
+							}
 							title={t('photo')}
 							subtitle={t('changePhoto')}
 							aria-label={visiblePhotoUrl ? t('changePhoto') : t('addPhoto')}

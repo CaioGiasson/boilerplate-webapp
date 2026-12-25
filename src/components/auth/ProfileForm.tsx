@@ -30,6 +30,7 @@ function ProfileFormContent() {
 	return (
 		<div className="mx-auto w-full max-w-2xl space-y-6 p-4 sm:p-6" data-testid="profile-page">
 			<ProfileBasicsSection
+				user={profile.user}
 				name={profile.name}
 				setName={profile.setName}
 				nickname={profile.nickname}

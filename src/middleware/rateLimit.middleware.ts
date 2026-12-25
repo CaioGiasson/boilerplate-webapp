@@ -168,6 +168,10 @@ const imageImportRateLimiter = new InMemoryRateLimiter({
 	lockoutsMs: [IMAGE_IMPORT_RATE_LIMIT_WINDOW_MS],
 })
 
+/** Pedidos de IA por pessoa. A cota de tokens (`AI_USER_DAILY_TOKENS`) limita o custo; este, a rajada. */
+export const AI_RATE_LIMIT_MAX = 10
+const aiRateLimiter = new InMemoryRateLimiter({ max: AI_RATE_LIMIT_MAX, lockoutsMs: [AUTH_RATE_LIMIT_WINDOW_MS] })
+
 const twoFactorUserRateLimiter = new InMemoryRateLimiter({ max: TWO_FACTOR_USER_RATE_LIMIT_MAX })
 const twoFactorIpRateLimiter = new InMemoryRateLimiter({
 	max: TWO_FACTOR_IP_RATE_LIMIT_MAX,
@@ -175,6 +179,7 @@ const twoFactorIpRateLimiter = new InMemoryRateLimiter({
 })
 
 export function resetAuthRateLimitStoreForTests(): void {
+	aiRateLimiter.clear()
 	twoFactorUserRateLimiter.clear()
 	twoFactorIpRateLimiter.clear()
 	defaultAuthRateLimiter.clear()
@@ -217,6 +222,10 @@ export function assertTwoFactorIpRateLimit(request: RateLimitRequest): void {
 
 export function assertTwoFactorUserRateLimit(userId: string): void {
 	twoFactorUserRateLimiter.consume(userId)
+}
+
+export function assertAiRateLimit(userId: string): void {
+	aiRateLimiter.consume(userId)
 }
 
 export function assertAuthRateLimit(

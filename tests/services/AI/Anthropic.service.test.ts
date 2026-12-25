@@ -38,7 +38,7 @@ describe('AnthropicService.generateText', () => {
 				model: 'modelo-do-resumo',
 				max_tokens: 16_000,
 				output_config: { effort: 'low' },
-				system: 'regras',
+				system: [{ type: 'text', text: 'regras', cache_control: { type: 'ephemeral' } }],
 				messages: [{ role: 'user', content: 'oi' }],
 			},
 			{ signal: expect.any(AbortSignal) }

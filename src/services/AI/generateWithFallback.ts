@@ -1,7 +1,7 @@
 import LogManager from '@/managers/Log.manager'
 import { AiVendorError } from '@/services/AI/AiVendorError'
 import type { AiVendorPort } from '@/services/AI/ai.port'
-import type { AiTextRequest, AiTextResult } from '@/services/AI/ai.types'
+import type { AiStream, AiTextRequest, AiTextResult } from '@/services/AI/ai.types'
 
 export type TimedAiTextResult = AiTextResult & { latencyMs: number }
 
@@ -11,12 +11,13 @@ export type TimedAiTextResult = AiTextResult & { latencyMs: number }
  */
 export async function generateWithFallback(
 	vendors: readonly AiVendorPort[],
-	request: AiTextRequest
+	request: AiTextRequest,
+	stream?: AiStream
 ): Promise<TimedAiTextResult> {
 	for (const [index, vendor] of vendors.entries()) {
 		const startedAt = Date.now()
 		try {
-			const result = await vendor.generateText(request)
+			const result = await (stream ? vendor.streamText(request, stream) : vendor.generateText(request))
 			const latencyMs = Date.now() - startedAt
 			LogManager.info('AI call completed', {
 				operation: request.operation,
@@ -30,6 +31,16 @@ export async function generateWithFallback(
 		} catch (error: unknown) {
 			const next = vendors[index + 1]
 			const failure = error instanceof AiVendorError ? error : undefined
+			if (failure?.failure === 'cancelled') {
+				LogManager.info('AI call cancelled', {
+					operation: request.operation,
+					vendor: vendor.name,
+					model: failure.model,
+					tokenCost: failure.tokenCost,
+					latencyMs: Date.now() - startedAt,
+				})
+				throw error
+			}
 			LogManager.warn('AI call failed', {
 				operation: request.operation,
 				vendor: vendor.name,

@@ -13,18 +13,24 @@ export const spacesCircuitBreaker = new CircuitBreaker('spaces', {
 })
 
 /** Pedido inválido de uma pessoa não pode tirar o fornecedor do ar para as outras. */
-const isVendorDown = (error: unknown): boolean => !(error instanceof AiVendorError) || error.canFallback
+const isVendorDown = (error: unknown): boolean =>
+	!(error instanceof AiVendorError) || error.canFallback || error.failure === 'interrupted'
+
+/** Quem cansou de esperar um fornecedor travado não prova que ele está bem. */
+const isCancelled = (error: unknown): boolean => error instanceof AiVendorError && error.failure === 'cancelled'
 
 export const openAiCircuitBreaker = new CircuitBreaker('openai', {
 	failureThreshold: 5,
 	resetTimeoutMs: 30_000,
 	isFailure: isVendorDown,
+	isInconclusive: isCancelled,
 })
 
 export const anthropicCircuitBreaker = new CircuitBreaker('anthropic', {
 	failureThreshold: 5,
 	resetTimeoutMs: 30_000,
 	isFailure: isVendorDown,
+	isInconclusive: isCancelled,
 })
 
 export function resetExternalBreakersForTests(): void {

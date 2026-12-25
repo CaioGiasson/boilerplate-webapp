@@ -1,12 +1,13 @@
 import type { AiVendorName } from '@/config/env'
 import { IntegrationError } from '@/errors'
 
-export type AiVendorFailure = 'unavailable' | 'rejected' | 'refused' | 'empty'
+/** `interrupted`: caiu com a resposta pela metade. `cancelled`: quem pediu foi embora. */
+export type AiVendorFailure = 'unavailable' | 'rejected' | 'refused' | 'empty' | 'interrupted' | 'cancelled'
 
 type AiVendorErrorDetails = {
 	model: string
 	status?: number
-	/** Recusa e resposta vazia também são cobradas. */
+	/** Recusa, resposta vazia e resposta pela metade também são cobradas. */
 	tokenCost?: number
 }
 
@@ -31,7 +32,10 @@ export class AiVendorError extends IntegrationError {
 		this.tokenCost = details.tokenCost
 	}
 
-	/** Pedido inválido ou recusado por política teria o mesmo destino no próximo fornecedor. */
+	/**
+	 * Pedido inválido ou recusado por política teria o mesmo destino no próximo fornecedor; resposta pela metade
+	 * recomeçaria do zero na frente da pessoa.
+	 */
 	get canFallback(): boolean {
 		return this.failure === 'unavailable' || this.failure === 'empty'
 	}

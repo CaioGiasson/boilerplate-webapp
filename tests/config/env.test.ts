@@ -391,7 +391,7 @@ describe('getAiConfig', () => {
 
 	it.each([undefined, '', 'none'])('AI_PROVIDER=%p: sem fornecedor, e o app sobe', (value) => {
 		const config = getAiConfig({ AI_PROVIDER: value })
-		expect(config).toEqual({ vendors: [] })
+		expect(config).toEqual({ vendors: [], dailyTokensPerUser: 100_000 })
 		expect(isAIReady(config)).toBe(false)
 		expect(() => assertAiConfig(config)).not.toThrow()
 	})
@@ -402,9 +402,11 @@ describe('getAiConfig', () => {
 			OPENAI_API_KEY: ' sk-test ',
 			OPENAI_TEXT_MODEL: 'outro-modelo',
 			AI_TIMEOUT_MS: '5000',
+			AI_USER_DAILY_TOKENS: '2000',
 		})
 		expect(config).toEqual({
 			vendors: [{ name: 'openai', apiKey: 'sk-test', models: allOperations('outro-modelo'), timeoutMs: 5000 }],
+			dailyTokensPerUser: 2000,
 		})
 		expect(isAIReady(config)).toBe(true)
 	})

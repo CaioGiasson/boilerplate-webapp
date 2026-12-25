@@ -39,7 +39,7 @@ export default defineConfig({
 	],
 	webServer: [
 		{
-			// E-mail, imagens e Google simulados: nada sai para a internet.
+			// E-mail, imagens, Google e IA simulados: nada sai para a internet.
 			command: `node scripts/fake-services.mjs ${E2E_FAKES_PORT}`,
 			url: `${E2E_FAKES_URL}/messages`,
 			reuseExistingServer: !process.env.CI,
@@ -67,7 +67,9 @@ export default defineConfig({
 				SWAGGER_PASSWORD: E2E_SWAGGER.password,
 				TWO_FACTOR_ENCRYPTION_KEY: E2E_TWO_FACTOR_KEY,
 				JOBS_WORKER: 'off',
-				AI_PROVIDER: 'none',
+				AI_PROVIDER: 'anthropic',
+				ANTHROPIC_API_KEY: 'e2e-not-a-real-key',
+				ANTHROPIC_BASE_URL: `${E2E_FAKES_URL}/anthropic`,
 				GOOGLE_OAUTH_CLIENT_ID: 'e2e',
 				GOOGLE_OAUTH_CLIENT_SECRET: 'e2e',
 				GOOGLE_OAUTH_REDIRECT_URI: `${E2E_BASE_URL}/api/v1/auth/google/callback`,

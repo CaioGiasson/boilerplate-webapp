@@ -288,6 +288,8 @@ export type AiVendorConfig = {
 export type AiConfig = {
 	/** Em ordem de preferência: o segundo só é chamado quando o primeiro cai. */
 	vendors: AiVendorConfig[]
+	/** Tokens que cada pessoa pode usar em 24 horas. */
+	dailyTokensPerUser: number
 }
 
 export const DEFAULT_AI_TEXT_MODELS: Record<AiVendorName, string> = {
@@ -295,6 +297,7 @@ export const DEFAULT_AI_TEXT_MODELS: Record<AiVendorName, string> = {
 	openai: 'gpt-5.4-mini',
 }
 const DEFAULT_AI_TIMEOUT_MS = 30_000
+const DEFAULT_AI_USER_DAILY_TOKENS = 100_000
 
 function parseAiVendorNames(raw: string | undefined): AiVendorName[] {
 	const value = raw?.trim().toLowerCase() || 'none'
@@ -333,6 +336,11 @@ export function getAiConfig(env: NodeJS.ProcessEnv = process.env): AiConfig {
 			models: readAiModels(name, env),
 			timeoutMs,
 		})),
+		dailyTokensPerUser: parsePositiveInt(
+			env.AI_USER_DAILY_TOKENS,
+			DEFAULT_AI_USER_DAILY_TOKENS,
+			'AI_USER_DAILY_TOKENS'
+		),
 	}
 }
 

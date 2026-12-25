@@ -49,6 +49,27 @@ describe('CircuitBreaker', () => {
 		await expect(breaker.execute(async () => 'ok')).rejects.toBeInstanceOf(CircuitOpenError)
 	})
 
+	it('erro inconclusivo não zera a contagem nem fecha o circuito em teste', async () => {
+		let t = 0
+		const cancelled = new Error('cancelled')
+		const breaker = new CircuitBreaker('test-dep', {
+			failureThreshold: 2,
+			resetTimeoutMs: 1000,
+			now: () => t,
+			isInconclusive: (error) => error === cancelled,
+		})
+		const failWith = (error: Error) => breaker.execute(async () => Promise.reject(error)).catch(() => undefined)
+
+		await failWith(new Error('fail'))
+		await failWith(cancelled)
+		await failWith(new Error('fail'))
+		expect(breaker.getState()).toBe(CircuitState.Open)
+
+		t = 1000
+		await failWith(cancelled)
+		expect(breaker.getState()).toBe(CircuitState.HalfOpen)
+	})
+
 	it('erro que não é falha do serviço não abre o circuito', async () => {
 		const breaker = new CircuitBreaker('test-dep', { failureThreshold: 1, isFailure: () => false })
 

@@ -35,6 +35,7 @@ After login/register, the session cookie (`app-session`) is stored automatically
 | [system/version.http](./system/version.http)                           | `GET /api/v1/version`                                                        |
 | [system/ping.http](./system/ping.http)                                 | `GET`/`HEAD /api/ping`                                                       |
 | [admin/admin.http](./admin/admin.http)                                 | Admin users list, audit log, impersonation token, `POST /auth/impersonate`   |
+| [ai/ai.http](./ai/ai.http)                                             | `POST /api/v1/ai/summaries` (Server-Sent Events)                             |
 | [images/images.http](./images/images.http)                             | List, create, CRUD, visibility, report, import, tags                         |
 | [examples/recoverOrGenerate.http](./examples/recoverOrGenerate.http)   | `GET /api/v1/examples` (dev only)                                            |
 

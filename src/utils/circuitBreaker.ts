@@ -24,6 +24,8 @@ export type CircuitBreakerOptions = {
 	now?: () => number
 	/** Erros que não dizem nada sobre a saúde do serviço (ex.: pedido inválido) devolvem `false`. Padrão: todos contam. */
 	isFailure?: (error: unknown) => boolean
+	/** Erros que não contam nem como falha nem como sucesso (ex.: chamada cancelada). Padrão: nenhum. */
+	isInconclusive?: (error: unknown) => boolean
 }
 
 const DEFAULT_FAILURE_THRESHOLD = 5
@@ -37,6 +39,7 @@ export class CircuitBreaker {
 	private readonly resetTimeoutMs: number
 	private readonly now: () => number
 	private readonly isFailure: (error: unknown) => boolean
+	private readonly isInconclusive: (error: unknown) => boolean
 
 	constructor(
 		readonly name: string,
@@ -46,6 +49,7 @@ export class CircuitBreaker {
 		this.resetTimeoutMs = options.resetTimeoutMs ?? DEFAULT_RESET_TIMEOUT_MS
 		this.now = options.now ?? Date.now
 		this.isFailure = options.isFailure ?? (() => true)
+		this.isInconclusive = options.isInconclusive ?? (() => false)
 	}
 
 	getState(): CircuitState {
@@ -71,6 +75,7 @@ export class CircuitBreaker {
 			this.onSuccess()
 			return result
 		} catch (error: unknown) {
+			if (this.isInconclusive(error)) throw error
 			if (this.isFailure(error)) this.onFailure()
 			else this.onSuccess()
 			throw error

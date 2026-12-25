@@ -1,6 +1,6 @@
 # ADR-012 — AI Service com porta de fornecedor
 
-- **Status:** Aceito, com a [atualização para dois fornecedores](#atualização-dois-fornecedores)
+- **Status:** Aceito, com as atualizações [dois fornecedores](#atualização-dois-fornecedores) e [resposta em partes](#atualização-resposta-em-partes)
 - **Data:** 2026-10-26
 
 ## Contexto
@@ -39,6 +39,13 @@ O `tribalRPGBot` integra a OpenAI por um `AIService` que monta prompts, chama um
 - `AiVendorError` não guarda o erro original, porque a mensagem do fornecedor pode repetir o prompt e a causa de um erro vai para o log.
 - `AiLog` ganhou `vendor` e `latencyMs`, nulos nos registros antigos. Não há migração.
 - Cada fornecedor tem um prazo só, que cobre as tentativas e a leitura da resposta. Pedido inválido não conta para o circuit breaker: a entrada ruim de uma pessoa não desvia as outras.
+
+## Atualização: resposta em partes
+
+- `AiPort` aceita `stream` (`onText` e `signal`). Troca de fornecedor e nova tentativa só acontecem antes do primeiro trecho: depois dele, repetiriam o que a pessoa já leu.
+- Cancelar não é erro: a chamada devolve o que foi entregue, o fornecedor para de gerar e o `AiLog` registra o consumo estimado. Também não conta para o circuit breaker, nem a favor.
+- O boilerplate passa a ter uma rota de IA, `POST /api/v1/ai/summaries`, com sessão, limite de pedidos, cota diária de tokens (`AI_USER_DAILY_TOKENS`) e a flag. A cota fica no `AIService` e vale para toda chamada com `userId`.
+- SSE, e não WebSocket: funciona com `next start` e atravessa proxies HTTP. A falha antes do primeiro evento mantém o status HTTP; depois, vira o evento `error`.
 
 ## Referências
 

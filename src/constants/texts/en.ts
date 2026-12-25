@@ -347,6 +347,14 @@ const en: AppMessages = {
 		signedInAs: 'Signed in as',
 		guestPrompt: 'Sign in or create an account to access your profile and settings.',
 	},
+	/** Título e resumo das páginas públicas nos buscadores. */
+	publicPages: {
+		homeDescription: 'Create your account, manage your profile and store your files.',
+		loginTitle: 'Sign in',
+		loginDescription: 'Sign in to your account with your email and password.',
+		registerTitle: 'Create account',
+		registerDescription: 'Create your account in a few steps.',
+	},
 	documentTitle: {
 		profile: 'My profile',
 		settings: 'Settings',

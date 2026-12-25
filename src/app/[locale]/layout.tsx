@@ -7,6 +7,7 @@ import { notFound } from 'next/navigation'
 import '../globals.css'
 import { ThemeProvider } from '@/components/theme-provider'
 import { ErrorGuardScript } from '@/components/errors/ErrorGuardScript'
+import { AnalyticsScript } from '@/components/seo/AnalyticsScript'
 import { ThemeScript } from '@/components/theme-script'
 import { AppShell } from '@/components/layout'
 import { resolveServerTheme } from '@/utils/theme'
@@ -23,7 +24,8 @@ import { APP_NAME } from '@/constants/app'
 
 export const metadata: Metadata = {
 	title: APP_NAME,
-	description: `${APP_NAME} — starter webapp Next.js`,
+	// Página nova nasce fora dos buscadores. As públicas se abrem com `buildPublicPageMetadata`.
+	robots: { index: false, follow: false },
 	openGraph: { siteName: APP_NAME, title: APP_NAME, type: 'website' },
 	icons: { apple: '/apple-touch-icon.png' },
 	appleWebApp: { capable: true, title: APP_NAME, statusBarStyle: 'black-translucent' },
@@ -73,6 +75,7 @@ export default async function LocaleLayout({ children, params }: LocaleLayoutPro
 						<AppShell>{children}</AppShell>
 					</NextIntlClientProvider>
 				</ThemeProvider>
+				<AnalyticsScript />
 			</body>
 		</html>
 	)

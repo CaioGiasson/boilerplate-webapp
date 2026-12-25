@@ -13,10 +13,7 @@ export type DocumentTitleKey =
 	| 'store'
 	| 'notifications'
 
-export async function buildDocumentMetadata(locale: string, key?: DocumentTitleKey): Promise<Metadata> {
-	if (!key) {
-		return { title: documentTitleForPage() }
-	}
+export async function buildDocumentMetadata(locale: string, key: DocumentTitleKey): Promise<Metadata> {
 	const t = await getTranslations({ locale, namespace: 'documentTitle' })
 	return { title: documentTitleForPage(t(key)) }
 }

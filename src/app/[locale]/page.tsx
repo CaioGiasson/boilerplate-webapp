@@ -1,7 +1,8 @@
 import type { Metadata } from 'next'
-import { setRequestLocale } from 'next-intl/server'
+import { getTranslations, setRequestLocale } from 'next-intl/server'
 import { HomePageClient } from '@/components/home/HomePageClient'
-import { buildDocumentMetadata } from '@/lib/build-document-metadata'
+import { JsonLd } from '@/components/seo/JsonLd'
+import { buildPublicPageMetadata, buildSiteStructuredData } from '@/lib/seo'
 
 type HomePageProps = {
 	params: Promise<{ locale: string }>
@@ -9,12 +10,20 @@ type HomePageProps = {
 
 export async function generateMetadata({ params }: HomePageProps): Promise<Metadata> {
 	const { locale } = await params
-	return buildDocumentMetadata(locale)
+	const t = await getTranslations({ locale, namespace: 'publicPages' })
+	return buildPublicPageMetadata({ locale, path: '', description: t('homeDescription') })
 }
 
 export default async function HomePage({ params }: HomePageProps) {
 	const { locale } = await params
 	setRequestLocale(locale)
 
-	return <HomePageClient />
+	const t = await getTranslations('publicPages')
+
+	return (
+		<>
+			<JsonLd data={buildSiteStructuredData(locale, t('homeDescription'))} />
+			<HomePageClient />
+		</>
+	)
 }

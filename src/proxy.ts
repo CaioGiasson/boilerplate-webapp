@@ -1,6 +1,6 @@
 import type { NextRequest } from 'next/server'
 import createMiddleware from 'next-intl/middleware'
-import { getHstsIncludeSubDomains, getTurnstileConfig } from '@/config/env'
+import { getAnalyticsConfig, getHstsIncludeSubDomains, getTurnstileConfig } from '@/config/env'
 import { buildPageSecurityHeaders } from '@/config/securityHeaders'
 import { routing } from '@/i18n/routing'
 
@@ -12,6 +12,7 @@ export default function proxy(request: NextRequest) {
 		hstsIncludeSubDomains: getHstsIncludeSubDomains(),
 		// Em toda página: na navegação interna vale a CSP da primeira que abriu.
 		turnstile: getTurnstileConfig() !== null,
+		analyticsOrigin: getAnalyticsConfig()?.origin,
 	})
 	for (const { key, value } of headers) {
 		response.headers.set(key, value)

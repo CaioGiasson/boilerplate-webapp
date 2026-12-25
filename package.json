@@ -26,6 +26,7 @@
 		"files:backfill-thumbnails": "node scripts/backfill-file-thumbnails.mjs",
 		"gen:module": "node scripts/gen-module.mjs",
 		"healthcheck": "node scripts/healthcheck.mjs",
+		"indexnow": "node scripts/indexnow.mjs",
 		"init-project": "node scripts/init-project.mjs",
 		"jobs:status": "node scripts/jobs-status.mjs",
 		"lint": "eslint .",

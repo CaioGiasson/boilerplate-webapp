@@ -1,12 +1,14 @@
 import { defineConfig, devices } from '@playwright/test'
 import { FAKE_STRIPE_WEBHOOK_SECRET } from './scripts/lib/fakeStripe.cjs'
 import {
+	E2E_ANALYTICS_ORIGIN,
 	E2E_CAPTCHA_BASE_URL,
 	E2E_CAPTCHA_PORT,
 	E2E_BASE_URL,
 	E2E_FAKES_PORT,
 	E2E_FAKES_URL,
 	E2E_IMAGE_BASE_URL,
+	E2E_INDEXNOW_KEY,
 	E2E_PORT,
 	E2E_SWAGGER,
 	E2E_TWO_FACTOR_KEY,
@@ -55,6 +57,9 @@ function appServer(port: number, baseUrl: string, extraEnv: Record<string, strin
 			TURNSTILE_SITE_KEY: '',
 			TURNSTILE_SECRET_KEY: '',
 			TURNSTILE_FAKE_URL: '',
+			ANALYTICS_SCRIPT_URL: '',
+			ANALYTICS_WEBSITE_ID: '',
+			INDEXNOW_KEY: E2E_INDEXNOW_KEY,
 			STRIPE_SECRET_KEY: 'sk_test_e2e',
 			STRIPE_WEBHOOK_SECRET: FAKE_STRIPE_WEBHOOK_SECRET,
 			STRIPE_FAKE_URL: E2E_FAKES_URL,
@@ -105,11 +110,13 @@ export default defineConfig({
 			reuseExistingServer: !process.env.CI,
 		},
 		appServer(E2E_PORT, E2E_BASE_URL),
-		// O mesmo app com o captcha ligado.
+		// O mesmo app com o captcha e as métricas ligados.
 		appServer(E2E_CAPTCHA_PORT, E2E_CAPTCHA_BASE_URL, {
 			TURNSTILE_SITE_KEY: 'e2e-site-key',
 			TURNSTILE_SECRET_KEY: 'e2e-secret-key',
 			TURNSTILE_FAKE_URL: `${E2E_FAKES_URL}/turnstile/siteverify`,
+			ANALYTICS_SCRIPT_URL: `${E2E_ANALYTICS_ORIGIN}/script.js`,
+			ANALYTICS_WEBSITE_ID: 'e2e-site',
 			// Sem pagamentos: a loja não existe.
 			STRIPE_SECRET_KEY: '',
 			STRIPE_WEBHOOK_SECRET: '',

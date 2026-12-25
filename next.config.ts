@@ -17,6 +17,12 @@ const nextConfig: NextConfig = {
 		agentUpgrade: false,
 		globalNotFound: true,
 	},
+	async rewrites() {
+		return [
+			// Prova de posse do IndexNow: o buscador lê `/<chave>.txt` na raiz do site.
+			{ source: '/:key([a-zA-Z0-9-]{8,128}).txt', destination: '/indexnow-key/:key' },
+		]
+	},
 	async headers() {
 		const securityEnv = {
 			nodeEnv: process.env.NODE_ENV,

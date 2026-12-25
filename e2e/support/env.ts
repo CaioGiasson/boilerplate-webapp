@@ -38,3 +38,9 @@ export const E2E_TWO_FACTOR_KEY = randomBytes(32).toString('base64')
 export const E2E_IMAGE_BASE_URL = 'https://imagens.e2e.example'
 
 export const E2E_SWAGGER = { user: 'e2e', password: 'e2e-swagger' }
+
+/** Métricas ligadas só no servidor do projeto `captcha`. O endereço não existe: o teste responde no lugar dele. */
+export const E2E_ANALYTICS_ORIGIN = 'https://analytics.example.test'
+
+/** Chave que o app publica em `/<chave>.txt`. */
+export const E2E_INDEXNOW_KEY = 'e2e-indexnow-key'

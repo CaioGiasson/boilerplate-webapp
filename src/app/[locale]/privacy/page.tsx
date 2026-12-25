@@ -1,7 +1,7 @@
 import type { Metadata } from 'next'
 import { getTranslations, setRequestLocale } from 'next-intl/server'
 import { LegalPageContent } from '@/components/legal/LegalPageContent'
-import { documentTitleForPage } from '@/lib/document-title'
+import { buildPublicPageMetadata } from '@/lib/seo'
 
 type PrivacyPageProps = {
 	params: Promise<{ locale: string }>
@@ -10,10 +10,12 @@ type PrivacyPageProps = {
 export async function generateMetadata({ params }: PrivacyPageProps): Promise<Metadata> {
 	const { locale } = await params
 	const t = await getTranslations({ locale, namespace: 'legal' })
-	return {
-		title: documentTitleForPage(t('privacyTitle')),
+	return buildPublicPageMetadata({
+		locale,
+		path: '/privacy',
+		title: t('privacyTitle'),
 		description: t('privacyMetaDescription'),
-	}
+	})
 }
 
 export default async function PrivacyPage({ params }: PrivacyPageProps) {

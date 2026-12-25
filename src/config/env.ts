@@ -153,6 +153,8 @@ export function validateEnv(): void {
 	assertVapidConfig(process.env)
 	assertTurnstileConfig(process.env)
 	assertStripeConfig(process.env)
+	assertAnalyticsConfig(process.env)
+	assertIndexNowKey(process.env)
 	assertTwoFactorConfig(process.env)
 }
 
@@ -485,6 +487,49 @@ export function assertStripeConfig(env: NodeJS.ProcessEnv = process.env): void {
 		throw new Error('STRIPE_SECRET_KEY must be a live key when ENVIRONMENT=prod')
 	}
 	assertFakeUrl('STRIPE_FAKE_URL', env)
+}
+
+export type AnalyticsConfig = {
+	scriptUrl: string
+	/** Origem do script, que também recebe as visitas: a CSP só libera esta. */
+	origin: string
+	websiteId: string
+}
+
+/** Métricas sem cookies (Umami). Só ligam com as duas variáveis; sem elas devolve `null` e nada externo carrega. */
+export function getAnalyticsConfig(env: NodeJS.ProcessEnv = process.env): AnalyticsConfig | null {
+	const scriptUrl = env.ANALYTICS_SCRIPT_URL?.trim()
+	const websiteId = env.ANALYTICS_WEBSITE_ID?.trim()
+	if (!scriptUrl || !websiteId) return null
+	return { scriptUrl, origin: new URL(scriptUrl).origin, websiteId }
+}
+
+export function assertAnalyticsConfig(env: NodeJS.ProcessEnv = process.env): void {
+	const raw = env.ANALYTICS_SCRIPT_URL?.trim()
+	if (Boolean(raw) !== Boolean(env.ANALYTICS_WEBSITE_ID?.trim())) {
+		throw new Error('ANALYTICS_SCRIPT_URL and ANALYTICS_WEBSITE_ID must be set together')
+	}
+	if (!raw) return
+	const url = URL.canParse(raw) ? new URL(raw) : null
+	const localHttp =
+		url?.protocol === 'http:' &&
+		LOOPBACK_HOSTNAMES.has(url.hostname) &&
+		!isProductionEnvironment(env.ENVIRONMENT ?? '')
+	if (url?.protocol !== 'https:' && !localHttp) {
+		throw new Error('ANALYTICS_SCRIPT_URL must be an https URL (http only for localhost, outside prod)')
+	}
+}
+
+/** Chave do IndexNow, que o app publica em `/<chave>.txt`. Não é segredo. */
+export function getIndexNowKey(env: NodeJS.ProcessEnv = process.env): string | null {
+	return env.INDEXNOW_KEY?.trim() || null
+}
+
+export function assertIndexNowKey(env: NodeJS.ProcessEnv = process.env): void {
+	const key = getIndexNowKey(env)
+	if (key && !/^[A-Za-z0-9-]{8,128}$/.test(key)) {
+		throw new Error('INDEXNOW_KEY must have 8 to 128 characters (letters, digits and dashes)')
+	}
 }
 
 export function getAppBaseUrl(env: NodeJS.ProcessEnv = process.env): string {

@@ -1,7 +1,7 @@
 import CookiesManager, { COOKIE_KEYS } from '@/managers/Cookies.manager'
 import { SETTINGS_KEYS, type SettingEntry } from '@/managers/Settings.manager'
 import type { AppLocale } from '@/constants/texts'
-import { ApiClientError, fetchApi, parseApiResponse } from '@/lib/api-error'
+import { ApiClientError, fetchApi, kindFromHttpStatus, parseApiResponse } from '@/lib/api-error'
 
 export { ApiClientError } from '@/lib/api-error'
 
@@ -27,9 +27,10 @@ async function parseApi<T>(response: Response): Promise<T> {
 	return parseApiResponse<T>(response)
 }
 
+/** `null` só quando o servidor diz que não há sessão. Falha de rede ou do servidor lança: não prova nada sobre ela. */
 export async function fetchCurrentUser(): Promise<AuthUser | null> {
 	const response = await fetchApi('/api/v1/auth/me', { credentials: 'include' })
-	if (response.status === 401) {
+	if (response.status === 401 || response.status === 403) {
 		return null
 	}
 	const data = await parseApi<{ user: AuthUser; impersonation?: { expiresAt: string } | null }>(response)
@@ -197,8 +198,8 @@ export async function logoutRequest(): Promise<void> {
 		method: 'POST',
 		credentials: 'include',
 	})
-	if (!response.ok && response.status !== 204) {
-		throw new ApiClientError('Logout failed')
+	if (!response.ok) {
+		throw new ApiClientError('Logout failed', 'UNKNOWN', kindFromHttpStatus(response.status), response.status)
 	}
 }
 

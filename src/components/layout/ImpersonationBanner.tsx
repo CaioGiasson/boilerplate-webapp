@@ -40,9 +40,10 @@ export function ImpersonationBanner() {
 		return () => window.clearInterval(interval)
 	}, [expiresAt])
 
+	const expired = remaining <= 0
 	React.useEffect(() => {
-		if (expiresAt && remaining <= 0) void refresh()
-	}, [expiresAt, remaining, refresh])
+		if (expiresAt && expired) void refresh()
+	}, [expiresAt, expired, refresh])
 
 	React.useEffect(() => {
 		const root = document.documentElement

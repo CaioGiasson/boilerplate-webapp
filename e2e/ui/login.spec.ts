@@ -45,6 +45,28 @@ test.describe('jornada de conta (UI)', () => {
 		await expect(page).toHaveURL(/\/pt\/login$/)
 	})
 
+	test('servidor fora do ar não desloga; sessão encerrada em outro lugar desloga', async ({ page }) => {
+		const user = newUser()
+		expect((await register(page.request, user)).status()).toBe(201)
+		await page.route('**/api/v1/auth/me', (route) => route.fulfill({ status: 503, body: 'fora do ar' }))
+		const failed = page.waitForResponse((response) => response.url().endsWith('/auth/me'))
+		await page.goto('/pt/profile')
+		await failed
+		await page.unroute('**/api/v1/auth/me')
+		await expect(page.getByTestId('profile-page')).toBeVisible()
+
+		const nickname = page.getByLabel(t.profile.nickname, { exact: true })
+		await nickname.fill('digitando')
+		const checked = page.waitForResponse((response) => response.url().endsWith('/auth/me'))
+		await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')))
+		await checked
+		await expect(nickname).toHaveValue('digitando')
+
+		await logout(page.request, user)
+		await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')))
+		await page.waitForURL('**/pt/login')
+	})
+
 	test('rota protegida sem sessão não mostra o perfil', async ({ page }) => {
 		await page.goto('/pt/profile')
 

@@ -24,8 +24,8 @@ export function AppShell({ children }: AppShellProps) {
 	const [open, setOpen] = React.useState(false)
 
 	return (
-		<AuthProvider>
-			<ToastProvider>
+		<ToastProvider>
+			<AuthProvider>
 				<ImpersonationConsumer />
 				<ServiceWorkerRegistrar />
 				<ForceAppUpdate />
@@ -59,7 +59,7 @@ export function AppShell({ children }: AppShellProps) {
 						</main>
 					</div>
 				</div>
-			</ToastProvider>
-		</AuthProvider>
+			</AuthProvider>
+		</ToastProvider>
 	)
 }

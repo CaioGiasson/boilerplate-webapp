@@ -1,3 +1,4 @@
+import type { AppLocale } from '@/constants/texts'
 import UseCaseMasterPort, { Injectables } from '@/masterPorts/UseCase.masterport'
 import AuditEventRepository from '@/repositories/AuditEvent.repository'
 import UserRepository, { isUniqueConstraintError, type PublicUser } from '@/repositories/User.repository'
@@ -5,7 +6,7 @@ import { ConflictError, NotFoundError, ValidationError } from '@/errors'
 import { getEmailService } from '@/services/Email/Email.service'
 import type { EmailPort } from '@/services/Email/email.port'
 import { getAppBaseUrl } from '@/config/env'
-import { buildAccountVerifiedMail, buildEmailVerificationMail } from '@/utils/emailMessages'
+import { buildAccountVerifiedMail, buildEmailChallengeMail } from '@/utils/emailMessages'
 import {
 	EMAIL_CODE_LENGTH,
 	createEmailToken,
@@ -19,7 +20,7 @@ import { sendEmailChallenge } from '@/utils/sendEmailChallenge'
 
 type Input = {
 	token: string
-	locale?: string
+	locale?: AppLocale
 }
 
 type Output = {
@@ -53,17 +54,16 @@ export default class ConfirmEmailChallenge extends UseCaseMasterPort<Input, Outp
 			throw new ValidationError('Invalid or expired token')
 		}
 
-		const locale = input.locale?.trim() || 'en'
+		const locale = input.locale ?? 'en'
 
 		if (user.emailTokenPurpose === 'verify') {
 			const updated = await userRepository.markEmailVerified(user.id)
 			injectables.afterCommit(async () => {
 				try {
-					const mail = buildAccountVerifiedMail()
+					const mail = buildAccountVerifiedMail({ appBaseUrl: getAppBaseUrl(), locale })
 					await this.emailService.send({
 						to: updated.email,
-						subject: mail.subject,
-						text: mail.text,
+						...mail,
 					})
 				} catch (error: unknown) {
 					LogManager.error('Failed to send account-verified email', error)
@@ -84,7 +84,7 @@ export default class ConfirmEmailChallenge extends UseCaseMasterPort<Input, Outp
 				expiresAt: emailTokenExpiresAt(),
 				pendingEmail,
 			})
-			const mail = buildEmailVerificationMail({
+			const mail = buildEmailChallengeMail({
 				appBaseUrl: getAppBaseUrl(),
 				locale,
 				token,
@@ -93,7 +93,7 @@ export default class ConfirmEmailChallenge extends UseCaseMasterPort<Input, Outp
 			injectables.afterCommit(() =>
 				sendEmailChallenge({
 					emailService: this.emailService,
-					message: { to: pendingEmail, subject: mail.subject, text: mail.text },
+					message: { to: pendingEmail, ...mail },
 					previous: user,
 					sentHash: nextHash,
 				})

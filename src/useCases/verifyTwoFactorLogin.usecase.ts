@@ -1,3 +1,4 @@
+import type { AppLocale } from '@/constants/texts'
 import UseCaseMasterPort, { Injectables } from '@/masterPorts/UseCase.masterport'
 import { UnauthorizedError, ValidationError } from '@/errors'
 import AuditEventRepository from '@/repositories/AuditEvent.repository'
@@ -19,6 +20,8 @@ type Input = SecondFactorInput & {
 	challengeToken: string
 	/** UUID do cookie HttpOnly `app-device` (server-side). */
 	deviceCookie?: string | null
+	/** Idioma do pedido, usado no e-mail quando a pessoa não escolheu um nas configurações. */
+	locale?: AppLocale
 }
 
 const INVALID_CHALLENGE_MESSAGE = 'Invalid two-factor challenge'
@@ -66,6 +69,12 @@ export default class VerifyTwoFactorLogin extends UseCaseMasterPort<Input, Compl
 			})
 		}
 
-		return completeLogin({ user, deviceCookie: input.deviceCookie, injectables, emailService: this.emailService })
+		return completeLogin({
+			user,
+			deviceCookie: input.deviceCookie,
+			locale: input.locale,
+			injectables,
+			emailService: this.emailService,
+		})
 	}
 }

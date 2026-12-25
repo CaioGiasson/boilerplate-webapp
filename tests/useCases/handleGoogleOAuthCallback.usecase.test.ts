@@ -140,6 +140,7 @@ describe('HandleGoogleOAuthCallback', () => {
 			state: 'state-ok',
 			stateCookie: 'cookie',
 			deviceCookie: KNOWN_DEVICE,
+			locale: 'pt',
 		})
 
 		expect(result.kind).toBe('session')
@@ -147,6 +148,7 @@ describe('HandleGoogleOAuthCallback', () => {
 		expect(result.redirectPath).toBe('/')
 		expect(result.device).toBe(KNOWN_DEVICE)
 		expect(email.send).toHaveBeenCalledTimes(1)
+		expect(email.send).toHaveBeenCalledWith(expect.objectContaining({ subject: 'Novo acesso à sua conta no App' }))
 	})
 
 	it('conta com senha sem Google → pending link', async () => {

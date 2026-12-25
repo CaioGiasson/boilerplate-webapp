@@ -1,5 +1,5 @@
 import type { Prisma } from '@prisma/client'
-import { locales } from '@/constants/texts/types'
+import { locales, type AppLocale } from '@/constants/texts/types'
 import { ValidationError } from '@/errors'
 
 export const SETTINGS_KEYS = {
@@ -87,6 +87,12 @@ export default class SettingsManager {
 	static get(user: SettingsUser, key: string): Prisma.JsonValue | undefined {
 		const entry = SettingsManager.list(user).find((item) => item.key === key)
 		return entry?.value
+	}
+
+	/** Idioma escolhido pela pessoa; sem escolha, o do pedido e, por fim, inglês. */
+	static locale(user: SettingsUser, requestLocale: AppLocale = 'en'): AppLocale {
+		const chosen = SettingsManager.get(user, SETTINGS_KEYS.LANGUAGE)
+		return locales.find((locale) => locale === chosen) ?? requestLocale
 	}
 
 	/**

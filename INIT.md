@@ -122,8 +122,8 @@ Para cada área: **estado** (o que já funciona), **liga/desliga** (como se conf
 
 ### 3.10 E-mail transacional
 
-- **Estado:** Brevo (obrigatório em produção); `none`/`disabled` só em dev. Usado em verificação, troca de e-mail, recuperação de senha e aviso de novo dispositivo.
-- **Perguntas:** Brevo é o provedor? Domínio e remetente (`EMAIL_FROM`)? Precisa de **outros e-mails** (boas-vindas, relatórios, convites, recibos)? Templates com marca? Idiomas dos e-mails?
+- **Estado:** Brevo (obrigatório em produção); `none`/`disabled` só em dev. Usado em verificação, troca de e-mail, recuperação de senha e aviso de novo dispositivo. Modelo único em HTML e texto, nos três idiomas; marca em `src/constants/emailBrand.ts`, textos em `emailTexts.ts`.
+- **Perguntas:** Brevo é o provedor? Domínio e remetente (`EMAIL_FROM`)? Precisa de **outros e-mails** (boas-vindas, relatórios, convites, recibos)? Cores, logo e tom dos textos?
 
 ### 3.11 Notificações in-app e Web Push (opcional)
 

@@ -117,7 +117,7 @@ describe('DeleteUserAccount', () => {
 		expect(sendMail).toHaveBeenCalledWith(
 			expect.objectContaining({
 				to: 'ada@example.com',
-				subject: expect.stringContaining('quarentena'),
+				subject: expect.stringContaining('Pedido de exclusão da sua conta'),
 			})
 		)
 

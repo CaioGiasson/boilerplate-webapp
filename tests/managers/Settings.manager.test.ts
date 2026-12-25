@@ -43,6 +43,12 @@ describe('SettingsManager', () => {
 		expect(listed).toEqual([{ key: SETTINGS_KEYS.DARK_MODE, value: true }])
 	})
 
+	it('idioma: o escolhido, senão o do pedido, senão inglês', () => {
+		expect(SettingsManager.locale({ settings: [{ key: 'language', value: 'es' }] }, 'pt')).toBe('es')
+		expect(SettingsManager.locale({ settings: [{ key: 'language', value: 'xx' }] }, 'pt')).toBe('pt')
+		expect(SettingsManager.locale({ settings: [] })).toBe('en')
+	})
+
 	it('rejeita keys inválidas no set', () => {
 		const user = { settings: [] }
 

@@ -1,3 +1,4 @@
+import type { AppLocale } from '@/constants/texts'
 import type { Prisma } from '@prisma/client'
 import LogManager from '@/managers/Log.manager'
 import UseCaseMasterPort, { Injectables } from '@/masterPorts/UseCase.masterport'
@@ -9,7 +10,7 @@ import { getAppBaseUrl, getJwtTtlSeconds } from '@/config/env'
 import { LEGAL_VERSIONS } from '@/constants/legal'
 import { getEmailService } from '@/services/Email/Email.service'
 import type { EmailPort } from '@/services/Email/email.port'
-import { buildEmailVerificationMail } from '@/utils/emailMessages'
+import { buildEmailChallengeMail } from '@/utils/emailMessages'
 import { createEmailToken, emailTokenExpiresAt } from '@/utils/emailToken'
 import { assertPasswordPolicy, hashPassword } from '@/utils/password'
 import { createSessionDeviceId, signSessionToken } from '@/utils/session'
@@ -27,7 +28,7 @@ type Input = {
 	acceptedTerms: boolean
 	acceptedPrivacy: boolean
 	settings?: SettingEntry[]
-	locale?: string
+	locale?: AppLocale
 }
 
 type Output = {
@@ -115,16 +116,15 @@ export default class RegisterUser extends UseCaseMasterPort<Input, Output> {
 
 			injectables.afterCommit(async () => {
 				try {
-					const mail = buildEmailVerificationMail({
+					const mail = buildEmailChallengeMail({
 						appBaseUrl: getAppBaseUrl(),
-						locale: input.locale?.trim() || 'en',
+						locale: input.locale ?? 'en',
 						token: emailToken,
 						purpose: 'verify',
 					})
 					await this.emailService.send({
 						to: user.email,
-						subject: mail.subject,
-						text: mail.text,
+						...mail,
 					})
 				} catch (error: unknown) {
 					LogManager.error('Failed to send verification email after register', error)

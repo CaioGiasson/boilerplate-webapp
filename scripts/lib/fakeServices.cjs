@@ -16,7 +16,7 @@ const page = (title, body) => `<!doctype html><html lang="pt-BR"><meta charset="
 <meta name="viewport" content="width=device-width"><title>${title}</title>
 <style>body{font:16px/1.5 system-ui;max-width:46rem;margin:2rem auto;padding:0 1rem;color-scheme:light dark}
 article{border:1px solid #8886;border-radius:8px;padding:1rem;margin:1rem 0}pre{white-space:pre-wrap;overflow-wrap:anywhere;font:inherit}
-h2{font-size:1rem;margin:0}small{opacity:.7}</style><h1>${title}</h1>${body}</html>`
+iframe{width:100%;height:34rem;border:0;margin:1rem 0;color-scheme:light}h2{font-size:1rem;margin:0}small{opacity:.7}</style><h1>${title}</h1>${body}</html>`
 
 function mailboxPage(messages) {
 	if (messages.length === 0)
@@ -24,7 +24,8 @@ function mailboxPage(messages) {
 	const items = messages.map(
 		(message) =>
 			`<article><h2>${escapeHtml(message.subject)}</h2><small>Para ${escapeHtml(message.to.join(', '))}, ${escapeHtml(message.sentAt)}</small>` +
-			`<pre>${linkify(escapeHtml(message.text || message.html))}</pre></article>`
+			(message.html && `<iframe sandbox="allow-popups" srcdoc="${escapeHtml(message.html)}"></iframe>`) +
+			`<details${message.html ? '' : ' open'}><summary>Texto simples</summary><pre>${linkify(escapeHtml(message.text))}</pre></details></article>`
 	)
 	return page('E-mails da demo', items.join(''))
 }

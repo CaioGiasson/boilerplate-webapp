@@ -1,3 +1,4 @@
+import type { AppLocale } from '@/constants/texts'
 import LogManager from '@/managers/Log.manager'
 import UseCaseMasterPort, { Injectables } from '@/masterPorts/UseCase.masterport'
 import UserRepository from '@/repositories/User.repository'
@@ -5,12 +6,12 @@ import { ValidationError } from '@/errors'
 import { getEmailService } from '@/services/Email/Email.service'
 import type { EmailPort } from '@/services/Email/email.port'
 import { getAppBaseUrl } from '@/config/env'
-import { buildPasswordResetMail } from '@/utils/emailMessages'
+import { buildEmailChallengeMail } from '@/utils/emailMessages'
 import { createEmailToken, emailTokenExpiresAt } from '@/utils/emailToken'
 
 type Input = {
 	email: string
-	locale?: string
+	locale?: AppLocale
 }
 
 type Output = {
@@ -49,17 +50,17 @@ export default class ForgotPassword extends UseCaseMasterPort<Input, Output> {
 				pendingEmail: null,
 			})
 
-			const mail = buildPasswordResetMail({
+			const mail = buildEmailChallengeMail({
 				appBaseUrl: getAppBaseUrl(),
-				locale: input.locale?.trim() || 'en',
+				locale: input.locale ?? 'en',
 				token,
+				purpose: 'password_reset',
 			})
 			injectables.afterCommit(async () => {
 				try {
 					await this.emailService.send({
 						to: user.email,
-						subject: mail.subject,
-						text: mail.text,
+						...mail,
 					})
 				} catch (error: unknown) {
 					// Always same HTTP outcome (SEC-I03); do not leak delivery failure.

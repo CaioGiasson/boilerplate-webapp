@@ -65,8 +65,7 @@ export default class CancelAccountDeletion extends UseCaseMasterPort<Input, Outp
 				})
 				await this.emailService.send({
 					to: restored.email,
-					subject: mail.subject,
-					text: mail.text,
+					...mail,
 				})
 			} catch (error: unknown) {
 				LogManager.error('Failed to send account deletion cancelled email', error)

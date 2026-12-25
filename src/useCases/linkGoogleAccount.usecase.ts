@@ -1,3 +1,6 @@
+import SettingsManager from '@/managers/Settings.manager'
+import { getAppBaseUrl } from '@/config/env'
+import type { AppLocale } from '@/constants/texts'
 import LogManager from '@/managers/Log.manager'
 import UseCaseMasterPort, { Injectables } from '@/masterPorts/UseCase.masterport'
 import ActiveSessionRepository from '@/repositories/ActiveSession.repository'
@@ -18,6 +21,8 @@ type Input = {
 	password: string
 	pendingCookie?: string | null
 	deviceCookie?: string | null
+	/** Idioma do pedido, usado no e-mail quando a pessoa não escolheu um nas configurações. */
+	locale?: AppLocale
 }
 
 type Output = {
@@ -103,11 +108,13 @@ export default class LinkGoogleAccount extends UseCaseMasterPort<Input, Output> 
 		if (working.emailVerifiedAt) {
 			injectables.afterCommit(async () => {
 				try {
-					const mail = buildNewLoginMail()
+					const mail = buildNewLoginMail({
+						appBaseUrl: getAppBaseUrl(),
+						locale: SettingsManager.locale(working, input.locale),
+					})
 					await this.emailService.send({
 						to: working.email,
-						subject: mail.subject,
-						text: mail.text,
+						...mail,
 					})
 				} catch (error: unknown) {
 					LogManager.error('Failed to send new-login email after Google link', error)

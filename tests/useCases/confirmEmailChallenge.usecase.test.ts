@@ -99,7 +99,7 @@ describe('ConfirmEmailChallenge', () => {
 		expect(emailService.send).toHaveBeenCalledWith(
 			expect.objectContaining({
 				to: 'ada@example.com',
-				subject: expect.stringMatching(/verified/i),
+				subject: 'Your App account is confirmed',
 			})
 		)
 	})

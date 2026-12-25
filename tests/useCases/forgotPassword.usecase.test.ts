@@ -133,8 +133,8 @@ describe('ForgotPassword', () => {
 		expect(emailService.send).toHaveBeenCalledWith(
 			expect.objectContaining({
 				to: 'ada@example.com',
-				subject: expect.any(String),
-				text: expect.stringMatching(/password reset code is:\n\n[A-Z0-9]{8}\n/),
+				subject: 'Redefina sua senha do App',
+				text: expect.stringMatching(/\n\n[A-Z0-9]{8}\n\n/),
 			})
 		)
 		expect(emailService.send).toHaveBeenCalledWith(

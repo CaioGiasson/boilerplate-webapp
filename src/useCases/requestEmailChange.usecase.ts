@@ -1,10 +1,11 @@
+import type { AppLocale } from '@/constants/texts'
 import UseCaseMasterPort, { Injectables } from '@/masterPorts/UseCase.masterport'
 import UserRepository, { type PublicUser } from '@/repositories/User.repository'
 import { NotFoundError, ValidationError } from '@/errors'
 import { getEmailService } from '@/services/Email/Email.service'
 import type { EmailPort } from '@/services/Email/email.port'
 import { getAppBaseUrl } from '@/config/env'
-import { buildEmailVerificationMail } from '@/utils/emailMessages'
+import { buildEmailChallengeMail } from '@/utils/emailMessages'
 import { createEmailToken, emailTokenExpiresAt } from '@/utils/emailToken'
 import { verifyPassword } from '@/utils/password'
 import { toPublicUserWithSignedPhoto } from '@/utils/publicUserAccess'
@@ -16,7 +17,7 @@ type Input = {
 	userId: string
 	password: string
 	newEmail: string
-	locale?: string
+	locale?: AppLocale
 }
 
 type Output = {
@@ -91,16 +92,16 @@ export default class RequestEmailChange extends UseCaseMasterPort<Input, Output>
 			pendingEmail: newEmail,
 		})
 
-		const mail = buildEmailVerificationMail({
+		const mail = buildEmailChallengeMail({
 			appBaseUrl: getAppBaseUrl(),
-			locale: input.locale?.trim() || 'en',
+			locale: input.locale ?? 'en',
 			token,
 			purpose: 'change_old',
 		})
 		injectables.afterCommit(() =>
 			sendEmailChallenge({
 				emailService: this.emailService,
-				message: { to: user.email, subject: mail.subject, text: mail.text },
+				message: { to: user.email, ...mail },
 				previous: user,
 				sentHash: hash,
 			})

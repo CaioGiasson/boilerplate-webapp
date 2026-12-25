@@ -18,6 +18,7 @@ export function buildVerifiedSession(overrides: VerifiedSessionOverrides = {}): 
 		token: 'test.jwt.token',
 		jti: 'jti-1',
 		iat: 1_700_000_000,
+		issuedAtMs: 1_700_000_000_000,
 		exp: 1_700_086_400,
 		...overrides,
 	}

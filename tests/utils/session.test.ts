@@ -1,5 +1,5 @@
 import { SignJWT } from 'jose'
-import { getJwtSecret } from '@/config/env'
+import { getJwtAudience, getJwtIssuer, getJwtSecret } from '@/config/env'
 import {
 	DEVICE_COOKIE_NAME,
 	HOST_SESSION_COOKIE_NAME,
@@ -10,6 +10,7 @@ import {
 	readSessionCookieValue,
 	signSessionToken,
 	verifySessionToken,
+	wasIssuedBeforeRevocation,
 } from '@/utils/session'
 import { UnauthorizedError } from '@/errors'
 
@@ -40,6 +41,24 @@ describe('session JWT', () => {
 		expect(session.jti).toBe(signed.jti)
 		expect(session.token).toBe(signed.token)
 		expect(session.exp).toBe(signed.exp)
+	})
+
+	it('token emitido antes da claim iatMs continua válido e usa o segundo do iat', async () => {
+		const issued = Math.floor(Date.now() / 1000)
+		const token = await new SignJWT({ userId: 'user-1', device: 'web' })
+			.setProtectedHeader({ alg: 'HS256' })
+			.setJti('jti-antigo')
+			.setIssuer(getJwtIssuer())
+			.setAudience(getJwtAudience())
+			.setIssuedAt(issued)
+			.setExpirationTime('1h')
+			.sign(getJwtSecret())
+
+		const session = await verifySessionToken(token)
+		expect(session.issuedAtMs).toBe(issued * 1000)
+		expect(wasIssuedBeforeRevocation(session, null)).toBe(false)
+		expect(wasIssuedBeforeRevocation(session, new Date(issued * 1000 - 1))).toBe(false)
+		expect(wasIssuedBeforeRevocation(session, new Date(issued * 1000 + 1))).toBe(true)
 	})
 
 	it('rejeita token sem iss/aud', async () => {

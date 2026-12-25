@@ -30,7 +30,10 @@ export type VerifiedSession = SessionClaims & {
 	token: string
 	jti: string
 	exp: number
+	/** Unix seconds */
 	iat: number
+	/** Emissão em milissegundos; token emitido antes de existir a claim `iatMs` usa `iat`. */
+	issuedAtMs: number
 }
 
 export type SessionCookieRequestContext = {
@@ -77,12 +80,14 @@ export async function signSessionToken(
 ): Promise<SignedSessionToken> {
 	const ttlSeconds = options.ttlSeconds ?? getJwtTtlSeconds()
 	const jti = crypto.randomUUID()
-	const nowSeconds = Math.floor(Date.now() / 1000)
+	const issuedAtMs = Date.now()
+	const nowSeconds = Math.floor(issuedAtMs / 1000)
 	const exp = nowSeconds + ttlSeconds
 
 	const token = await new SignJWT({
 		userId: claims.userId,
 		device: claims.device,
+		iatMs: issuedAtMs,
 		...(claims.sessionType ? { sessionType: claims.sessionType } : {}),
 		...(claims.impersonatedBy ? { impersonatedBy: claims.impersonatedBy } : {}),
 	})
@@ -126,12 +131,24 @@ export async function verifySessionToken(token: string): Promise<VerifiedSession
 			jti,
 			exp,
 			iat,
+			issuedAtMs: typeof payload.iatMs === 'number' ? payload.iatMs : iat * 1000,
 			...(sessionType ? { sessionType } : {}),
 			...(impersonatedBy ? { impersonatedBy } : {}),
 		}
 	} catch {
 		throw new UnauthorizedError('Invalid session token')
 	}
+}
+
+/**
+ * Se a sessão saiu antes da última revogação em massa (`User.sessionsRevokedAt`). Compara em milissegundos:
+ * o `iat` do JWT só tem segundos, e o login feito logo depois da revogação nasceria revogado.
+ */
+export function wasIssuedBeforeRevocation(
+	session: Pick<VerifiedSession, 'issuedAtMs'>,
+	sessionsRevokedAt: Date | null
+): boolean {
+	return session.issuedAtMs < (sessionsRevokedAt?.getTime() ?? 0)
 }
 
 /** Emite o JWT de impersonamento (10 min, sem renovação). O consumo é feito por `POST /api/v1/auth/impersonate`. */

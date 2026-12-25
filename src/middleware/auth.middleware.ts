@@ -8,6 +8,7 @@ import {
 	isImpersonationSession,
 	readSessionCookieValue,
 	verifySessionToken,
+	wasIssuedBeforeRevocation,
 	type VerifiedSession,
 } from '@/utils/session'
 import type { Prisma } from '@prisma/client'
@@ -57,7 +58,7 @@ export async function requireAuth(
 		throw new UnauthorizedError('Authentication required')
 	}
 
-	if (user.sessionsRevokedAt && session.iat * 1000 < user.sessionsRevokedAt.getTime()) {
+	if (wasIssuedBeforeRevocation(session, user.sessionsRevokedAt)) {
 		throw new UnauthorizedError('Session has been revoked')
 	}
 
@@ -100,7 +101,7 @@ export async function requireAuthForDeletionDecision(
 		throw new UnauthorizedError('Account deletion quarantine has expired', 'ACCOUNT_DELETION_EXPIRED')
 	}
 
-	if (user.sessionsRevokedAt && session.iat * 1000 < user.sessionsRevokedAt.getTime()) {
+	if (wasIssuedBeforeRevocation(session, user.sessionsRevokedAt)) {
 		throw new UnauthorizedError('Session has been revoked')
 	}
 
@@ -134,7 +135,7 @@ export async function tryAuthFromToken(
 			return null
 		}
 
-		if (user.sessionsRevokedAt && session.iat * 1000 < user.sessionsRevokedAt.getTime()) {
+		if (wasIssuedBeforeRevocation(session, user.sessionsRevokedAt)) {
 			return null
 		}
 

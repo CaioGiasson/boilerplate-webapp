@@ -17,6 +17,8 @@ type Input = {
 	password: string
 	/** UUID do cookie HttpOnly `app-device` (server-side). Ignorar body do cliente. */
 	deviceCookie?: string | null
+	/** Navegador e sistema, para a lista de sessões (`describeDevice`). */
+	deviceName?: string | null
 	/** Idioma do pedido, usado no e-mail quando a pessoa não escolheu um nas configurações. */
 	locale?: AppLocale
 }
@@ -86,6 +88,7 @@ export default class LoginUser extends UseCaseMasterPort<Input, Output> {
 		return completeLogin({
 			user,
 			deviceCookie: input.deviceCookie,
+			deviceName: input.deviceName,
 			locale: input.locale,
 			injectables,
 			emailService: this.emailService,

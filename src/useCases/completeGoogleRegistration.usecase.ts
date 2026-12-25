@@ -15,6 +15,7 @@ import { verifyGoogleOAuthPendingToken, type GoogleOAuthPendingClaims } from '@/
 import { toPublicUserWithSignedPhoto } from '@/utils/publicUserAccess'
 import { validateAdultBirthDate } from '@/utils/ageGate'
 import { resolveSessionDeviceId, signSessionToken } from '@/utils/session'
+import { linkGoogle } from '@/useCases/shared/linkGoogle'
 import { safeReturnUrl } from '@/utils/safeReturnUrl'
 import { runTransactionThenStorage, type RootPrismaClient } from '@/utils/workUnitPhases'
 
@@ -24,6 +25,8 @@ type Input = {
 	acceptedPrivacy: boolean
 	pendingCookie?: string | null
 	deviceCookie?: string | null
+	/** Navegador e sistema, para a lista de sessões (`describeDevice`). */
+	deviceName?: string | null
 	/** Idioma da tela do cadastro: vira a preferência da conta. */
 	locale?: AppLocale
 }
@@ -114,11 +117,11 @@ export default class CompleteGoogleRegistration extends UseCaseMasterPort<Input,
 		const existing = await userRepository.findByEmail(pending.email)
 		if (existing) {
 			// Race: another request created the account — treat as login if already Google-linked or passwordless.
-			if (!existing.googleLinkedAt && existing.passwordHash) {
+			if (!existing.googleLinkedAt && (existing.passwordHash || !pending.emailVerified)) {
 				throw new ConflictError('Could not complete registration')
 			}
-			const user = existing.googleLinkedAt ? existing : await userRepository.linkGoogle(existing.id)
-			const session = await this.mintSession(user, input.deviceCookie, pending.returnUrl, injectables)
+			const user = existing.googleLinkedAt ? existing : await linkGoogle(existing, 'automatic', injectables)
+			const session = await this.mintSession(user, input, pending.returnUrl, injectables)
 			return { user, isNew: false, session }
 		}
 
@@ -144,17 +147,17 @@ export default class CompleteGoogleRegistration extends UseCaseMasterPort<Input,
 			dateOfBirth: birthCheck.date,
 			ageVerifiedAt: acceptedAt,
 		})
-		const session = await this.mintSession(user, input.deviceCookie, pending.returnUrl, injectables)
+		const session = await this.mintSession(user, input, pending.returnUrl, injectables)
 		return { user, isNew: true, session }
 	}
 
 	private async mintSession(
 		user: Awaited<ReturnType<UserRepository['create']>>,
-		deviceCookie: string | null | undefined,
+		input: Input,
 		returnUrl: string,
 		injectables: Injectables
 	): Promise<Omit<Output, 'user'>> {
-		const device = resolveSessionDeviceId(deviceCookie)
+		const device = resolveSessionDeviceId(input.deviceCookie)
 		const { token, jti, exp } = await signSessionToken({
 			userId: user.id,
 			device,
@@ -165,6 +168,7 @@ export default class CompleteGoogleRegistration extends UseCaseMasterPort<Input,
 			userId: user.id,
 			jti,
 			device,
+			deviceName: input.deviceName,
 			exp,
 		})
 

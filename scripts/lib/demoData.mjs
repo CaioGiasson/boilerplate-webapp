@@ -108,10 +108,14 @@ export async function seedDemo(env) {
 
 		const { marina, rafael, beatriz } = users
 		await prisma.activeSession.createMany({
-			data: [3, 50].map((hours) => ({
+			data: [
+				[3, 'Safari · iPhone'],
+				[50, 'Chrome · Windows'],
+			].map(([hours, deviceName]) => ({
 				userId: marina.id,
 				jtiHash: createHash('sha256').update(randomUUID()).digest('hex'),
 				device: randomUUID(),
+				deviceName,
 				createdAt: ago(hours),
 				exp: ago(-24 * 5),
 			})),

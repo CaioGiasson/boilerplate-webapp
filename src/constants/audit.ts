@@ -12,6 +12,7 @@ export const AUDIT_ACTIONS = [
 	'user.account_deletion_requested',
 	'user.account_deletion_cancelled',
 	'user.account_deletion_kept',
+	'user.google_linked',
 	'user.two_factor_enabled',
 	'user.two_factor_disabled',
 	'user.two_factor_recovery_regenerated',

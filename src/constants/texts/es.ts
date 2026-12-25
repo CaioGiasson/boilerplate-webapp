@@ -404,6 +404,7 @@ const es: AppMessages = {
 			user_account_deletion_requested: 'Eliminación de cuenta solicitada',
 			user_account_deletion_cancelled: 'Eliminación de cuenta cancelada',
 			user_account_deletion_kept: 'Eliminación de cuenta mantenida',
+			user_google_linked: 'Google vinculado',
 			user_two_factor_enabled: '2FA activado',
 			user_two_factor_disabled: '2FA desactivado',
 			user_two_factor_recovery_regenerated: 'Códigos de recuperación generados',

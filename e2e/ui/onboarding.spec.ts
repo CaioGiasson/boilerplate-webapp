@@ -1,8 +1,8 @@
-import { expect, test, type APIRequestContext } from '@playwright/test'
+import { expect, test, type APIRequestContext, type Page } from '@playwright/test'
 import sharp from 'sharp'
 import { EMAIL_TEXTS } from '../../src/constants/emailTexts'
 import { messagesByLocale } from '../../src/constants/texts'
-import { deleteE2eUsers, disconnectDb } from '../support/db'
+import { deleteE2eUsers, disconnectDb, markEmailVerified } from '../support/db'
 import { newUser, register } from '../support/api'
 import { E2E_FAKES_URL } from '../support/env'
 
@@ -99,11 +99,42 @@ test('foto de perfil é gravada no armazenamento e volta na tela', async ({ page
 	await expect(page.getByTestId('nav-account')).toContainText(initials)
 })
 
-test('entrar com Google com e-mail novo leva a concluir o cadastro', async ({ page }) => {
+async function signInWithGoogle(page: Page, email: string): Promise<void> {
 	await page.goto('/pt/login')
 	await page.getByText(t.auth.continueWithGoogle).click()
-	await page.getByLabel('Outro e-mail').fill(newUser().email)
+	await page.getByLabel('Outro e-mail').fill(email)
 	await page.getByRole('button', { name: 'Continuar', exact: true }).click()
+}
+
+test('entrar com Google com e-mail novo leva a concluir o cadastro', async ({ page }) => {
+	await signInWithGoogle(page, newUser().email)
 
 	await expect(page.getByRole('heading', { name: t.auth.googleRegisterTitle })).toBeVisible()
+})
+
+test('Google na conta com senha: só vincula sozinho com o e-mail confirmado', async ({ page, request }) => {
+	const user = newUser()
+	await register(request, user)
+
+	await signInWithGoogle(page, user.email)
+	await expect(page.getByRole('heading', { name: t.auth.googleLinkTitle })).toBeVisible()
+
+	await markEmailVerified(user.email)
+	await signInWithGoogle(page, user.email)
+	await expect(page.getByTestId('nav-account')).toBeVisible()
+	await expect
+		.poll(async () => {
+			const messages = (await (await request.get(`${E2E_FAKES_URL}/messages`)).json()) as {
+				to: string[]
+				subject: string
+			}[]
+			return messages.find(({ to }) => to.includes(user.email))?.subject
+		})
+		.toBe(EMAIL_TEXTS.pt.googleLinked.subject)
+
+	await page.goto('/pt/profile')
+	await page.getByText(t.profile.activeSessions).click()
+	await expect(page.getByTestId('active-session-item').filter({ hasText: t.profile.sessionCurrent })).toContainText(
+		/Chrome · \S+/
+	)
 })

@@ -17,6 +17,7 @@ const MAILS: Record<string, (locale: AppLocale) => RenderedEmail> = {
 	password_reset: challenge('password_reset'),
 	accountVerified: (locale) => messages.buildAccountVerifiedMail({ appBaseUrl, locale }),
 	newLogin: (locale) => messages.buildNewLoginMail({ appBaseUrl, locale }),
+	googleLinked: (locale) => messages.buildGoogleLinkedMail({ appBaseUrl, locale }),
 	deletionRequested: (locale) =>
 		messages.buildAccountDeletionQuarantineMail({ appBaseUrl, locale, requestedAt: date, deadlineAt: date }),
 	deletionCancelled: (locale) =>

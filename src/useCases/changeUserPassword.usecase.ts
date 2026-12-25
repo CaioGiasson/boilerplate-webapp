@@ -14,6 +14,8 @@ type Input = {
 	currentPassword: string
 	newPassword: string
 	newPasswordConfirmation: string
+	/** Navegador e sistema, para a lista de sessões (`describeDevice`). */
+	deviceName?: string | null
 }
 
 type Output = {
@@ -93,6 +95,7 @@ export default class ChangeUserPassword extends UseCaseMasterPort<Input, Output>
 			userId: input.userId,
 			jti,
 			device,
+			deviceName: input.deviceName,
 			exp,
 		})
 		await activeSessionRepository.deleteAllForUserExceptJti(input.userId, jti)

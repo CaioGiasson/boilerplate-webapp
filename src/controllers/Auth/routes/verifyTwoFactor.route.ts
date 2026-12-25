@@ -2,6 +2,7 @@ import { z } from 'zod'
 import { NextRequest, NextResponse } from 'next/server'
 import VerifyTwoFactorLogin from '@/useCases/verifyTwoFactorLogin.usecase'
 import { ValidationError } from '@/errors'
+import { describeDevice } from '@/utils/deviceName'
 import { handleRoute, parseJsonBodyUnknown } from '@/utils/routeHandler'
 import { assertTwoFactorIpRateLimit, assertTwoFactorUserRateLimit } from '@/middleware/rateLimit.middleware'
 import { assertSameOrigin } from '@/utils/csrfOrigin'
@@ -41,6 +42,7 @@ export default async function verifyTwoFactorRoute(
 		const result = await dependencies.verifyTwoFactorLoginUseCase.run({
 			...parsed.data,
 			deviceCookie: readDeviceCookieValue(request.cookies),
+			deviceName: describeDevice(request.headers.get('user-agent')),
 			locale: resolveRequestLocale(request),
 		})
 

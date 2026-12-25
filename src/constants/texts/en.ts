@@ -399,6 +399,7 @@ const en: AppMessages = {
 			user_account_deletion_requested: 'Account deletion requested',
 			user_account_deletion_cancelled: 'Account deletion cancelled',
 			user_account_deletion_kept: 'Account deletion kept',
+			user_google_linked: 'Google linked',
 			user_two_factor_enabled: '2FA enabled',
 			user_two_factor_disabled: '2FA disabled',
 			user_two_factor_recovery_regenerated: 'Recovery codes regenerated',

@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import RegisterUser from '@/useCases/registerUser.usecase'
 import ApiPresenter from '@/utils/Api.presenter'
 import { ValidationError } from '@/errors'
+import { describeDevice } from '@/utils/deviceName'
 import { handleRoute, parseJsonBodyUnknown } from '@/utils/routeHandler'
 import { assertAuthRateLimit, rateLimitKeyPartFromBody } from '@/middleware/rateLimit.middleware'
 import { assertSameOrigin } from '@/utils/csrfOrigin'
@@ -53,7 +54,11 @@ export default async function registerRoute(request: NextRequest, dependencies: 
 			await assertCaptcha(request, dependencies.captchaService, body, 'register')
 
 			const locale = resolveRequestLocale(request, parsed.data.locale)
-			const result = await dependencies.registerUserUseCase.run({ ...parsed.data, locale })
+			const result = await dependencies.registerUserUseCase.run({
+				...parsed.data,
+				locale,
+				deviceName: describeDevice(request.headers.get('user-agent')),
+			})
 			const response = NextResponse.json(ApiPresenter.success('User registered', { user: result.user }), {
 				status: 201,
 			})

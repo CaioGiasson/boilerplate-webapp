@@ -29,26 +29,46 @@ describe('decideGoogleOAuthCallback', () => {
 		})
 	})
 
-	it('usuário com senha sem Google → pending_link', () => {
-		const user = buildUser({ passwordHash: 'hash', googleLinkedAt: null })
-		const { decision } = decideGoogleOAuthCallback({
-			user,
-			google: { emailVerified: true },
-		})
-		expect(decision).toEqual({ action: 'pending_link' })
-	})
+	describe('conta ainda sem Google', () => {
+		const confirmed = { passwordHash: 'hash', googleLinkedAt: null, emailVerifiedAt: new Date() }
+		const decide = (overrides: Parameters<typeof buildUser>[0], emailVerified = true, matchedBy?: 'pendingEmail') =>
+			decideGoogleOAuthCallback({ user: buildUser(overrides), google: { emailVerified }, matchedBy }).decision
 
-	it('usuário sem senha → session com linkGoogle', () => {
-		const user = buildUser({ passwordHash: null, googleLinkedAt: null })
-		const { decision } = decideGoogleOAuthCallback({
-			user,
-			google: { emailVerified: false },
+		it('vincula sozinho quando os dois lados confirmaram o e-mail', () => {
+			expect(decide(confirmed)).toEqual({
+				action: 'session',
+				linkGoogle: true,
+				markVerified: false,
+				clearVerified: false,
+			})
 		})
-		expect(decision).toEqual({
-			action: 'session',
-			linkGoogle: true,
-			markVerified: false,
-			clearVerified: false,
+
+		it.each([
+			['e-mail da conta não confirmado', { ...confirmed, emailVerifiedAt: null }],
+			['troca de e-mail em andamento', { ...confirmed, pendingEmail: 'new@example.com' }],
+			['2FA ligado', { ...confirmed, twoFactorEnabledAt: new Date() }],
+		])('exige a senha: %s', (_case, overrides) => {
+			expect(decide(overrides)).toEqual({ action: 'pending_link' })
+		})
+
+		it('exige a senha quando o Google não confirmou o e-mail, com ou sem senha na conta', () => {
+			expect(decide(confirmed, false)).toEqual({ action: 'pending_link' })
+			expect(decide({ ...confirmed, passwordHash: null }, false)).toEqual({ action: 'pending_link' })
+		})
+
+		it('e-mail que só está pendente nunca vincula', () => {
+			expect(decide(confirmed, true, 'pendingEmail')).toEqual({ action: 'pending_link' })
+			expect(decide({ ...confirmed, passwordHash: null }, true, 'pendingEmail')).toEqual({
+				action: 'pending_link',
+			})
+		})
+
+		it('conta sem senha: o Google confirma o e-mail e vincula', () => {
+			expect(decide({ passwordHash: null, googleLinkedAt: null })).toMatchObject({
+				action: 'session',
+				linkGoogle: true,
+				markVerified: true,
+			})
 		})
 	})
 

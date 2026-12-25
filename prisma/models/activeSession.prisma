@@ -3,6 +3,8 @@ model ActiveSession {
   userId    String   @db.ObjectId
   jtiHash   String
   device    String
+  /// Navegador e sistema, como `Chrome · Windows`; nunca o user agent inteiro.
+  deviceName String?
   createdAt DateTime @default(now())
   exp       DateTime
 

@@ -896,6 +896,7 @@ paths:
                           - user.account_deletion_requested
                           - user.account_deletion_cancelled
                           - user.account_deletion_kept
+                          - user.google_linked
                           - user.two_factor_enabled
                           - user.two_factor_disabled
                           - user.two_factor_recovery_regenerated
@@ -1252,7 +1253,9 @@ paths:
                   schema: { type: string }
             responses:
                 '302':
-                    description: Sessão (cookie) ou pending register/link + redirect UI
+                    description: >-
+                        Sessão (cookie) ou pending register/link + redirect UI. Conta com o e-mail confirmado dos dois
+                        lados vincula o Google na hora; as demais com senha vão para a tela de vínculo
                 '400':
                     $ref: '#/components/responses/ValidationError'
                 '401':
@@ -1743,8 +1746,12 @@ paths:
                                                           properties:
                                                               id: { type: string }
                                                               device: { type: string }
+                                                              deviceName:
+                                                                  type: string
+                                                                  nullable: true
+                                                                  description: Navegador e sistema, como `Chrome · Windows`; nulo quando não reconhecido
                                                               createdAt: { type: string, format: date-time }
-                                                              exp: { type: integer }
+                                                              exp: { type: string, format: date-time }
                                                               current: { type: boolean }
         delete:
             tags: [users]

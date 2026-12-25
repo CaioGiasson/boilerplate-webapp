@@ -387,6 +387,7 @@ export type AppMessages = {
 			user_account_deletion_requested: string
 			user_account_deletion_cancelled: string
 			user_account_deletion_kept: string
+			user_google_linked: string
 			user_two_factor_enabled: string
 			user_two_factor_disabled: string
 			user_two_factor_recovery_regenerated: string

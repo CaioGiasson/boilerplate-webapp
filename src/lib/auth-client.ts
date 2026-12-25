@@ -340,6 +340,7 @@ export async function keepAccountDeletionRequest(): Promise<void> {
 export type ActiveSessionDto = {
 	id: string
 	device: string
+	deviceName: string | null
 	createdAt: string
 	exp: string
 	current: boolean

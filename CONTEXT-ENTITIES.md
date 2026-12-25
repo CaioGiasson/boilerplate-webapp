@@ -26,7 +26,7 @@ Sem relações Prisma declaradas: o vínculo é por `ObjectId` guardado (`userId
 | Model                   | Papel                                                                                                                          |
 | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
 | `User`                  | Conta. Soft delete por `deletedAt` (quarentena de 30 dias); depois anonimizada                                                 |
-| `ActiveSession`         | Sessões JWT listáveis (`jtiHash` único, `exp`)                                                                                 |
+| `ActiveSession`         | Sessões JWT listáveis (`jtiHash` único, `deviceName`, `exp`)                                                                   |
 | `SessionEvent`          | Revogações/logouts por `token` (hash do jti) com `exp`; consultado a cada requisição autenticada                               |
 | `File`                  | Registro de objeto no Spaces (`key` único, `status`, `sizeBytes`, `thumbnailKey/Url`); `pending` = envio direto não confirmado |
 | `FeatureFlag`           | Append-only por `key`; vigente = mais recente                                                                                  |

@@ -13,7 +13,8 @@ import { getEmailService } from '@/services/Email/Email.service'
 import type { EmailPort } from '@/services/Email/email.port'
 import { getGoogleOAuthService } from '@/services/GoogleOAuth/GoogleOAuth.service'
 import type { GoogleOAuthPort, GoogleUserInfo } from '@/services/GoogleOAuth/googleOAuth.port'
-import { buildNewLoginMail } from '@/utils/emailMessages'
+import { linkGoogle } from '@/useCases/shared/linkGoogle'
+import { buildGoogleLinkedMail, buildNewLoginMail } from '@/utils/emailMessages'
 import {
 	GOOGLE_OAUTH_COOKIE_TTL_SECONDS,
 	signGoogleOAuthPendingToken,
@@ -34,6 +35,8 @@ type Input = {
 	state?: string | null
 	stateCookie?: string | null
 	deviceCookie?: string | null
+	/** Navegador e sistema, para a lista de sessões (`describeDevice`). */
+	deviceName?: string | null
 	/** Idioma do pedido, usado no e-mail quando a pessoa não escolheu um nas configurações. */
 	locale?: AppLocale
 }
@@ -133,7 +136,7 @@ export default class HandleGoogleOAuthCallback extends UseCaseMasterPort<Input, 
 			if (!user?.deletedAt || !isWithinAccountDeletionQuarantine(user.deletedAt)) {
 				throw new UnauthorizedError('Invalid credentials')
 			}
-			return this.deletionDecisionResult(user, input.deviceCookie, flags, injectables)
+			return this.deletionDecisionResult(user, input, flags, injectables)
 		}
 
 		if (decision.action === 'pending_register') {
@@ -165,10 +168,10 @@ export default class HandleGoogleOAuthCallback extends UseCaseMasterPort<Input, 
 		}
 
 		if (decision.linkGoogle) {
-			working = await userRepository.linkGoogle(working.id)
+			working = await linkGoogle(working, 'automatic', injectables)
 		}
 
-		return this.sessionResult(working, input, returnUrl, flags, injectables)
+		return this.sessionResult(working, input, returnUrl, flags, decision.linkGoogle, injectables)
 	}
 
 	private async pendingResult(
@@ -203,11 +206,11 @@ export default class HandleGoogleOAuthCallback extends UseCaseMasterPort<Input, 
 
 	private async deletionDecisionResult(
 		user: UserEntity,
-		deviceCookie: string | null | undefined,
+		input: Input,
 		flags: GoogleCallbackFlags,
 		injectables: Injectables
 	): Promise<GoogleOAuthCallbackDeletionDecisionResult> {
-		const device = resolveSessionDeviceId(deviceCookie)
+		const device = resolveSessionDeviceId(input.deviceCookie)
 		const { token, jti, exp } = await signSessionToken({
 			userId: user.id,
 			device,
@@ -218,6 +221,7 @@ export default class HandleGoogleOAuthCallback extends UseCaseMasterPort<Input, 
 			userId: user.id,
 			jti,
 			device,
+			deviceName: input.deviceName,
 			exp,
 		})
 
@@ -239,6 +243,7 @@ export default class HandleGoogleOAuthCallback extends UseCaseMasterPort<Input, 
 		input: Input,
 		returnUrl: string,
 		flags: GoogleCallbackFlags,
+		newlyLinked: boolean,
 		injectables: Injectables
 	): Promise<GoogleOAuthCallbackSessionResult> {
 		const device = resolveSessionDeviceId(input.deviceCookie)
@@ -252,14 +257,15 @@ export default class HandleGoogleOAuthCallback extends UseCaseMasterPort<Input, 
 			userId: user.id,
 			jti,
 			device,
+			deviceName: input.deviceName,
 			exp,
 		})
 
-		// Google login: always send new-login alert when email is verified (best-effort).
+		// Todo login com Google avisa por e-mail; no vínculo, o aviso é o do vínculo.
 		if (user.emailVerifiedAt) {
 			injectables.afterCommit(async () => {
 				try {
-					const mail = buildNewLoginMail({
+					const mail = (newlyLinked ? buildGoogleLinkedMail : buildNewLoginMail)({
 						appBaseUrl: getAppBaseUrl(),
 						locale: SettingsManager.locale(user, input.locale),
 					})
@@ -268,7 +274,7 @@ export default class HandleGoogleOAuthCallback extends UseCaseMasterPort<Input, 
 						...mail,
 					})
 				} catch (error: unknown) {
-					LogManager.error('Failed to send new-login email after Google login', error)
+					LogManager.error('Failed to send login email after Google login', error)
 				}
 			})
 		}

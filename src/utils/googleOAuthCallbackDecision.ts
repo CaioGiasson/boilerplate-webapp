@@ -22,6 +22,18 @@ export function hasPendingEmailChange(user: UserEntity): boolean {
 }
 
 /**
+ * Vínculo sem pedir a senha (ADR-010). Exige que os dois lados tenham confirmado o mesmo e-mail: numa conta não
+ * confirmada, a senha pode ser de quem cadastrou o e-mail alheio. Troca de e-mail em andamento e 2FA também pedem
+ * a senha; o login com Google não passa pelo 2FA, e ligá-lo sozinho seria um desvio. Conta sem senha não tem o que
+ * confirmar, então basta o Google.
+ */
+function canLinkWithoutPassword(user: UserEntity, googleEmailVerified: boolean): boolean {
+	if (!googleEmailVerified) return false
+	if (!user.passwordHash) return true
+	return Boolean(user.emailVerifiedAt) && !hasPendingEmailChange(user) && !user.twoFactorEnabledAt
+}
+
+/**
  * Pure decision for Google OAuth callback after user lookup.
  * Side effects (DB writes, cookies) are applied by the use case.
  *
@@ -74,18 +86,12 @@ export function decideGoogleOAuthCallback(input: {
 		}
 	}
 
-	if (user.passwordHash) {
+	if (!canLinkWithoutPassword(user, input.google.emailVerified)) {
 		return { decision: { action: 'pending_link' }, flags }
 	}
 
-	// Existing account without password — link Google and sign in.
 	return {
-		decision: {
-			action: 'session',
-			linkGoogle: true,
-			markVerified: input.google.emailVerified && !user.emailVerifiedAt,
-			clearVerified: flags.googleEmailUnverified,
-		},
+		decision: { action: 'session', linkGoogle: true, markVerified: !user.emailVerifiedAt, clearVerified: false },
 		flags,
 	}
 }

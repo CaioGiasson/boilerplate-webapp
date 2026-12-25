@@ -15,6 +15,7 @@ Trilha **append-only** das ações sensíveis: quem fez o quê, em qual conta, q
 | `user.account_deletion_requested`      | `deleteUserAccount`                                                            | `user`      |
 | `user.account_deletion_cancelled`      | `cancelAccountDeletion`                                                        | `user`      |
 | `user.account_deletion_kept`           | `keepAccountDeletion`                                                          | `user`      |
+| `user.google_linked`                   | login com Google (`metadata.method`: `automatic` ou `password`)                | `user`      |
 | `user.two_factor_enabled`              | `enableTwoFactor`                                                              | `user`      |
 | `user.two_factor_disabled`             | `disableTwoFactor`                                                             | `user`      |
 | `user.two_factor_recovery_regenerated` | `regenerateRecoveryCodes`                                                      | `user`      |

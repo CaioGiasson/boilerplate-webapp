@@ -44,6 +44,8 @@ export type CompletedLogin = SessionOutput | DeletionDecisionOutput
 export async function completeLogin(input: {
 	user: UserEntity
 	deviceCookie?: string | null
+	/** Navegador e sistema, para a lista de sessões (`describeDevice`). */
+	deviceName?: string | null
 	locale?: AppLocale
 	injectables: Injectables
 	emailService: EmailPort
@@ -52,7 +54,13 @@ export async function completeLogin(input: {
 	const device = resolveSessionDeviceId(input.deviceCookie)
 	const { token, jti, exp } = await signSessionToken({ userId: user.id, device })
 
-	await new ActiveSessionRepository(injectables.prisma).create({ userId: user.id, jti, device, exp })
+	await new ActiveSessionRepository(injectables.prisma).create({
+		userId: user.id,
+		jti,
+		device,
+		deviceName: input.deviceName,
+		exp,
+	})
 
 	if (user.deletedAt) {
 		return {

@@ -70,6 +70,7 @@ import { EMAIL_TEXTS } from '@/constants/emailTexts'
 import HandleGoogleOAuthCallback from '@/useCases/handleGoogleOAuthCallback.usecase'
 import { mockPrismaRuntime } from '../helpers/mockDbCommander'
 import { UnauthorizedError } from '@/errors'
+import ActiveSessionRepository from '@/repositories/ActiveSession.repository'
 import UserRepository from '@/repositories/User.repository'
 import EmailService from '@/services/Email/Email.service'
 import type { GoogleOAuthPort } from '@/services/GoogleOAuth/googleOAuth.port'
@@ -95,7 +96,8 @@ function mockGoogle(overrides: Partial<Awaited<ReturnType<GoogleOAuthPort['fetch
 }
 
 describe('HandleGoogleOAuthCallback', () => {
-	mockPrismaRuntime({})
+	const auditCreate = jest.fn().mockResolvedValue({})
+	mockPrismaRuntime({ auditEvent: { create: auditCreate } })
 
 	beforeEach(() => {
 		jest.clearAllMocks()
@@ -152,7 +154,39 @@ describe('HandleGoogleOAuthCallback', () => {
 		expect(email.send).toHaveBeenCalledWith(expect.objectContaining({ subject: EMAIL_TEXTS.pt.newLogin.subject }))
 	})
 
-	it('conta com senha sem Google → pending link', async () => {
+	it('conta confirmada, com senha e sem Google → vincula, avisa do vínculo e audita', async () => {
+		const user = buildUser({ googleLinkedAt: null, passwordHash: 'hash', emailVerifiedAt: new Date() })
+		const linkGoogle = jest.fn().mockResolvedValue({ ...user, googleLinkedAt: new Date() })
+		;(UserRepository as unknown as jest.Mock).mockImplementation(() => ({
+			findByEmailIncludingDeleted: jest.fn().mockResolvedValue(user),
+			linkGoogle,
+			updateLastLoginDevice: jest.fn().mockResolvedValue(undefined),
+		}))
+		const createSession = jest.fn().mockResolvedValue({ id: 'session-1' })
+		jest.mocked(ActiveSessionRepository).mockImplementationOnce(() => ({ create: createSession }) as never)
+
+		const email = new EmailService()
+		const result = await new HandleGoogleOAuthCallback(mockGoogle(), email).run({
+			code: 'code',
+			state: 'state-ok',
+			stateCookie: 'cookie',
+			deviceName: 'Chrome · Windows',
+			locale: 'pt',
+		})
+
+		expect(result.kind).toBe('session')
+		expect(linkGoogle).toHaveBeenCalledWith('user-1')
+		expect(createSession).toHaveBeenCalledWith(expect.objectContaining({ deviceName: 'Chrome · Windows' }))
+		expect(email.send).toHaveBeenCalledTimes(1)
+		expect(email.send).toHaveBeenCalledWith(
+			expect.objectContaining({ subject: EMAIL_TEXTS.pt.googleLinked.subject })
+		)
+		expect(auditCreate).toHaveBeenCalledWith({
+			data: expect.objectContaining({ action: 'user.google_linked', metadata: { method: 'automatic' } }),
+		})
+	})
+
+	it('conta não confirmada, com senha e sem Google → pending link', async () => {
 		const user = buildUser({ googleLinkedAt: null, passwordHash: 'hash' })
 		;(UserRepository as unknown as jest.Mock).mockImplementation(() => ({
 			findByEmailIncludingDeleted: jest.fn().mockResolvedValue(user),

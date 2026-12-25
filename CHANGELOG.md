@@ -6,6 +6,7 @@ O que muda para quem usa ou opera o app, por versão. Processo: [`docs/operators
 
 ### Adicionado
 
+- Sessões do perfil com o navegador e o sistema de cada aparelho, como `Chrome · Windows`, no lugar de um código. As que já estavam abertas mostram o código até a pessoa entrar de novo.
 - Fila de envio de vários arquivos, com progresso, cancelar e tentar de novo: componente `FileUploader`, pronto para PDF e MP4, e `useUploadQueue` com `UploadList` para outros envios. Dois arquivos por vez, e a falha de um não para os outros ([`docs/operators/direct-upload.md`](docs/operators/direct-upload.md#vários-arquivos)).
 - Envio de PDF e MP4 direto do navegador para o Spaces, sem passar pelo servidor: conferência do tipo e do tamanho depois do envio, cota reservada antes, e `uploadFile` com progresso para usar nas telas. Para ligar, rode `npm run spaces:cors -- --confirm` e agende o `retention-purge` ([`docs/operators/direct-upload.md`](docs/operators/direct-upload.md)).
 - Índices TTL e parciais, que o Prisma não declara no MongoDB: liste em `scripts/lib/extraIndexes.cjs`. `npm run db:ensure-indexes` cria os que faltam e já roda no fim do `prisma:push` e do deploy na VM. **Ao atualizar uma VM**, copie de novo o `app.sh` da imagem ([`docs/operators/prisma-indexes.md`](docs/operators/prisma-indexes.md)).
@@ -23,6 +24,7 @@ O que muda para quem usa ou opera o app, por versão. Processo: [`docs/operators
 
 ### Alterado
 
+- Entrar com o Google numa conta com senha vincula os dois sem pedir a senha, quando a conta e o Google já confirmaram o mesmo e-mail. Conta não confirmada, com 2FA ou com troca de e-mail em andamento continua pedindo. Todo vínculo gera um e-mail de aviso e um evento na auditoria ([ADR-010](docs/adr/010-google-oauth.md)).
 - No celular, a navegação passa para uma barra de abas no fim da tela, no lugar do cabeçalho com o botão de menu, e os modais abrem como folha inferior, que sobe com o teclado. No computador nada muda. **Ao atualizar**, se o seu projeto tem mais de dois destinos `main` em `src/constants/navigation.ts`, escolha quais vão para a barra: ela comporta 5 itens, e Notificações, Perfil e Menu já ocupam 3.
 - O app instalado ocupa a tela inteira do celular. Elemento seu preso à borda precisa desviar com `env(safe-area-inset-*)` ([`CONTEXT-DS.md`](CONTEXT-DS.md#celular)).
 - Jobs de tipos diferentes rodam ao mesmo tempo, um de cada tipo por instância; antes, era um por vez no total.

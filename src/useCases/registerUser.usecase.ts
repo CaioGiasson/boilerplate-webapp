@@ -25,6 +25,8 @@ type Input = {
 	passwordConfirmation: string
 	birthDate: string
 	device?: string
+	/** Navegador e sistema, para a lista de sessões (`describeDevice`). */
+	deviceName?: string | null
 	acceptedTerms: boolean
 	acceptedPrivacy: boolean
 	settings?: SettingEntry[]
@@ -142,6 +144,7 @@ export default class RegisterUser extends UseCaseMasterPort<Input, Output> {
 				userId: user.id,
 				jti,
 				device,
+				deviceName: input.deviceName,
 				exp,
 			})
 

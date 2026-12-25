@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import LinkGoogleAccount from '@/useCases/linkGoogleAccount.usecase'
 import ApiPresenter from '@/utils/Api.presenter'
 import { ValidationError } from '@/errors'
+import { describeDevice } from '@/utils/deviceName'
 import { handleRoute, parseJsonBodyUnknown } from '@/utils/routeHandler'
 import { assertAuthRateLimit } from '@/middleware/rateLimit.middleware'
 import { assertSameOrigin } from '@/utils/csrfOrigin'
@@ -37,6 +38,7 @@ export default async function linkGoogleAccountRoute(
 			password: parsed.data.password,
 			pendingCookie: readGoogleOAuthPendingCookie(request.cookies),
 			deviceCookie: readDeviceCookieValue(request.cookies),
+			deviceName: describeDevice(request.headers.get('user-agent')),
 			locale: resolveRequestLocale(request),
 		})
 

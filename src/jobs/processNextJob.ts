@@ -1,7 +1,12 @@
 import LogManager from '@/managers/Log.manager'
 import type JobRepository from '@/repositories/Job.repository'
 import type { JobRecord } from '@/repositories/Job.repository'
-import { JOB_BACKOFF_BASE_SECONDS, JOB_BACKOFF_MAX_SECONDS, JOB_DEFAULT_LOCK_SECONDS } from '@/constants/jobs'
+import {
+	JOB_BACKOFF_BASE_SECONDS,
+	JOB_BACKOFF_MAX_SECONDS,
+	JOB_DEFAULT_LOCK_SECONDS,
+	JOB_MAX_RUN_SECONDS,
+} from '@/constants/jobs'
 import type { JobHandler, JobType } from '@/jobs/types'
 
 export type JobHandlers = Partial<{ [T in JobType]: JobHandler<T> }>
@@ -25,12 +30,24 @@ function describeError(error: unknown): string {
 
 /** Renova a trava enquanto o handler roda. Devolve a função que para de renovar. */
 function keepLock(job: JobRecord, renew: () => Promise<boolean>, lockSeconds: number): () => void {
+	const startedAt = Date.now()
+	let stopped = false
+	const stop = () => {
+		stopped = true
+		clearInterval(timer)
+	}
 	const timer = setInterval(
 		() => {
+			if (Date.now() - startedAt >= JOB_MAX_RUN_SECONDS * 1000) {
+				stop()
+				LogManager.error('Job running for too long, lock released', { jobId: job.id, type: job.type })
+				return
+			}
 			renew().then(
 				(owned) => {
-					if (owned) return
-					clearInterval(timer)
+					// `stopped`: o job terminou com esta renovação em andamento, não perdeu a trava.
+					if (owned || stopped) return
+					stop()
 					LogManager.warn('Job lock lost while running', { jobId: job.id, type: job.type })
 				},
 				(error: unknown) => LogManager.error('Job lock renewal failed', error)
@@ -38,7 +55,7 @@ function keepLock(job: JobRecord, renew: () => Promise<boolean>, lockSeconds: nu
 		},
 		(lockSeconds * 1000) / 3
 	)
-	return () => clearInterval(timer)
+	return stop
 }
 
 /**
@@ -79,7 +96,7 @@ export async function processNextJob(input: {
 	}
 	if (job.attempts > job.maxAttempts) {
 		LogManager.error('Job abandoned by the worker too many times', { jobId: job.id, type: job.type })
-		return fail(job.lastError ?? 'Worker stopped before finishing the job in every attempt')
+		return fail(`Worker stopped before finishing the job. Previous error: ${job.lastError ?? 'none'}`)
 	}
 
 	const stopRenewing = keepLock(

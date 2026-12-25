@@ -10,6 +10,7 @@ let registered = false
 let shuttingDown = false
 const shutdownHooks: Array<() => Promise<void>> = []
 const httpServers = new Set<Server>()
+const closingServers: Array<Promise<void>> = []
 
 /** Roda antes de desconectar o Prisma (ex.: parar o worker de jobs). Falha de um hook não impede os outros. */
 export function registerShutdownHook(hook: () => Promise<void>): void {
@@ -24,11 +25,15 @@ export function resolveShutdownTimeoutMs(env: NodeJS.ProcessEnv = process.env): 
 
 /**
  * Com `NEXT_MANUAL_SIG_HANDLE` o Next não fecha mais o servidor HTTP, e ele não expõe o objeto. O canal de
- * diagnóstico do Node entrega o servidor na primeira requisição; sem requisição, não há o que esperar.
+ * diagnóstico do Node entrega o servidor na primeira requisição. Se ela só chegar durante o desligamento, o
+ * servidor é fechado ali.
  */
 function trackHttpServers(): void {
 	subscribe('http.server.request.start', (message) => {
-		httpServers.add((message as { server: Server }).server)
+		const { server } = message as { server: Server }
+		if (httpServers.has(server)) return
+		httpServers.add(server)
+		if (shuttingDown) closingServers.push(closeHttpServer(server))
 	})
 }
 
@@ -42,13 +47,12 @@ async function closeHttpServer(server: Server): Promise<void> {
 }
 
 async function finishWork(): Promise<void> {
-	const results = await Promise.allSettled([
-		...shutdownHooks.map(async (hook) => hook()),
-		...[...httpServers].map(closeHttpServer),
-	])
+	closingServers.push(...[...httpServers].map(closeHttpServer))
+	const results = await Promise.allSettled(shutdownHooks.map(async (hook) => hook()))
 	for (const result of results) {
 		if (result.status === 'rejected') LogManager.error('Graceful shutdown: hook failed', result.reason)
 	}
+	await Promise.all(closingServers)
 
 	LogManager.info('Graceful shutdown: disconnecting Prisma')
 	try {

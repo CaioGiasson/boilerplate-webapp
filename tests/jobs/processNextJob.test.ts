@@ -1,4 +1,6 @@
 import { backoffSeconds, processNextJob, type JobHandlers } from '@/jobs/processNextJob'
+import { JOB_MAX_RUN_SECONDS } from '@/constants/jobs'
+import LogManager from '@/managers/Log.manager'
 import type JobRepository from '@/repositories/Job.repository'
 import type { JobRecord } from '@/repositories/Job.repository'
 
@@ -167,7 +169,10 @@ describe('processNextJob', () => {
 })
 
 describe('trava durante o job', () => {
-	beforeEach(() => jest.useFakeTimers())
+	beforeEach(() => {
+		jest.useFakeTimers()
+		jest.clearAllMocks()
+	})
 	afterEach(() => jest.useRealTimers())
 
 	const lasting = (seconds: number) => async () => new Promise<void>((done) => setTimeout(done, seconds * 1000))
@@ -205,5 +210,25 @@ describe('trava durante o job', () => {
 		await jest.advanceTimersByTimeAsync(200_000)
 		await expect(running).resolves.toMatchObject({ outcome: 'lockLost' })
 		expect(repository.renewLock).toHaveBeenCalledTimes(1)
+	})
+
+	it('job que termina com uma renovação em andamento não é dado como trava perdida', async () => {
+		const repository = fakeRepository(job())
+		repository.renewLock.mockImplementation(() => new Promise((done) => setTimeout(() => done(false), 20_000)))
+		const running = run(repository, { 'email.send': lasting(50) })
+
+		await jest.advanceTimersByTimeAsync(100_000)
+		await expect(running).resolves.toMatchObject({ outcome: 'succeeded' })
+		expect(LogManager.warn).not.toHaveBeenCalled()
+	})
+
+	it('handler preso para de segurar o job depois de uma hora', async () => {
+		const repository = fakeRepository(job())
+		void run(repository, { 'email.send': () => new Promise(() => undefined) })
+
+		await jest.advanceTimersByTimeAsync(JOB_MAX_RUN_SECONDS * 1000)
+		const renewals = repository.renewLock.mock.calls.length
+		await jest.advanceTimersByTimeAsync(JOB_MAX_RUN_SECONDS * 1000)
+		expect(repository.renewLock).toHaveBeenCalledTimes(renewals)
 	})
 })

@@ -15,7 +15,7 @@ Como o job nasce na mesma transação da mudança de negócio (padrão _outbox_)
 ## Job novo
 
 1. Uma linha em `JobPayloads` (`src/jobs/types.ts`): tipo → payload.
-2. Um handler em `src/jobs/registry.ts` (`buildJobHandlers`). Ele recebe `(payload, { jobId, attempt })`, **lança** para pedir nova tentativa e deve tolerar rodar de novo.
+2. Um handler em `src/jobs/registry.ts` (`buildJobHandlers`). Ele recebe `(payload, { jobId, attempt })`, **lança** para pedir nova tentativa e deve tolerar rodar de novo. Toda chamada externa precisa de timeout: enquanto o handler não termina, o worker não pega outro job. Depois de 1 h a trava deixa de ser renovada e outro worker pode retomar o job.
 3. Teste do handler. O tipo vira dado persistido: não renomeie um tipo que ainda tem job pendente.
 
 Já existe: `email.send` (payload = `EmailSendInput`; falha do provedor → retry).
@@ -42,7 +42,7 @@ Já existe: `email.send` (payload = `EmailSendInput`; falha do provedor → retr
 
 ## Worker
 
-Roda **no processo web**, iniciado por `registerNodeInstrumentation` (`src/instrumentation-node.ts`): pega um job por vez; quando a fila esvazia, consulta de novo a cada `JOBS_POLL_INTERVAL_MS` (padrão 5000, mínimo 500). Para no shutdown ([graceful shutdown](graceful-shutdown.md)): termina o job em andamento, por até `SHUTDOWN_TIMEOUT_SECONDS` (padrão 25), antes de desconectar o Prisma. Job que costuma passar disso é interrompido no deploy e roda de novo: aumente o limite ou divida o trabalho.
+Roda **no processo web**, iniciado por `registerNodeInstrumentation` (`src/instrumentation-node.ts`): pega um job por vez; quando a fila esvazia, consulta de novo a cada `JOBS_POLL_INTERVAL_MS` (padrão 5000, mínimo 500). Para no shutdown ([graceful shutdown](graceful-shutdown.md)): termina o job em andamento, por até `SHUTDOWN_TIMEOUT_SECONDS` (padrão 25), antes de desconectar o Prisma. Job que costuma passar disso é interrompido no deploy e roda de novo: divida o trabalho, ou aumente o limite **e** o prazo do orquestrador ([tabela](graceful-shutdown.md#o-orquestrador-precisa-esperar-mais-que-o-app)).
 
 | Variável                        | Efeito                                                                                                 |
 | ------------------------------- | ------------------------------------------------------------------------------------------------------ |

@@ -11,11 +11,12 @@
 
 O Next tem um tratamento próprio, que sai sem esperar o job. `NEXT_MANUAL_SIG_HANDLE=1` desliga esse tratamento, e a variável precisa existir **antes** de o processo iniciar (no `.env` não funciona).
 
-| Como o app sobe              | O que fazer                                                       |
-| ---------------------------- | ----------------------------------------------------------------- |
-| Imagem Docker (`Dockerfile`) | Nada: a variável já está na imagem                                |
-| `npm start`                  | Nada: `scripts/next-port.mjs` define a variável e repassa o sinal |
-| `next start` direto          | Definir `NEXT_MANUAL_SIG_HANDLE=1` no ambiente                    |
+| Como o app sobe                          | O que fazer                                                                                                             |
+| ---------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| Imagem Docker (`Dockerfile`)             | Nada: a variável já está na imagem                                                                                      |
+| `npm start` no terminal                  | Nada: `scripts/next-port.mjs` define a variável                                                                         |
+| Supervisor (systemd, PM2, `CMD` próprio) | Usar `node scripts/next-port.mjs start`, não `npm start`: o npm não repassa o SIGTERM, e o app antigo continuaria no ar |
+| `next start` direto                      | Definir `NEXT_MANUAL_SIG_HANDLE=1` no ambiente                                                                          |
 
 ## O orquestrador precisa esperar mais que o app
 
@@ -33,5 +34,8 @@ No Kubernetes, um `preStop` com `sleep 5` dá tempo de o balanceador parar de ma
 
 ## O que não é coberto
 
+- `npm run dev`: o Next encerra o servidor em 100 ms, sem esperar o job. O aviso `ERR_SERVER_NOT_RUNNING` no Ctrl+C é esperado.
+- Trabalho agendado com `after()` do Next: o app não o espera.
+- Com o banco fora do ar, a consulta do worker pode segurar a saída até o limite.
 - Resposta que não termina (SSE, WebSocket) segura a saída até o limite.
 - Os jobs de cron são processos separados (`scripts/cron/`).

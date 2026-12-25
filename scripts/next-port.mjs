@@ -76,7 +76,10 @@ const child = spawn(process.execPath, [nextBin, ...nextArgs], {
 // Sem repassar, um SIGTERM só neste processo deixaria o Next rodando sozinho.
 const forwarded = ['SIGTERM', 'SIGINT']
 for (const signal of forwarded) {
-	process.on(signal, () => child.kill(signal))
+	process.on(signal, () => {
+		// No Windows o console já entrega o Ctrl+C ao filho, e `kill()` o encerraria à força.
+		if (process.platform !== 'win32') child.kill(signal)
+	})
 }
 
 child.on('exit', (code, signal) => {

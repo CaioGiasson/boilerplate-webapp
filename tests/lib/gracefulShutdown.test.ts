@@ -7,6 +7,18 @@ jest.mock('@/managers/Log.manager', () => ({
 	default: { error: jest.fn(), warn: jest.fn(), info: jest.fn() },
 }))
 
+// Cada teste carrega o módulo de novo; o ouvinte do anterior fecharia o servidor do seguinte.
+const mockListeners: Array<() => void> = []
+jest.mock('node:diagnostics_channel', () => {
+	const actual = jest.requireActual<typeof import('node:diagnostics_channel')>('node:diagnostics_channel')
+	return {
+		subscribe: (...args: Parameters<typeof actual.subscribe>) => {
+			actual.subscribe(...args)
+			mockListeners.push(() => actual.unsubscribe(...args))
+		},
+	}
+})
+
 type Shutdown = typeof import('@/lib/gracefulShutdown')
 
 describe('resolveShutdownTimeoutMs', () => {
@@ -50,6 +62,7 @@ describe('desligamento', () => {
 
 	afterEach(() => {
 		jest.restoreAllMocks()
+		mockListeners.splice(0).forEach((stop) => stop())
 		delete process.env.SHUTDOWN_TIMEOUT_SECONDS
 		server?.closeAllConnections()
 		server?.close()
@@ -101,6 +114,19 @@ describe('desligamento', () => {
 		// Sem fechar as conexões ociosas, o keep-alive seguraria a saída por 5 s.
 		await expect(Promise.race([exited, wait(2_000)])).resolves.toBe(0)
 		expect(events).toEqual(['resposta entregue', 'prisma desconectado', 'exit 0'])
+	})
+
+	it('fecha o servidor que só recebe a primeira requisição durante o desligamento', async () => {
+		shutdown.registerShutdownHook(() => wait(200))
+		shutdown.registerGracefulShutdown()
+		server = createServer((_request, response) => response.end('ok'))
+		await new Promise<void>((resolve) => server?.listen(0, '127.0.0.1', resolve))
+
+		handlers.get('SIGTERM')?.()
+		await fetch(`http://127.0.0.1:${(server.address() as AddressInfo).port}`)
+
+		expect(server.listening).toBe(false)
+		await expect(exited).resolves.toBe(0)
 	})
 
 	it('sai com código 1 quando o trabalho passa do limite', async () => {

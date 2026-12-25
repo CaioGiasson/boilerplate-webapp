@@ -31,6 +31,19 @@ describe('slugify', () => {
 	})
 })
 
+describe('arquivos de contexto', () => {
+	it('saem com o nome do projeto e o aviso para descrever o produto', () => {
+		const { changed } = applyRules(
+			(file: string) => readFileSync(file, 'utf8'),
+			buildRules({ name: 'Loja', slug: 'loja' })
+		)
+
+		expect(changed.get('CONTEXT-CODE.md')).toMatch(/^# Código — Loja\n/)
+		expect(changed.get('AGENTS.md')).toMatch(/^# AGENTS.md — Loja\n/)
+		expect(changed.get('CONTEXT.md')).toContain('## O que o produto é\n\n> **Pendente:**')
+	})
+})
+
 describe('applyRules', () => {
 	it('renomeia nome, slug e textos legais sem tocar no que não casa', () => {
 		const rules = buildRules({

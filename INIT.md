@@ -308,7 +308,7 @@ Uma por entrega, na ordem: título, escopo, aceite, dependências.
 | Jobs em background          | `JOBS_WORKER=off`. Para apagar: `src/jobs`, `Job`, `JobRepository`, o start em `instrumentation-node.ts`.                                                                                                                                                                            |
 | Exemplos                    | Apague `Example*`, `/api/v1/examples` e os testes correspondentes.                                                                                                                                                                                                                   |
 
-Ao remover, atualize **na mesma PR**: `docs/openapi.yaml`, `requests/`, textos pt/en/es, testes, `CONTEXT*.md` e o `scripts/README.md`.
+Ao remover, atualize **na mesma PR**: `docs/openapi.yaml`, `requests/`, textos pt/en/es, testes, `scripts/README.md` e todos os `CONTEXT*.md` que citam o recurso (`tests/conventions/contextFiles.test.ts` acusa boa parte do que sobrar).
 
 ---
 
@@ -323,4 +323,4 @@ Ao remover, atualize **na mesma PR**: `docs/openapi.yaml`, `requests/`, textos p
 - [ ] Marca e idiomas definidos.
 - [ ] MVP separado do restante, com prioridades.
 - [ ] Pendências com dono e data.
-- [ ] Issues sugeridas, uma por entrega.
+- [ ] Issues sugeridas, uma por entrega; a primeira adapta os arquivos de contexto ao produto ([guia](docs/guidelines/CONTEXT_FILES.md#projeto-novo-criado-a-partir-do-boilerplate)).

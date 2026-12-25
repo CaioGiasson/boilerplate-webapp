@@ -20,7 +20,7 @@ Ordem obrigatória:
 
 ## Contexto do produto
 
-Leia o `CONTEXT*.md` da área antes de refinar (índice: `CONTEXT.md`) e atualize-o **na mesma entrega** quando a mudança alterar comportamento, modelo, contrato, premissa ou arquitetura.
+Leia o `CONTEXT*.md` da área antes de refinar (índice: `CONTEXT.md`) e atualize-o **na mesma entrega** (`.cursor/rules/context-files.mdc`).
 
 ## Sem tarefas ad-hoc
 

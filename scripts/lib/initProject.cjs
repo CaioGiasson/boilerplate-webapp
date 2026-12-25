@@ -18,6 +18,18 @@ const LEGAL_MARKDOWN_FILES = ['privacy', 'terms'].flatMap((doc) =>
 )
 const LEGAL_FILES = ['src/constants/legal.ts', ...LEGAL_MARKDOWN_FILES]
 const TEXT_CATALOGS = LOCALES.map((locale) => `src/constants/texts/${locale}.ts`)
+const CONTEXT_FILES = [
+	'CONTEXT.md',
+	'CONTEXT-ARCHITECTURE.md',
+	'CONTEXT-CODE.md',
+	'CONTEXT-DS.md',
+	'CONTEXT-ENTITIES.md',
+	'AGENTS.md',
+]
+/** Fica no `CONTEXT.md` até alguém descrever o produto: todo agente que ler o arquivo vê. */
+const CONTEXT_TODO =
+	'> **Pendente:** este texto ainda descreve o boilerplate. Troque pelo seu produto seguindo ' +
+	'[`docs/guidelines/CONTEXT_FILES.md`](docs/guidelines/CONTEXT_FILES.md#projeto-novo-criado-a-partir-do-boilerplate) e apague este aviso.'
 const SLUG_FILES = [
 	'src/config/env.ts',
 	'tests/config/env.test.ts',
@@ -79,6 +91,16 @@ function buildRules({ name, slug, privacyOfficer, privacyEmail, timeZone }) {
 		})),
 		...SLUG_FILES.map((file) => ({ file, pattern: new RegExp(DEFAULT_SLUG, 'g'), replace: () => slug })),
 		{ file: 'README.md', pattern: /^# Boilerplate Webapp$/m, replace: () => `# ${name}` },
+		...CONTEXT_FILES.map((file) => ({
+			file,
+			pattern: /^(# .*)Boilerplate Webapp$/m,
+			replace: (_match, prefix) => `${prefix}${name}`,
+		})),
+		{
+			file: 'CONTEXT.md',
+			pattern: /(## O que o produto é\n\n)(Um \*\*starter\*\* )/,
+			replace: (_match, title, text) => `${title}${CONTEXT_TODO}\n\n${text}`,
+		},
 		{
 			file: '.env.example',
 			pattern: /EMAIL_FROM_NAME="App"/,

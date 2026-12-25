@@ -1,0 +1,14 @@
+---
+description: Arquivos de contexto (CONTEXT*.md) corretos e curtos, atualizados na mesma PR
+alwaysApply: true
+---
+
+# Arquivos de contexto
+
+- Mudou comportamento, arquitetura, model, contrato, componente ou processo: atualize o `CONTEXT*.md` da área **na mesma PR**, com a data do snapshot. Índice em `CONTEXT.md`.
+- Procure o assunto nos outros arquivos: o que a entrega tornou falso também muda. Edite a frase existente em vez de acrescentar outra no fim.
+- Escreva o que vale hoje, sem histórico, número de PR nem "em breve". Cada fato em um lugar só; nos outros, um link.
+- Texto longo vai em lista, nunca em célula de tabela.
+- Passou do limite de tamanho: corte, mova para `docs/` ou divida por assunto. Não aumente o limite.
+- A PR diz, em **Arquivos de contexto**, quais mudaram e por que os outros não.
+- `tests/conventions/contextFiles.test.ts` confere índice, tamanho, caminhos, inventário, models e variáveis. Guia: `docs/guidelines/CONTEXT_FILES.md`.

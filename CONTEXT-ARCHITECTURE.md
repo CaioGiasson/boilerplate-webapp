@@ -36,36 +36,32 @@ Next 16.5 (build de produção com Turbopack; `npm run analyze` abre o analisado
 
 Validadas no boot por `validateEnv()` (`src/config/env.ts`, chamada em `instrumentation-node.ts`). Exemplo comentado em `.env.example`.
 
-| Grupo        | Variáveis                                                                                                                                                                                                             |
-| ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Obrigatórias | `DATABASE_URL`, `JWT_SECRET` (≥ 32, não o placeholder), `CACHE_LIFETIME_SECONDS`, `SPACES_*`, `ENVIRONMENT`                                                                                                           |
-| Sessão       | `JWT_ISSUER`, `JWT_AUDIENCE`, `JWT_TTL_SECONDS`                                                                                                                                                                       |
-| E-mail       | `EMAIL_PROVIDER`, `EMAIL_FROM`, `BREVO_API_KEY`, `EMAIL_TIMEOUT_MS`                                                                                                                                                   |
-| Google       | `GOOGLE_OAUTH_CLIENT_ID`, `GOOGLE_OAUTH_CLIENT_SECRET`, `GOOGLE_OAUTH_REDIRECT_URI`                                                                                                                                   |
-| IA           | `AI_PROVIDER` (`none` ou lista ordenada de `anthropic`, `openai`), `<FORNECEDOR>_API_KEY`, `<FORNECEDOR>_TEXT_MODEL`, `<FORNECEDOR>_MODEL_<FUNÇÃO>`, `AI_TIMEOUT_MS`, `AI_USER_DAILY_TOKENS`, `AI_LOG_RETENTION_DAYS` |
-| Web Push     | `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` (as três ou nenhuma), `WEB_PUSH_ALLOWED_HOSTS` (extra), `NOTIFICATION_RETENTION_DAYS`                                                                        |
-| 2FA          | `TWO_FACTOR_ENCRYPTION_KEY` (32 bytes em base64; opcional, mas **inválida recusa o boot**)                                                                                                                            |
-| Captcha      | `TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY` (as duas ou nenhuma), `TURNSTILE_FAKE_URL` (só E2E)                                                                                                                      |
-| Jobs         | `JOBS_WORKER` (`off` desliga), `JOBS_POLL_INTERVAL_MS`, `JOBS_SUCCEEDED_RETENTION_DAYS`, `JOBS_FAILED_RETENTION_DAYS`                                                                                                 |
-| Retenção     | `AUDIT_LOG_RETENTION_DAYS` (365), `AI_LOG_RETENTION_DAYS`, `NOTIFICATION_RETENTION_DAYS`                                                                                                                              |
-| E2E          | `E2E_DATABASE_URL`, `E2E_PORT`                                                                                                                                                                                        |
-| Compose      | `COMPOSE_PROJECT_NAME`, `MONGO_PORT`, `MONGO_DATABASE`, `MONGO_ROOT_*` (lidas pelo Docker, não pelo app; o `init-project` preenche por projeto)                                                                       |
-| Operação     | `HEALTHCHECK_TOKEN`, `SWAGGER_*`, `APP_BASE_URL`, `TRUSTED_PROXY`, `HSTS_INCLUDE_SUBDOMAINS`, `SERVER_PORT`, `LOG_LEVEL`, `LOG_FORMAT`                                                                                |
+- **Obrigatórias**: `DATABASE_URL`, `JWT_SECRET` (≥ 32, não o placeholder), `CACHE_LIFETIME_SECONDS`, `SPACES_*`, `ENVIRONMENT`
+- **Sessão**: `JWT_ISSUER`, `JWT_AUDIENCE`, `JWT_TTL_SECONDS`
+- **E-mail**: `EMAIL_PROVIDER`, `EMAIL_FROM`, `EMAIL_FROM_NAME`, `EMAIL_TIMEOUT_MS`, `BREVO_API_KEY`, `BREVO_SANDBOX`, `BREVO_API_BASE_URL` (só E2E)
+- **Google**: `GOOGLE_OAUTH_CLIENT_ID`, `GOOGLE_OAUTH_CLIENT_SECRET`, `GOOGLE_OAUTH_REDIRECT_URI`, `GOOGLE_OAUTH_TIMEOUT_MS`, `GOOGLE_OAUTH_FAKE_URL` (só E2E)
+- **IA**: `AI_PROVIDER` (`none` ou lista ordenada de `anthropic`, `openai`), `ANTHROPIC_*` e `OPENAI_*` (`_API_KEY`, `_TEXT_MODEL`, `_MODEL_<FUNÇÃO>`, `_BASE_URL`), `AI_TIMEOUT_MS`, `AI_USER_DAILY_TOKENS`, `AI_LOG_RETENTION_DAYS`
+- **Web Push**: `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` (as três ou nenhuma), `WEB_PUSH_ALLOWED_HOSTS` (extra), `NOTIFICATION_RETENTION_DAYS`
+- **2FA**: `TWO_FACTOR_ENCRYPTION_KEY` (32 bytes em base64; opcional, mas **inválida recusa o boot**)
+- **Captcha**: `TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY` (as duas ou nenhuma), `TURNSTILE_FAKE_URL` (só E2E)
+- **Jobs**: `JOBS_WORKER` (`off` desliga), `JOBS_POLL_INTERVAL_MS`, `JOBS_SUCCEEDED_RETENTION_DAYS`, `JOBS_FAILED_RETENTION_DAYS`
+- **Retenção**: `AUDIT_LOG_RETENTION_DAYS` (365), `AI_LOG_RETENTION_DAYS`, `NOTIFICATION_RETENTION_DAYS`
+- **E2E**: `E2E_DATABASE_URL`, `E2E_PORT`
+- **Compose**: `COMPOSE_PROJECT_NAME`, `MONGO_PORT`, `MONGO_DATABASE`, `MONGO_ROOT_*`, `STORAGE_PORT` (lidas pelo Docker, não pelo app; o `init-project` preenche por projeto)
+- **Operação**: `HEALTHCHECK_TOKEN` (ou `HEALTH_TOKEN`), `SWAGGER_*`, `APP_BASE_URL`, `TRUSTED_PROXY`, `HSTS_INCLUDE_SUBDOMAINS`, `SERVER_PORT`, `LOG_LEVEL`, `LOG_FORMAT`
 
 ## Rotas HTTP
 
 Inventário completo por arquivo em [`requests/README.md`](requests/README.md); contrato em `docs/openapi.yaml`.
 
-| Área         | Rotas                                                                                                                                                                                                         |
-| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Auth         | `auth/{register,login,logout,me,impersonate}`, `auth/password/{forgot,reset}`, `auth/email/{verify/send,confirm}`, `auth/google/{ready,start,callback,complete-registration,link}`                            |
-| Usuário      | `users/[id]` (+ `password`, `photo`, `settings`), `users/me` (+ `deletion`, `deletion/cancel`, `deletion/keep`, `email/change`, `export`, `sessions`, `sessions/[sessionId]`, `stats`), `nickname/[nickname]` |
-| Admin        | `admin/users`, `admin/users/[id]/impersonation-token`                                                                                                                                                         |
-| IA           | `ai/summaries` (SSE)                                                                                                                                                                                          |
-| Notificações | `notifications`, `notifications/read-all`, `notifications/[id]/read`                                                                                                                                          |
-| Push         | `push/vapid-public-key`, `push/subscriptions` (POST/DELETE), `push/test`                                                                                                                                      |
-| Auth (2FA)   | `auth/2fa/verify`, `users/me/2fa`, `users/me/2fa/{setup,enable,disable,recovery-codes}`, `users/me/google/unlink`                                                                                             |
-| Sistema      | `ping` (sonda pública do navegador, fora de `/v1`), `version`, `examples` (404 em produção), `health`, `health/database`, `docs`, `docs/openapi`                                                              |
+- **Auth**: `auth/{register,login,logout,me,impersonate}`, `auth/password/{forgot,reset}`, `auth/email/{verify/send,confirm}`, `auth/google/{ready,start,callback,complete-registration,link}`
+- **Usuário**: `users/[id]` (+ `password`, `photo`, `settings`), `users/me` (+ `deletion`, `deletion/cancel`, `deletion/keep`, `email/change`, `export`, `sessions`, `sessions/[sessionId]`, `stats`), `nickname/[nickname]`
+- **Admin**: `admin/users`, `admin/users/[id]/impersonation-token`
+- **IA**: `ai/summaries` (SSE)
+- **Notificações**: `notifications`, `notifications/read-all`, `notifications/[id]/read`
+- **Push**: `push/vapid-public-key`, `push/subscriptions` (POST/DELETE), `push/test`
+- **Auth (2FA)**: `auth/2fa/verify`, `users/me/2fa`, `users/me/2fa/{setup,enable,disable,recovery-codes}`, `users/me/google/unlink`
+- **Sistema**: `ping` (sonda pública do navegador, fora de `/v1`), `version`, `examples` (404 em produção), `health`, `health/database`, `docs` (e o contrato em `/api/docs/openapi`)
 
 Envelope: `ApiPresenter` (`success` + `message` + `data` / `success: false` + `code` + `requestId`, e `data` quando o erro traz). Erros por `AppError` (`src/errors`), tratados em `handleRoute`.
 
@@ -95,11 +91,22 @@ Rota que recebe arquivo lê o corpo dentro de `withUploadSlot` (2 por pessoa e 4
 
 `FileManager` → `SharpImageProcessor` → `Storage.service`. Chave `{ownerId}/{categoria}/{hash}.webp` e `.thumb.webp`. Fases storage/Mongo fora da TX (ADR-007). Exclusão e `retention-purge` apagam as duas chaves; arquivo sem `thumbnailKey` é legado e segue funcionando. `npm run files:backfill-thumbnails` gera os que faltam. [`docs/operators/images.md`](docs/operators/images.md).
 
-**Envio direto** (PDF e MP4, `src/constants/directUpload.ts`): `POST /api/v1/files/uploads` cria o `File` `pending`, que reserva a cota por 1 h, e devolve uma URL assinada de PUT para `pending/{chave}`; `POST …/{id}/complete` confere tamanho e primeiros bytes, copia para a chave final com a ETag conferida (`copyIfUnchanged`) e publica, ou apaga e marca `orphan`. `DELETE …/{id}` desiste e devolve a reserva. A URL de envio nunca grava na chave final. No navegador: `uploadFile` (`src/lib/files-client.ts`), que espera o `Retry-After` no 429, e a fila `UploadQueue` (`src/lib/uploadQueue.ts`), com `UPLOADS_PER_USER` por vez. CORS do bucket: `npm run spaces:cors`; a CSP libera a origem do bucket em `connect-src`. [`docs/operators/direct-upload.md`](docs/operators/direct-upload.md).
+**Envio direto** (PDF e MP4, `src/constants/directUpload.ts`):
+
+- `POST /api/v1/files/uploads` cria o `File` `pending`, que reserva a cota por 1 h, e devolve uma URL assinada de PUT para `pending/{chave}`.
+- `POST …/{id}/complete` confere tamanho e primeiros bytes, copia para a chave final com a ETag conferida (`copyIfUnchanged`) e publica, ou apaga e marca `orphan`. A URL de envio nunca grava na chave final.
+- `DELETE …/{id}` desiste e devolve a reserva.
+- No navegador: `uploadFile` (`src/lib/files-client.ts`), que espera o `Retry-After` no 429, e a fila `UploadQueue` (`src/lib/uploadQueue.ts`), com `UPLOADS_PER_USER` por vez.
+- CORS do bucket: `npm run spaces:cors`; a CSP libera a origem do bucket em `connect-src`. [`docs/operators/direct-upload.md`](docs/operators/direct-upload.md).
 
 ## IA
 
-`AIService` (fachada `AiPort`) → `generateWithFallback` → `AnthropicService` / `OpenAIService` (`AiVendorPort`), na ordem de `AI_PROVIDER`. Toda chamada: fornecedor configurado **e** `ai_enabled` ligada → cota da pessoa → fornecedor (ou o seguinte, se ele cair) → `AiLog` fora da TX. Log do app: fornecedor, modelo, tokens e tempo, nunca a conversa. Métodos: `generateText`, `summarize`, `generateTitle`, `classify`. Entrada limitada a 20 000 caracteres; regras vão como mensagem de sistema e o texto do usuário, cercado, à parte. Use cases `transactional = false` (exemplo: `summarizeText`). Em partes (SSE): `POST /api/v1/ai/summaries` → `eventStreamResponse`, lido por `readEventStream`; sem nova tentativa depois do primeiro trecho, e a geração para quando a pessoa sai. ADR-012, [`docs/operators/ai.md`](docs/operators/ai.md).
+`AIService` (fachada `AiPort`) → `generateWithFallback` → `AnthropicService` / `OpenAIService` (`AiVendorPort`), na ordem de `AI_PROVIDER`. Métodos: `generateText`, `summarize`, `generateTitle`, `classify`. Decisão: ADR-012; uso: [`docs/operators/ai.md`](docs/operators/ai.md).
+
+- Toda chamada: fornecedor configurado **e** `ai_enabled` ligada → cota da pessoa → fornecedor (ou o seguinte, se ele cair) → `AiLog` fora da TX. Log do app: fornecedor, modelo, tokens e tempo, nunca a conversa.
+- Entrada limitada a 20 000 caracteres; regras vão como mensagem de sistema e o texto do usuário, cercado, à parte.
+- Use cases `transactional = false` (exemplo: `summarizeText`).
+- Em partes (SSE): `POST /api/v1/ai/summaries` → `eventStreamResponse`, lido por `readEventStream`; sem nova tentativa depois do primeiro trecho, e a geração para quando a pessoa sai.
 
 ## PWA, atualização e erro no cliente
 
@@ -111,9 +118,16 @@ Ver `CONTEXT.md` (produto) e [`docs/operators/pwa.md`](docs/operators/pwa.md). `
 
 ## Jobs e operação
 
-**Jobs em background:** fila no Mongo (`Job`; `JobRepository.enqueue` na transação do use case = outbox; `claimNext` atômico; retry com backoff de 30 s a 1 h, `maxAttempts` 5; trava de 60 s renovada enquanto o job roda; job de worker morto é retomado; at-least-once; `PostponeJob` adia sem contar tentativa; uma execução por tipo em cada instância, ou o que `JOB_LIMITS` disser). Catálogo em `src/jobs/types.ts`, handlers em `src/jobs/registry.ts` (hoje: `email.send`), tarefas periódicas em `buildPeriodicJobs` (nenhuma hoje; registro único em `Job`, um executor por vez), `processNextJob` e o worker (`src/jobs/worker.ts`) **no processo web**, ligado em `registerNodeInstrumentation` (`JOBS_WORKER=off` desliga) e parado no graceful shutdown (`src/lib/gracefulShutdown.ts`: espera requisições e job por até `SHUTDOWN_TIMEOUT_SECONDS`; exige `NEXT_MANUAL_SIG_HANDLE`, já na imagem e no `npm start`). Payload zerado ao concluir. [`docs/operators/jobs.md`](docs/operators/jobs.md).
+**Jobs em background:** fila no Mongo, consumida pelo worker (`src/jobs/worker.ts`) no próprio processo web. Guia: [`docs/operators/jobs.md`](docs/operators/jobs.md).
 
-`npm run cron -- retention-purge --dry-run|--confirm` (`scripts/cron/jobs/retention-purge.mjs`): envios diretos não confirmados (1 d), órfãos de Spaces (7 d), `SessionEvent`/`ActiveSession` vencidos, contas em quarentena > 30 d (anonimiza + apaga objetos + `AiLog`, `Notification`, `PushSubscription`), `AiLog` > 90 d, `Notification` > 180 d, `AuditEvent` > 365 d (e zera o IP dos eventos de contas purgadas), `Job` concluído > 7 d e falho > 30 d. Manifesto de CronJob em `deploy/cron/`. Backup manual do banco: `db:backup` e `db:restore` ([`docs/operators/backup.md`](docs/operators/backup.md)). Scripts de operador: `scripts/README.md`.
+- `JobRepository.enqueue` na transação do use case (outbox); `claimNext` atômico; entrega ao menos uma vez.
+- Nova tentativa com espera de 30 s a 1 h, `maxAttempts` 5; `PostponeJob` adia sem contar tentativa. A trava de 60 s é renovada enquanto o job roda, e o job de um worker morto é retomado.
+- Uma execução por tipo em cada instância, ou o que `JOB_LIMITS` disser.
+- Catálogo em `src/jobs/types.ts`, handlers em `src/jobs/registry.ts` (`email.send`), tarefas periódicas em `buildPeriodicJobs` (nenhuma vem pronta; registro único em `Job`, um executor por vez).
+- `registerNodeInstrumentation` liga o worker (`JOBS_WORKER=off` desliga). `src/lib/gracefulShutdown.ts` espera requisições e job por até `SHUTDOWN_TIMEOUT_SECONDS`; exige `NEXT_MANUAL_SIG_HANDLE`, já na imagem e no `npm start`.
+- O payload é zerado ao concluir.
+
+**Limpeza:** `npm run cron -- retention-purge --dry-run|--confirm` (`scripts/cron/jobs/retention-purge.mjs`): envios diretos não confirmados (1 d), órfãos de Spaces (7 d), `SessionEvent`/`ActiveSession` vencidos, contas em quarentena > 30 d (anonimiza + apaga objetos + `AiLog`, `Notification`, `PushSubscription`), `AiLog` > 90 d, `Notification` > 180 d, `AuditEvent` > 365 d (e zera o IP dos eventos de contas purgadas), `Job` concluído > 7 d e falho > 30 d. Manifesto de CronJob em `deploy/cron/`. Backup manual do banco: `db:backup` e `db:restore` ([`docs/operators/backup.md`](docs/operators/backup.md)). Scripts de operador: `scripts/README.md`.
 
 ## Imagem Docker
 
@@ -121,9 +135,14 @@ Ver `CONTEXT.md` (produto) e [`docs/operators/pwa.md`](docs/operators/pwa.md). `
 
 ## Testes e CI
 
-**E2E:** Playwright em `e2e/` (projetos `api` e `ui`), contra `npm run start` e um banco `e2e` separado (`npm run e2e:prepare`, depois `npm run e2e`); workflow `.github/workflows/e2e.yml` com Mongo 7 em replica set (verde na PR #10; ainda não é check exigido para o merge). [`docs/operators/e2e.md`](docs/operators/e2e.md).
+**E2E:** Playwright em `e2e/` (projetos `api` e `ui`), contra `npm run start` e um banco `e2e` separado (`npm run e2e:prepare`, depois `npm run e2e`); workflow `.github/workflows/e2e.yml` com Mongo 7 em replica set. [`docs/operators/e2e.md`](docs/operators/e2e.md).
 
-`tests/` espelha `src/`. Componentes e hooks com `@jest-environment jsdom` e `tests/helpers/renderInJsdom.tsx` (sem Testing Library). `tests/i18n/catalogParity.test.ts` exige as mesmas chaves em pt/en/es. `tests/conventions/` confere regras do repositório: ordem dos scripts, fim de linha, spread antes dos handlers, transação nos use cases, versão igual à do `CHANGELOG.md` e formato de `tasks/lessons.md`. CI (`.github/workflows/ci.yml`, só em `pull_request`): `check:lockfile-native`, `npm ci`, `npm audit --omit=dev` (informativo, não bloqueia), `prisma:generate`, lint, typecheck, test, build; `.github/workflows/image.yml` constrói a imagem Docker, sobe com o Mongo e roda `npm run smoke:image` ([`docs/operators/ci.md`](docs/operators/ci.md)).
+`tests/` espelha `src/`. Componentes e hooks com `@jest-environment jsdom` e `tests/helpers/renderInJsdom.tsx` (sem Testing Library). `tests/i18n/catalogParity.test.ts` exige as mesmas chaves em pt/en/es. `tests/conventions/` confere as regras do repositório, uma por arquivo.
+
+**CI** (só em `pull_request`, [`docs/operators/ci.md`](docs/operators/ci.md)):
+
+- `.github/workflows/ci.yml`: `check:lockfile-native`, `npm ci`, `npm audit --omit=dev` (só informa), `prisma:generate`, lint, typecheck, test, build.
+- `.github/workflows/image.yml`: constrói a imagem Docker, sobe com o Mongo e roda `npm run smoke:image`.
 
 ## Como manter este arquivo
 

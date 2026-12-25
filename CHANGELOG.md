@@ -6,6 +6,7 @@ O que muda para quem usa ou opera o app, por versão. Processo: [`docs/operators
 
 ### Adicionado
 
+- Regras para manter os arquivos de contexto (`CONTEXT*.md`, `AGENTS.md`) corretos e curtos, com teste de tamanho, caminhos e inventário, e passo a passo para projetos derivados ([`docs/guidelines/CONTEXT_FILES.md`](docs/guidelines/CONTEXT_FILES.md)). **Ao atualizar** um projeto que já tem arquivos maiores, siga a seção "Projeto que já existe".
 - Desvincular o Google pelo perfil, com a senha e aviso por e-mail. Depois disso, vincular de novo pede a senha.
 - Login restrito, desligado por padrão: `npm run restrict-login -- on` deixa entrar só admins e quem `npm run user-allow` liberou, e fecha o cadastro. `npm run promote-admin` cria o primeiro admin. Vale na hora, sem reiniciar nem mexer no `.env` ([`docs/operators/login-access.md`](docs/operators/login-access.md)).
 - Sessões do perfil com o navegador e o sistema de cada aparelho, como `Chrome · Windows`, no lugar de um código. As que já estavam abertas mostram o código até a pessoa entrar de novo.

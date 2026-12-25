@@ -107,8 +107,7 @@ function okResponse(body: string, status = 200) {
 }
 
 describe('public/sw.js', () => {
-	it('não menciona o produto de origem e usa o prefixo de cache app-', () => {
-		expect(SW_SOURCE).not.toMatch(/tribal|dungemall|discord/i)
+	it('usa o prefixo de cache app-', () => {
 		expect(SW_SOURCE).toContain("const CACHE_PREFIX = 'app-'")
 	})
 

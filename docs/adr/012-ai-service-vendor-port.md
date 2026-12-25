@@ -5,7 +5,7 @@
 
 ## Contexto
 
-O `tribalRPGBot` integra a OpenAI por um `AIService` que monta prompts, chama um fornecedor e grava toda chamada em `aiLog`. O boilerplate precisa da mesma capacidade, mas opcional: o app sobe sem chave, o fornecedor é trocável e o gasto é auditável.
+O boilerplate precisa de um `AIService` que monta prompts, chama um fornecedor e grava toda chamada em `aiLog`, mas opcional: o app sobe sem chave, o fornecedor é trocável e o gasto é auditável.
 
 ## Decisão
 
@@ -14,9 +14,9 @@ O `tribalRPGBot` integra a OpenAI por um `AIService` que monta prompts, chama um
 - **Duas travas antes de chamar o fornecedor:** fornecedor configurado **e** feature flag `ai_enabled` ligada (ADR-011); caso contrário `503 ServiceUnavailableError`.
 - **Auditoria fora da transação.** Toda chamada cobrada grava `AiLog` por `AiLogRecorder`, que usa `runWithoutTransaction`. Use cases que chamam IA são `transactional = false`: chamada externa nunca fica dentro de `$transaction` (ADR-007) e o registro de uma chamada paga não é revertido junto com o use case. Falha ao gravar o log **não** derruba a resposta já obtida; vai para o log da aplicação.
 - **Sem rota HTTP.** O boilerplate não expõe endpoint de IA. `SummarizeText` é um use case de exemplo com testes, sem controller. Rota futura exige `requireAuth`, rate limit, cota por usuário (`AiLogRepository.sumTokensByUserSince`) e a flag.
-- **Resiliência.** Circuit breaker `openai` + `retryWithJitter` com até 2 tentativas para 429/5xx/falha de conexão. O SDK roda com `maxRetries: 0` para não somar retentativas. (O tribal não retenta.)
+- **Resiliência.** Circuit breaker `openai` + `retryWithJitter` com até 2 tentativas para 429/5xx/falha de conexão. O SDK roda com `maxRetries: 0` para não somar retentativas.
 - **Limite de entrada.** `AI_MAX_INPUT_CHARS` (20 000) por chamada; texto do usuário vai delimitado no prompt (`<texto>…</texto>`) com instrução de ignorar comandos dentro dele, o que reduz — não elimina — injeção de prompt.
-- **Fora do escopo:** geração de imagem, comandos inferidos e prompts de domínio do tribal.
+- **Fora do escopo:** geração de imagem, comandos inferidos e prompts de domínio.
 
 ## Consequências
 

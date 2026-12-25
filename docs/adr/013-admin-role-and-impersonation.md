@@ -5,7 +5,7 @@
 
 ## Contexto
 
-Suporte e operação precisam listar contas e reproduzir o que um usuário vê. O `tribalRPGBot` resolveu isso com um nível `ADMIN` e um link de acesso temporário. O boilerplate não tem planos/níveis, então o papel precisa de um campo próprio.
+Suporte e operação precisam listar contas e reproduzir o que um usuário vê. Na data desta decisão não havia planos/níveis, então o papel precisa de um campo próprio.
 
 ## Decisão
 
@@ -19,7 +19,7 @@ Suporte e operação precisam listar contas e reproduzir o que um usuário vê. 
     - Cai se o alvo trocar a senha (`sessionsRevokedAt`), se o jti for revogado, se o alvo sumir ou se o admin emissor deixar de ser `ADMIN`.
     - Durante o impersonamento, rotas destrutivas e de conta respondem 403 (`assertNotImpersonation`): troca de senha, troca/verificação de e-mail, exclusão e decisão de quarentena, exportação, revogação de sessões e as próprias rotas admin.
     - **Continuam permitidos** (o admin age como o usuário): ler o perfil, editar nome, nickname e foto, mudar tema/idioma e ler/marcar notificações como lidas. Quem não deve ter isso precisa de uma regra própria.
-    - Não é possível impersonar a si mesmo nem outro admin (endurecimento em relação ao tribal).
+    - Não é possível impersonar a si mesmo nem outro admin.
         - Uma faixa vermelha com o alvo, o tempo restante e o botão Sair aparece em todas as telas.
 - A listagem admin devolve **e-mail mascarado** e nenhum campo sensível.
 

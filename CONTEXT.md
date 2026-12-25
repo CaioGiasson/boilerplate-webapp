@@ -85,7 +85,7 @@ Tudo que fala com a API. Não há modo offline de dados. Sem rede o app mostra `
 
 ## O que está em aberto
 
-O boilerplate **não** tem, e não deve ganhar por inferência: canal de suporte, uso offline com dados, tempo real (WebSocket), páginas de produto (landing, sobre). A avaliação antiga de alguns deles está em [`docs/issues/porte-tribal-backlog.md`](docs/issues/porte-tribal-backlog.md); o `ROADMAP.md` é do projeto de origem. O app roda bem em **uma** instância; o que muda com várias: [`docs/known-issues/scalability.md`](docs/known-issues/scalability.md).
+O boilerplate **não** tem, e não deve ganhar por inferência: canal de suporte, uso offline com dados, tempo real (WebSocket), páginas de produto (landing, sobre). A avaliação de cada um está em [`docs/issues/fora-do-boilerplate.md`](docs/issues/fora-do-boilerplate.md); o `ROADMAP.md` é do projeto de origem. O app roda bem em **uma** instância; o que muda com várias: [`docs/known-issues/scalability.md`](docs/known-issues/scalability.md).
 
 ## Como manter estes arquivos
 

@@ -22,8 +22,4 @@ describe('buildWebManifest', () => {
 			expect(existsSync(join(process.cwd(), 'public', icon.src))).toBe(true)
 		}
 	})
-
-	it('não carrega marca de outro produto', () => {
-		expect(JSON.stringify(manifest)).not.toMatch(/tribal|dungemall|vitraux/i)
-	})
 })

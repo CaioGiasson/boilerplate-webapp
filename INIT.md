@@ -4,15 +4,15 @@
 
 Este arquivo lista **tudo que o boilerplate já traz**, o estado padrão de cada recurso, o que é configurável e as **perguntas** que decidem o destino de cada um. Fatos detalhados e atualizados estão nos arquivos de contexto — leia-os antes de perguntar:
 
-| Leia                                                                         | Para saber                                                           |
-| ---------------------------------------------------------------------------- | -------------------------------------------------------------------- |
-| [`CONTEXT.md`](CONTEXT.md)                                                   | Produto, papéis, conta, integrações opcionais                        |
-| [`CONTEXT-ARCHITECTURE.md`](CONTEXT-ARCHITECTURE.md)                         | Camadas, env, rotas, segurança, PWA, push, IA                        |
-| [`CONTEXT-ENTITIES.md`](CONTEXT-ENTITIES.md)                                 | Models e invariantes de dados                                        |
-| [`CONTEXT-CODE.md`](CONTEXT-CODE.md)                                         | Inventário de código para reaproveitar                               |
-| [`CONTEXT-DS.md`](CONTEXT-DS.md)                                             | Design system                                                        |
-| [`AGENTS.md`](AGENTS.md)                                                     | Regras do repositório (issue → branch → PR, camadas, i18n, contrato) |
-| [`docs/issues/porte-tribal-backlog.md`](docs/issues/porte-tribal-backlog.md) | O que **não** existe, mas foi avaliado                               |
+| Leia                                                                       | Para saber                                                           |
+| -------------------------------------------------------------------------- | -------------------------------------------------------------------- |
+| [`CONTEXT.md`](CONTEXT.md)                                                 | Produto, papéis, conta, integrações opcionais                        |
+| [`CONTEXT-ARCHITECTURE.md`](CONTEXT-ARCHITECTURE.md)                       | Camadas, env, rotas, segurança, PWA, push, IA                        |
+| [`CONTEXT-ENTITIES.md`](CONTEXT-ENTITIES.md)                               | Models e invariantes de dados                                        |
+| [`CONTEXT-CODE.md`](CONTEXT-CODE.md)                                       | Inventário de código para reaproveitar                               |
+| [`CONTEXT-DS.md`](CONTEXT-DS.md)                                           | Design system                                                        |
+| [`AGENTS.md`](AGENTS.md)                                                   | Regras do repositório (issue → branch → PR, camadas, i18n, contrato) |
+| [`docs/issues/fora-do-boilerplate.md`](docs/issues/fora-do-boilerplate.md) | O que **não** existe, mas foi avaliado                               |
 
 ---
 
@@ -97,7 +97,7 @@ Para cada área: **estado** (o que já funciona), **liga/desliga** (como se conf
 
     - Dois papéis bastam? Há perfis como gestor, operador, cliente, parceiro, somente leitura? Permissões **por recurso** (RBAC/ABAC) ou **por organização/tenant**?
     - O sistema é **multi-tenant** (várias empresas/equipes isoladas)? Um usuário pertence a mais de uma?
-    - O admin precisa de mais que listar usuários (suspender, banir, editar, ver logs, relatórios)?
+    - O admin precisa de mais que listar usuários (editar contas, ver logs, relatórios)? Ele já bane e modera, com `moderation_enabled` ligada.
     - Impersonamento é desejável (privacidade, política da empresa)? 10 minutos serve? O que **não** pode ser feito como o usuário?
     - Quem pode ser admin e como é aprovado?
 
@@ -105,8 +105,8 @@ Para cada área: **estado** (o que já funciona), **liga/desliga** (como se conf
 
 ### 3.7.1 Planos, cotas e cobrança
 
-- **Estado:** **só** uma cota fixa de armazenamento (1 GiB por usuário). Não há planos, níveis, cobrança nem checkout.
-- **Perguntas:** há planos pagos ou níveis? Cobrança (qual provedor, recorrência, impostos, nota fiscal)? Cotas além de armazenamento (usuários, chamadas de IA, projetos)? Período de teste? → provável **CONSTRUIR**.
+- **Estado:** cota de 1 GiB por usuário, que compras e planos aumentam. Compras únicas (cartão e Pix) e assinaturas com a Stripe, em `/store`, desligadas por padrão. Os produtos (`src/constants/products.ts`) e planos (`src/constants/plans.ts`) prontos são exemplos e só dão espaço. [`docs/operators/billing.md`](docs/operators/billing.md).
+- **Perguntas:** há planos pagos ou níveis? A Stripe serve? Quais produtos, preços e períodos? Impostos e nota fiscal? Cotas além de armazenamento (usuários, chamadas de IA, projetos)? Período de teste? → nota fiscal, período de teste e outras cotas são **CONSTRUIR**.
 
 ### 3.8 Configurações, tema e idioma
 
@@ -118,7 +118,7 @@ Para cada área: **estado** (o que já funciona), **liga/desliga** (como se conf
 - **Estado:** DigitalOcean Spaces **privado** com URL assinada. Todo upload é normalizado para **WebP** (avatar quadrado 512 px, galeria até 1600 px), ganha **thumbnail de 200 px**; recusa SVG e imagens com mais de 40 milhões de pixels. Cota de 1 GiB por usuário. Foto de perfil com recorte no cliente.
 - **Liga/desliga:** `SPACES_*`; cota em `src/constants/storageQuota.ts`.
 - **Perguntas:** o sistema guarda **outros tipos de arquivo** (PDF, vídeo, planilhas, anexos)? Tamanho máximo e tipos? Quem pode ver cada arquivo (privado, compartilhado, público)? Precisa de antivírus/moderação? Outro provedor de storage (S3, GCS, Azure)? Região/residência dos dados? Quanto de armazenamento por usuário?
-- **Atenção:** o pipeline atual **só trata imagem**. Outros arquivos exigem trabalho novo.
+- **Atenção:** PDF e MP4 têm envio direto pronto, sem tela que o use ([`docs/operators/direct-upload.md`](docs/operators/direct-upload.md)). Outros tipos exigem trabalho novo.
 
 ### 3.10 E-mail transacional
 
@@ -142,7 +142,7 @@ Para cada área: **estado** (o que já funciona), **liga/desliga** (como se conf
 
 ### 3.14 Feature flags
 
-- **Estado:** coleção append-only, valor vigente = registro mais recente, cache de 30 s; hoje só `ai_enabled`. Alterna por `npm run toggle-feature-flag`.
+- **Estado:** coleção append-only, valor vigente = registro mais recente, cache de 30 s; hoje `ai_enabled`, `moderation_enabled` e `login_restricted`. Alterna por `npm run toggle-feature-flag`.
 - **Perguntas:** há recursos a liberar gradualmente, por usuário/grupo/porcentagem, ou testes A/B? Precisa de painel para alternar flags? (Hoje é só por script, global.)
 
 ### 3.15 Páginas legais e consentimento
@@ -153,10 +153,10 @@ Para cada área: **estado** (o que já funciona), **liga/desliga** (como se conf
 ### 3.16 Erros, resiliência e observabilidade
 
 - **Estado:** `error-guard` (chunk quebrado → `/error.html`), `global-error`, tela de erro com "tentar de novo"; circuit breaker + retry nas integrações; log estruturado com redação de segredos (`LOG_LEVEL`); healthcheck por CLI (`npm run healthcheck`) e por HTTP (`/api/health`, só loopback ou token).
-- **Perguntas:** onde os logs vão (agregador, retenção de 90 dias)? Precisa de **monitoramento de erro** (Sentry), métricas, tracing, alertas, status page? Há SLA/SLO? Há canal para o usuário **reportar problema**? (Hoje não existe: backlog.)
+- **Perguntas:** onde os logs vão (agregador, retenção de 90 dias)? Precisa de **monitoramento de erro** (Sentry), métricas, tracing, alertas, status page? Há SLA/SLO? Há canal para o usuário **reportar problema**? (Hoje não existe: [avaliação](docs/issues/fora-do-boilerplate.md#canal-de-suporte-no-app).)
 
 - **Observabilidade:** `requestId` em header, corpo de erro e logs; log JSON em produção (`LOG_FORMAT`); gancho `registerErrorReporter` para Sentry/OTel (sem SDK embutido). **Perguntas:** qual ferramenta de erros/métricas/tracing? Há SLA e alertas? [`docs/operators/observability.md`](docs/operators/observability.md).
-- **Jobs em background:** fila no Mongo com retry/backoff (hoje só `email.send`; os fluxos de e-mail/push ainda enviam inline). Worker no processo web. **Perguntas:** que tarefas pesadas ou agendadas o domínio tem (relatórios, importações, e-mails em lote)? Precisa de processo de worker separado? [`docs/operators/jobs.md`](docs/operators/jobs.md).
+- **Jobs em background:** fila no Mongo com retry/backoff (hoje `email.send` e a tarefa periódica `billing.sweep`; os fluxos de e-mail/push ainda enviam inline). Worker no processo web. **Perguntas:** que tarefas pesadas ou agendadas o domínio tem (relatórios, importações, e-mails em lote)? Precisa de processo de worker separado? [`docs/operators/jobs.md`](docs/operators/jobs.md).
 
 ### 3.17 Segurança
 
@@ -199,24 +199,22 @@ Para cada área: **estado** (o que já funciona), **liga/desliga** (como se conf
 
 ## 5. O que o boilerplate NÃO tem (provável CONSTRUIR)
 
-Avaliado no tribalRPGBot e deixado de fora ([`docs/issues/porte-tribal-backlog.md`](docs/issues/porte-tribal-backlog.md)); pergunte se o sistema precisa de cada um:
+Pergunte se o sistema precisa de cada um. Uso offline, tempo real, canal de suporte e páginas de produto já foram avaliados: [`docs/issues/fora-do-boilerplate.md`](docs/issues/fora-do-boilerplate.md).
 
-| Capacidade                                   | Pergunta                                                                       |
-| -------------------------------------------- | ------------------------------------------------------------------------------ |
-| Níveis/planos e cotas por plano              | Há planos? Quais limites?                                                      |
-| Cobrança e checkout                          | Há pagamento? Qual provedor?                                                   |
-| Reportar bug / pedir feature (`UserRequest`) | Precisa de canal de suporte dentro do app?                                     |
-| Offline-first (dados, fila de escrita)       | O usuário precisa trabalhar sem internet?                                      |
-| Tempo real (WebSocket/SSE)                   | Há chat, colaboração ao vivo, painel que atualiza sozinho?                     |
-| Landing page, sobre, changelog público       | O produto tem site público e notas de versão?                                  |
-| Deploy automatizado e backup agendado        | Como será o deploy? Quem agenda `npm run db:backup`, e onde ficam os arquivos? |
-| Multi-tenant / organizações                  | Há empresas/equipes isoladas?                                                  |
-| Permissões granulares                        | Além de `USER`/`ADMIN`, que perfis existem?                                    |
-| Arquivos que não são imagem                  | PDF, vídeo, planilhas, anexos?                                                 |
-| Busca, relatórios, gráficos                  | O que o usuário precisa consultar?                                             |
-| Webhooks e API pública para terceiros        | Outros sistemas consomem este?                                                 |
-| SSO corporativo (SAML/OIDC)                  | Há exigência de login único corporativo?                                       |
-| E-mail marketing, analytics, A/B             | Há medição de produto ou campanhas?                                            |
+| Capacidade                                          | Pergunta                                                                       |
+| --------------------------------------------------- | ------------------------------------------------------------------------------ |
+| Reportar bug / pedir feature (`UserRequest`)        | Precisa de canal de suporte dentro do app?                                     |
+| Offline-first (dados, fila de escrita)              | O usuário precisa trabalhar sem internet?                                      |
+| Tempo real (WebSocket/SSE)                          | Há chat, colaboração ao vivo, painel que atualiza sozinho?                     |
+| Landing page, sobre, changelog público              | O produto tem site público e notas de versão?                                  |
+| Deploy automatizado e backup agendado               | Como será o deploy? Quem agenda `npm run db:backup`, e onde ficam os arquivos? |
+| Multi-tenant / organizações                         | Há empresas/equipes isoladas?                                                  |
+| Permissões granulares                               | Além de `USER`/`ADMIN`, que perfis existem?                                    |
+| Outros tipos de arquivo (além de imagem, PDF e MP4) | Planilhas, documentos, áudio, anexos?                                          |
+| Busca, relatórios, gráficos                         | O que o usuário precisa consultar?                                             |
+| Webhooks e API pública para terceiros               | Outros sistemas consomem este?                                                 |
+| SSO corporativo (SAML/OIDC)                         | Há exigência de login único corporativo?                                       |
+| E-mail marketing, analytics, A/B                    | Há medição de produto ou campanhas?                                            |
 
 ---
 
@@ -229,7 +227,7 @@ Itens do projeto de origem ou de demonstração que o sistema novo normalmente *
 - **Exemplos da arquitetura:** model `Example`, `/api/v1/examples`, `recoverOrGenerateExample`, `Example.service` (404 em produção).
 - **Catálogo de componentes:** rota `/ds-components` (útil em dev; decidir se vai a produção).
 - **Home:** `HomePageClient` ("Hello World").
-- **Documentos do projeto de origem:** `ROADMAP.md`, `AI-READINESS-*`, `SECURITY-*`, `PRIVACY-*`, `PERFORMANCE-*` (assessments), `docs/issues/*` (refinamentos antigos).
+- **Documentos do projeto de origem:** `ROADMAP.md`, `AI-READINESS-*`, `SECURITY-*`, `PRIVACY-*`, `PERFORMANCE-*` (assessments), `docs/issues/*` (refinamentos antigos; mantenha o `fora-do-boilerplate.md`).
 - **Renomear tudo de uma vez:** `npm run init-project -- --name "..." [--privacy-officer ... --privacy-email ...] [--time-zone ...] [--env] --confirm` troca nome, slug (JWT issuer/audience, `package.json`, cron, projeto e banco do Compose), textos legais, o fuso das datas (padrão `America/Sao_Paulo`) e gera o `.env` com portas próprias; faça o **dry-run** antes. O encarregado de privacidade padrão é pessoa real: troque. Recomece o `CHANGELOG.md` com a versão inicial do produto ([`docs/operators/release.md`](docs/operators/release.md)). `npm run seed:dev` cria admin e usuário de desenvolvimento. Para ver o app antes de configurar qualquer coisa, `npm run demo`; para prints das telas, `npm run demo:screenshots` ([`docs/operators/demo.md`](docs/operators/demo.md)): troque os dados de exemplo pelos do produto.
 - **Variáveis e nomes:** `ENVIRONMENT`, buckets, `JWT_ISSUER/AUDIENCE` padrão `boilerplate-webapp`, nome do pacote em `package.json`.
 

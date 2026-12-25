@@ -41,4 +41,4 @@ Baixa o original, gera o thumbnail, envia ao Spaces e só então atualiza o Mong
 
 ## Deploy
 
-`sharp` usa binário nativo. O `package-lock.json` já lista os binários Linux (`@img/sharp-linux-x64`); se o `npm ci` do CI ou do host falhar por binário ausente, veja o item de CI no refinamento (`docs/issues/porte-tribal-etapa-1.md`, item 16).
+`sharp` usa binário nativo. O `package-lock.json` já lista os binários Linux (`@img/sharp-linux-x64`); se o `npm ci` do CI ou do host falhar por binário ausente, veja [`ci.md`](ci.md#se-o-ci-falhar-por-binário-ausente).

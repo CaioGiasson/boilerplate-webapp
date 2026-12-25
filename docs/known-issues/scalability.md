@@ -78,7 +78,7 @@ Use cases só de leitura usam `transactional = false`, e `tests/conventions/useC
 `useUnreadNotificationCount` consulta a API a cada 60 s por aba aberta.
 
 - **Impacto:** carga proporcional ao número de usuários conectados, independente de haver notificação.
-- **Caminho:** aumentar o intervalo, pausar com a aba oculta, ou SSE/WebSocket (exige hub compartilhado entre réplicas; ver `docs/issues/porte-tribal-backlog.md`, item 10).
+- **Caminho:** aumentar o intervalo, pausar com a aba oculta, ou SSE/WebSocket (exige hub compartilhado entre réplicas; ver [`fora-do-boilerplate.md`](../issues/fora-do-boilerplate.md#tempo-real)).
 
 ### ESC-09 — Processamento de imagem no processo web
 

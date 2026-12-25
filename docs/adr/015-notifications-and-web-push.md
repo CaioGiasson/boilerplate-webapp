@@ -5,7 +5,7 @@
 
 ## Contexto
 
-O app precisa avisar o usuário de eventos fora da tela atual: um sino dentro do app e, opcionalmente, notificações do navegador mesmo com o app fechado. O `tribalRPGBot` tem as duas coisas; este ADR traz o núcleo genérico, sem os tipos de evento do jogo.
+O app precisa avisar o usuário de eventos fora da tela atual: um sino dentro do app e, opcionalmente, notificações do navegador mesmo com o app fechado. Este ADR cobre só o núcleo genérico.
 
 ## Decisão
 
@@ -17,7 +17,7 @@ O app precisa avisar o usuário de eventos fora da tela atual: um sino dentro do
 - **Impersonamento (ADR-013):** assinar, cancelar e enviar teste respondem 403; ler e marcar como lida continuam funcionando.
 - **Teste de entrega:** `POST /api/v1/push/test` envia uma notificação **para a própria conta** (rate limit de autenticação), para validar o aparelho.
 - **Retenção:** notificações por 180 dias (`NOTIFICATION_RETENTION_DAYS`); exclusão definitiva da conta apaga notificações e assinaturas.
-- **Não portado do tribal:** tipos de evento do jogo, aviso semanal para ativar push, digest de mensagens não lidas e os scripts de operador `send-push`/`send-push-all` (o envio programático é `CreateNotification`).
+- **Fora do escopo:** tipos de evento de um produto, aviso semanal para ativar push, digest de mensagens não lidas e os scripts de operador `send-push`/`send-push-all` (o envio programático é `CreateNotification`).
 
 ## Consequências
 
@@ -28,7 +28,7 @@ O app precisa avisar o usuário de eventos fora da tela atual: um sino dentro do
 
 ### Negativas / trade-offs
 
-- O contador do sino é por **polling** (60 s e ao voltar para a aba). Tempo real (SSE/WebSocket) está no backlog.
+- O contador do sino é por **polling** (60 s e ao voltar para a aba). Tempo real ficou de fora ([avaliação](../issues/fora-do-boilerplate.md#tempo-real)).
 - Push depende de serviços do navegador (Google, Mozilla, Apple): entram como suboperadores (`subprocessors-ropa.md`, `transfers.md`). iOS só recebe push com o app instalado na tela inicial.
 - Sem broadcast para todos os usuários: seria um script de operador à parte.
 

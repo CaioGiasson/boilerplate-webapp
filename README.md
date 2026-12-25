@@ -1,6 +1,6 @@
 # Boilerplate Webapp
 
-Aplicação Next.js 16 reutilizável, extraída e sanitizada a partir do projeto [Vitraux](../vitraux). Inclui autenticação, perfil, configurações, upload para DigitalOcean Spaces, e-mail transacional (Brevo), design system e arquitetura em camadas — **sem regras de negócio de galeria/mosaico**.
+Aplicação Next.js 16 reutilizável. Inclui autenticação, perfil, configurações, upload para DigitalOcean Spaces, e-mail transacional (Brevo), design system e arquitetura em camadas, **sem regras de negócio**.
 
 ## O que está incluído (agnóstico)
 

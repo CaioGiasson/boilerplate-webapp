@@ -10,9 +10,16 @@ import { ProfileStatisticsSection } from '@/components/auth/ProfileStatisticsSec
 import { ProfileTwoFactorSection } from '@/components/auth/ProfileTwoFactorSection'
 import { ProfileSessionsSection } from '@/components/auth/ProfileSessionsSection'
 import { ProfileDeleteAccountSection } from '@/components/auth/ProfileDeleteAccountSection'
+import { useAuth } from '@/components/auth/AuthProvider'
 import { useProfileForm } from '@/components/auth/useProfileForm'
 
+/** Outra conta aberta em outra aba remonta a tela: senha digitada e foto pendente não passam de uma conta para a outra. */
 export function ProfileForm() {
+	const { user } = useAuth()
+	return <ProfileFormContent key={user?.id} />
+}
+
+function ProfileFormContent() {
 	const profile = useProfileForm()
 	const t = useTranslations('profile')
 

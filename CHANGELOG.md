@@ -15,6 +15,8 @@ O que muda para quem usa ou opera o app, por versão. Processo: [`docs/operators
 
 ### Corrigido
 
+- Falha de rede ou do servidor não mostra mais a pessoa como deslogada: só 401 e 403 encerram a sessão na tela, e a consulta se repete até o servidor responder. Ao voltar para a aba, a sessão é conferida de novo.
+- Se não for possível sair da conta, a tela avisa.
 - O botão "Execute" do Swagger chama o próprio servidor, não `localhost:3000`.
 - A busca de usuários do admin trata o texto como texto: `.*` não lista mais todas as contas.
 - O perfil não diz mais que o seu próprio apelido está disponível.

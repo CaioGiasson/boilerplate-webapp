@@ -93,7 +93,11 @@ describe('desligamento', () => {
 			setTimeout(() => response.end('ok'), 200)
 		})
 		await new Promise<void>((resolve) => server?.listen(0, '127.0.0.1', resolve))
-		const options = { port: (server.address() as AddressInfo).port, agent: new Agent({ keepAlive: true }) }
+		const options = {
+			host: '127.0.0.1',
+			port: (server.address() as AddressInfo).port,
+			agent: new Agent({ keepAlive: true }),
+		}
 		const request = () =>
 			new Promise<string>((resolve, reject) => {
 				get(options, (response) => {

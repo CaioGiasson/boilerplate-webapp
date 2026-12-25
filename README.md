@@ -148,7 +148,7 @@ npm run start
 Recomendações:
 
 - Process manager (systemd, PM2) reiniciando `npm run start` na falha
-- Proxy HTTPS na frente; cookie `__Host-app-session` exige TLS em production
+- Proxy HTTPS na frente, que sobrescreve o `X-Forwarded-For` ([`docs/operators/reverse-proxy.md`](docs/operators/reverse-proxy.md), com exemplo de nginx); cookie `__Host-app-session` exige TLS em production
 - Probes de `/api/health*` via `127.0.0.1` ou header `x-healthcheck-token`
 - **Não** rode `npm run list-users` nem scripts de operador no host de produção
 - Sincronize schema após mudanças: `npm run prisma:push` (ou pipeline equivalente)

@@ -7,7 +7,7 @@ import {
 	resetAuthRateLimitStoreForTests,
 } from '@/middleware/rateLimit.middleware'
 
-const request = (ip: string) => ({ headers: { get: (name: string) => (name === 'x-real-ip' ? ip : null) } })
+const request = (ip: string) => ({ headers: { get: (name: string) => (name === 'x-forwarded-for' ? ip : null) } })
 
 describe('limites do segundo passo do 2FA', () => {
 	beforeEach(() => resetAuthRateLimitStoreForTests())

@@ -31,7 +31,7 @@ export function newUser(): E2eUser {
 
 /** Cabeçalhos que o app exige em mutações: `Origin` igual ao host (CSRF) e o IP do cliente (limite de tentativas). */
 export function headersFor(user: E2eUser): Record<string, string> {
-	return { Origin: E2E_BASE_URL, 'x-real-ip': user.ip }
+	return { Origin: E2E_BASE_URL, 'x-forwarded-for': user.ip }
 }
 
 export async function json<T = Record<string, unknown>>(response: APIResponse): Promise<T> {
@@ -65,5 +65,5 @@ export function logout(request: APIRequestContext, user: E2eUser): Promise<APIRe
 }
 
 export function me(request: APIRequestContext, user: E2eUser): Promise<APIResponse> {
-	return request.get('/api/v1/auth/me', { headers: { 'x-real-ip': user.ip } })
+	return request.get('/api/v1/auth/me', { headers: { 'x-forwarded-for': user.ip } })
 }

@@ -75,11 +75,31 @@ test.describe('jornada de conta (API)', () => {
 		const user = newUser()
 
 		const response = await request.post('/api/v1/auth/login', {
-			headers: { Origin: 'https://evil.example', 'x-real-ip': user.ip },
+			headers: { Origin: 'https://evil.example', 'x-forwarded-for': user.ip },
 			data: { identifier: user.email, password: user.password },
 		})
 
 		expect(response.status()).toBe(403)
+	})
+
+	test('cabeçalho de IP forjado não escapa do limite de tentativas', async ({ request }) => {
+		const user = newUser()
+		const attempt = (forged: string) =>
+			request.post('/api/v1/auth/login', {
+				headers: {
+					...headersFor(user),
+					'x-forwarded-for': `${forged}, ${user.ip}`,
+					'x-real-ip': forged,
+					'cf-connecting-ip': forged,
+					'do-connecting-ip': forged,
+				},
+				data: { identifier: user.email, password: user.password },
+			})
+
+		for (let i = 1; i <= 5; i += 1) {
+			expect((await attempt(`198.51.100.${i}`)).status()).toBe(401)
+		}
+		expect((await attempt('198.51.100.6')).status()).toBe(429)
 	})
 
 	test('rotas autenticadas respondem 401 sem sessão e a resposta traz x-request-id', async ({ request }) => {

@@ -4,14 +4,14 @@ import type { AppError } from '@/errors'
 import { AppError as AppErrorClass, TooManyRequestsError } from '@/errors'
 import ApiPresenter from '@/utils/Api.presenter'
 import ErrorManager from '@/managers/Error.manager'
-import { extractClientIp } from '@/middleware/rateLimit.middleware'
+import { extractClientIp, UNKNOWN_IP } from '@/utils/clientIp'
 import { REQUEST_ID_HEADER, resolveRequestId, runWithRequestContext } from '@/lib/requestContext'
 
 async function incomingContext(): Promise<{ requestId: string; ip?: string }> {
 	try {
 		const incoming = await headers()
 		const ip = extractClientIp({ headers: incoming })
-		return { requestId: resolveRequestId(incoming.get(REQUEST_ID_HEADER)), ip: ip === 'unknown' ? undefined : ip }
+		return { requestId: resolveRequestId(incoming.get(REQUEST_ID_HEADER)), ip: ip === UNKNOWN_IP ? undefined : ip }
 	} catch {
 		// Fora do escopo de uma requisição do Next (testes, scripts): gera um id novo.
 		return { requestId: resolveRequestId(null) }

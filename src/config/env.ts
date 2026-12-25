@@ -143,6 +143,7 @@ export function validateEnv(): void {
 	assertDatabaseUrl(process.env.DATABASE_URL ?? '', process.env.ENVIRONMENT ?? '')
 	assertEmailConfig(getEmailConfig())
 	assertAppBaseUrl()
+	getTrustedProxy()
 	assertAiConfig(getAiConfig())
 	assertVapidConfig(process.env)
 	assertTwoFactorConfig(process.env)
@@ -370,6 +371,20 @@ export function assertVapidConfig(env: NodeJS.ProcessEnv = process.env): void {
 export function getAppBaseUrl(env: NodeJS.ProcessEnv = process.env): string {
 	const raw = env.APP_BASE_URL?.trim() || DEFAULT_APP_BASE_URL
 	return raw.replace(/\/$/, '')
+}
+
+const TRUSTED_PROXIES = ['none', 'cloudflare', 'digitalocean'] as const
+
+export type TrustedProxy = (typeof TRUSTED_PROXIES)[number]
+
+/** Rede cujo cabeçalho de IP o app aceita (`src/utils/clientIp.ts`). Valor desconhecido lança: o boot recusa subir. */
+export function getTrustedProxy(env: NodeJS.ProcessEnv = process.env): TrustedProxy {
+	const raw = env.TRUSTED_PROXY?.trim().toLowerCase() || 'none'
+	const proxy = TRUSTED_PROXIES.find((name) => name === raw)
+	if (!proxy) {
+		throw new Error(`TRUSTED_PROXY must be one of: ${TRUSTED_PROXIES.join(', ')} (got "${raw}")`)
+	}
+	return proxy
 }
 
 const LOOPBACK_HOSTNAMES = new Set(['localhost', '127.0.0.1', '[::1]'])

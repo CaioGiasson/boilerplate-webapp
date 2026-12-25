@@ -6,6 +6,7 @@ import {
 	assertAiConfig,
 	assertVapidConfig,
 	getPushAllowedHostSuffixes,
+	getTrustedProxy,
 	getVapidConfig,
 	assertEmailConfig,
 	getAiConfig,
@@ -201,6 +202,24 @@ describe('assertAppBaseUrl', () => {
 		const originalEnv = { ...process.env }
 		stubRequiredEnv({ APP_BASE_URL: 'sem-esquema' })
 		expect(() => validateEnv()).toThrow('APP_BASE_URL')
+		process.env = originalEnv
+	})
+})
+
+describe('getTrustedProxy', () => {
+	const env = (value?: string) => ({ TRUSTED_PROXY: value }) as unknown as NodeJS.ProcessEnv
+
+	it('é none por padrão e aceita as redes conhecidas', () => {
+		expect(getTrustedProxy(env())).toBe('none')
+		expect(getTrustedProxy(env(' Cloudflare '))).toBe('cloudflare')
+		expect(getTrustedProxy(env('digitalocean'))).toBe('digitalocean')
+	})
+
+	it('recusa valor desconhecido, também no boot', () => {
+		expect(() => getTrustedProxy(env('true'))).toThrow('TRUSTED_PROXY must be one of')
+		const originalEnv = { ...process.env }
+		stubRequiredEnv({ TRUSTED_PROXY: 'nginx' })
+		expect(() => validateEnv()).toThrow('TRUSTED_PROXY')
 		process.env = originalEnv
 	})
 })

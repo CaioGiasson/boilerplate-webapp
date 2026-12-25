@@ -94,7 +94,7 @@ Todos recebem `Prisma.TransactionClient` e lançam `RepositoryError` em falha de
 
 ## Utils relevantes
 
-`session.ts` (JWT, cookies, impersonamento), `password.ts` / `passwordPolicy.ts`, `nickname.ts`, `emailCode.ts` / `emailToken.ts`, `csrfOrigin.ts`, `publicOrigin.ts`, `safeImageUrl.ts` (`parsePublicHttpUrl`, `isBlockedIp`, `isBlockedHostname`), `safeReturnUrl.ts`, `safeInAppLink.ts`, `adminAccess.ts` (`assertAdmin`), `jsonValueToBoolean.ts`, `parseProbabilityScore.ts`, `maskEmail.ts`, `retryWithJitter.ts`, `circuitBreaker.ts`, `idempotency.ts`, `workUnitPhases.ts`, `routeHandler.ts` (`handleRoute`), `Api.presenter.ts`, `healthAccess.ts`, `swaggerAccess.ts`.
+`session.ts` (JWT, cookies, impersonamento), `password.ts` / `passwordPolicy.ts`, `nickname.ts`, `emailCode.ts` / `emailToken.ts`, `csrfOrigin.ts`, `publicOrigin.ts`, `clientIp.ts`, `safeImageUrl.ts` (`parsePublicHttpUrl`, `isBlockedIp`, `isBlockedHostname`), `safeReturnUrl.ts`, `safeInAppLink.ts`, `adminAccess.ts` (`assertAdmin`), `jsonValueToBoolean.ts`, `parseProbabilityScore.ts`, `maskEmail.ts`, `retryWithJitter.ts`, `circuitBreaker.ts`, `idempotency.ts`, `workUnitPhases.ts`, `routeHandler.ts` (`handleRoute`), `Api.presenter.ts`, `healthAccess.ts`, `swaggerAccess.ts`.
 
 ## Scripts (`npm run …`)
 

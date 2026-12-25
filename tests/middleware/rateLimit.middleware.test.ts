@@ -7,7 +7,6 @@ import {
 	InMemoryRateLimiter,
 	assertAuthRateLimit,
 	assertImageListRateLimit,
-	extractClientIp,
 	rateLimitKeyPartFromBody,
 	resetAuthRateLimitStoreForTests,
 } from '@/middleware/rateLimit.middleware'
@@ -103,36 +102,20 @@ describe('assertAuthRateLimit', () => {
 		expect(() => assertAuthRateLimit(request, ' admin ', limiter)).toThrow(TooManyRequestsError)
 	})
 
-	it('prefere do-connecting-ip a um X-Forwarded-For forjado', () => {
+	it('conta juntos os endereços do mesmo /64 em IPv6', () => {
 		const limiter = new InMemoryRateLimiter()
-		const spoofed = requestLike({
-			'x-forwarded-for': '198.51.100.9',
-			'do-connecting-ip': '192.0.2.1',
-		})
-		for (let i = 0; i < 5; i += 1) {
-			assertAuthRateLimit(spoofed, 'n', limiter)
+		for (let i = 1; i <= 5; i += 1) {
+			assertAuthRateLimit(requestLike({ 'x-forwarded-for': `2001:db8:1:2::${i}` }), 'n', limiter)
 		}
-		expect(() => assertAuthRateLimit(spoofed, 'n', limiter)).toThrow(TooManyRequestsError)
-		expect(() =>
-			assertAuthRateLimit(requestLike({ 'x-forwarded-for': '198.51.100.9' }), 'n', limiter)
-		).not.toThrow()
-	})
-
-	it('mapeia IPv4-mapped IPv6 e cai em x-real-ip', () => {
-		const limiter = new InMemoryRateLimiter()
-		const forwarded = requestLike({ 'x-forwarded-for': '::ffff:192.0.2.1' })
-		assertAuthRateLimit(forwarded, 'n', limiter)
-		const realIp = requestLike({ 'x-real-ip': '192.0.2.1' })
-		for (let i = 0; i < 4; i += 1) {
-			assertAuthRateLimit(realIp, 'n', limiter)
-		}
-		expect(() => assertAuthRateLimit(realIp, 'n', limiter)).toThrow(TooManyRequestsError)
+		const sameNetwork = requestLike({ 'x-forwarded-for': '2001:db8:1:2:ffff::1' })
+		const otherNetwork = requestLike({ 'x-forwarded-for': '2001:db8:1:3::1' })
+		expect(() => assertAuthRateLimit(sameNetwork, 'n', limiter)).toThrow(TooManyRequestsError)
+		expect(() => assertAuthRateLimit(otherNetwork, 'n', limiter)).not.toThrow()
 	})
 })
 
-describe('extractClientIp / rateLimitKeyPartFromBody', () => {
-	it('extrai IP e campos do body sem vazar validação', () => {
-		expect(extractClientIp(requestLike({}))).toBe('unknown')
+describe('rateLimitKeyPartFromBody', () => {
+	it('extrai campos do body sem vazar validação', () => {
 		expect(rateLimitKeyPartFromBody({ email: 'A@B.com', nickname: 'Nick' }, ['email', 'nickname'])).toBe(
 			'A@B.com|Nick'
 		)

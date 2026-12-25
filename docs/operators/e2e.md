@@ -42,7 +42,7 @@ Os textos vêm dos catálogos (`messagesByLocale.pt`), não de strings soltas: m
 - **Verificação de e-mail:** o e-mail não chega, então o teste marca a conta como verificada direto no banco (`markEmailVerified`), o equivalente de abrir o link.
 - **2FA:** uma `TWO_FACTOR_ENCRYPTION_KEY` aleatória por execução; o TOTP é calculado no teste com o mesmo `src/utils/totp.ts`, a partir do segredo que o próprio endpoint de setup devolve.
 - `JOBS_WORKER=off`: o worker de jobs não roda durante os testes.
-- **Limite de tentativas:** é por IP (`ip:auth:<identificador>`). Cada conta de teste manda o seu IP em `x-real-ip` (cabeçalho confiável que o Next não altera), então os testes não dividem balde.
+- **Limite de tentativas:** é por IP (`ip:auth:<identificador>`). Cada conta de teste manda o seu IP em `x-forwarded-for` (o app lê o último endereço dele; o Next só o preenche quando falta), então os testes não dividem balde.
 
 ## CI
 

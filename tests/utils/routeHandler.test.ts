@@ -34,7 +34,7 @@ describe('handleRoute', () => {
 	})
 
 	it('expõe ao handler o IP do cliente (cabeçalho do proxy) e ignora quando não há IP confiável', async () => {
-		mockedHeaders.mockResolvedValue(new Headers({ 'cf-connecting-ip': '203.0.113.7' }))
+		mockedHeaders.mockResolvedValue(new Headers({ 'x-forwarded-for': '203.0.113.7' }))
 		let seen: string | undefined
 		await handleRoute(async () => {
 			seen = getClientIp()

@@ -72,7 +72,7 @@ export function ForceAppUpdate() {
 
 	return (
 		<div
-			className="fixed inset-0 z-[250] flex items-center justify-center bg-background/90 p-6 text-foreground"
+			className="fixed inset-0 z-app-update flex items-center justify-center bg-background/90 p-6 text-foreground"
 			data-testid="force-app-update"
 			role="alertdialog"
 			aria-modal="true"

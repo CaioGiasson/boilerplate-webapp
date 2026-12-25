@@ -1,13 +1,18 @@
 /**
  * @jest-environment jsdom
  */
-import { FINE_POINTER_HOVER_MEDIA, isPortaledMenuEventTarget, matchesFinePointerHover } from '@/utils/pointerHover'
+import { FINE_POINTER_HOVER_MEDIA, isPortaledLayerEventTarget, matchesFinePointerHover } from '@/utils/pointerHover'
 
 describe('pointerHover', () => {
 	it('detecta hover confiável só com hover e ponteiro fino', () => {
 		expect(matchesFinePointerHover(() => ({ matches: true }))).toBe(true)
 		expect(matchesFinePointerHover((query) => ({ matches: query === FINE_POINTER_HOVER_MEDIA }))).toBe(true)
 		expect(matchesFinePointerHover(() => ({ matches: false }))).toBe(false)
+	})
+
+	it('reconhece o toast, que fica por cima do modal', () => {
+		document.body.innerHTML = '<div data-toast-viewport><button></button></div>'
+		expect(isPortaledLayerEventTarget(document.querySelector('button'))).toBe(true)
 	})
 
 	it('reconhece alvo dentro de um menu portaled', () => {
@@ -17,8 +22,8 @@ describe('pointerHover', () => {
 		menu.appendChild(item)
 		document.body.appendChild(menu)
 
-		expect(isPortaledMenuEventTarget(item)).toBe(true)
-		expect(isPortaledMenuEventTarget(document.body)).toBe(false)
+		expect(isPortaledLayerEventTarget(item)).toBe(true)
+		expect(isPortaledLayerEventTarget(document.body)).toBe(false)
 
 		menu.remove()
 	})

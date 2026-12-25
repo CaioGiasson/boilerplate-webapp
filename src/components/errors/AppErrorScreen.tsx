@@ -14,7 +14,7 @@ type AppErrorScreenProps = {
 export function AppErrorScreen({ message, retryLabel, onRetry }: AppErrorScreenProps) {
 	return (
 		<div
-			className="fixed inset-0 z-[9999] flex flex-col items-center justify-center gap-6 bg-background px-6 text-foreground"
+			className="fixed inset-0 z-app-error flex flex-col items-center justify-center gap-6 bg-background px-6 text-foreground"
 			data-testid="app-error-screen"
 			role="alert"
 		>

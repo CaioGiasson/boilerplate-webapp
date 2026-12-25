@@ -1,0 +1,58 @@
+name: Image
+
+on:
+    pull_request:
+    workflow_dispatch:
+
+concurrency:
+    group: image-${{ github.workflow }}-${{ github.ref }}
+    cancel-in-progress: true
+
+permissions:
+    contents: read
+
+jobs:
+    image:
+        name: image
+        runs-on: ubuntu-latest
+        timeout-minutes: 20
+
+        env:
+            APP_IMAGE: app:ci
+            COMPOSE_FILE: docker-compose.yaml:docker-compose.app.yaml
+
+        steps:
+            - name: Checkout
+              uses: actions/checkout@v4
+
+            - name: Setup Node.js
+              uses: actions/setup-node@v4
+              with:
+                  node-version: '24.24.0'
+
+            # Segredos aleatórios, só deste job. O resto são valores falsos que o boot de produção exige.
+            - name: Create .env and Mongo keyfile
+              run: |
+                  node scripts/init-project.mjs --name "Image CI" --env --confirm
+                  node scripts/generate-mongo-keyfile.mjs
+                  {
+                    echo 'SPACES_ACCESS_KEY_ID=ci-access-key'
+                    echo 'SPACES_SECRET_ACCESS_KEY=ci-secret-key'
+                    echo 'EMAIL_PROVIDER=brevo'
+                    echo 'EMAIL_FROM=ci@example.com'
+                    echo 'BREVO_API_KEY=ci-brevo-key'
+                  } >> .env
+
+            - name: Build image
+              run: docker compose build app
+
+            # Falha se o healthcheck da imagem (`GET /api/ping`) não passar.
+            - name: Start app + MongoDB
+              run: docker compose up -d --no-build --wait --wait-timeout 180
+
+            - name: Smoke behind proxy headers
+              run: node scripts/smoke-image.mjs
+
+            - name: Container logs
+              if: failure()
+              run: docker compose logs --no-color --tail 200

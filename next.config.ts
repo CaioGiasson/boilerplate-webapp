@@ -1,10 +1,8 @@
 import type { NextConfig } from 'next'
 import createNextIntlPlugin from 'next-intl/plugin'
-import bundleAnalyzer from '@next/bundle-analyzer'
 import { buildSameOriginFrameableHeaders, buildSecurityHeaders } from './src/config/securityHeaders'
 
 const withNextIntl = createNextIntlPlugin('./src/i18n/request.ts')
-const withBundleAnalyzer = bundleAnalyzer({ enabled: process.env.ANALYZE === 'true' })
 
 const nextConfig: NextConfig = {
 	// Dependências com CJS/Node nativo que não devem ser empacotadas pelo bundler.
@@ -78,4 +76,4 @@ const nextConfig: NextConfig = {
 	},
 }
 
-export default withBundleAnalyzer(withNextIntl(nextConfig))
+export default withNextIntl(nextConfig)

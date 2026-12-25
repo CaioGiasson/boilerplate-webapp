@@ -2,7 +2,7 @@
 
 Arquivos: [`Dockerfile`](../../Dockerfile), [`.dockerignore`](../../.dockerignore), [`docker-compose.app.yaml`](../../docker-compose.app.yaml). O `docker-compose.yaml` continua sendo só o Mongo de desenvolvimento.
 
-> **Status:** a imagem foi escrita e revisada, mas **não foi construída** no ambiente onde nasceu (sem daemon Docker). Valide `docker build` e o `docker compose up` na primeira vez e corrija o que aparecer. O `CMD` e o healthcheck foram exercitados localmente contra o build do Next.
+> **Status:** o workflow `Image` (`.github/workflows/image.yml`) constrói a imagem, sobe com o Mongo e roda `npm run smoke:image` em toda PR.
 
 ## Decisões
 
@@ -13,6 +13,7 @@ Arquivos: [`Dockerfile`](../../Dockerfile), [`.dockerignore`](../../.dockerignor
 - **Usuário `node`** (não root). **Healthcheck:** `GET /api/ping`, público e sem banco.
 - **Build sem segredos.** O `RUN` do build usa valores falsos só para passar a validação de env; nada disso fica na imagem. Segredos reais entram em **runtime** (`env_file`, secret do orquestrador).
 - **`.env` nunca entra na imagem** (`.dockerignore`).
+- **`next.config.ts` roda em produção.** Tudo o que ele importa precisa estar em `dependencies` e na imagem; um import de `devDependencies` impede o app de subir. Ferramenta de desenvolvimento não entra nele.
 
 ## Subir app + Mongo (VM única)
 
@@ -27,9 +28,17 @@ No compose, `DATABASE_URL` é sobrescrito para `mongo1:27017` (o `.env` aponta p
 
 Sincronize o schema (`npm run prisma:push`) **do host**, apontando para a porta publicada do Mongo: a imagem de produção não traz o CLI do Prisma.
 
+## Conferir a imagem no ar
+
+```bash
+npm run smoke:image
+```
+
+Faz requisições com os cabeçalhos de um proxy HTTPS (`Host`, `X-Forwarded-*`), confere que o redirecionamento da raiz não aponta para o endereço interno e roda um script de operador dentro do container, que lê o banco. É o mesmo passo do CI. Se o container não ficar saudável, veja `docker compose -f docker-compose.yaml -f docker-compose.app.yaml logs app`: o motivo mais comum é variável obrigatória ausente.
+
 ## Variáveis em runtime
 
-As mesmas do `.env.example`. Em produção: `ENVIRONMENT=prod`, `EMAIL_PROVIDER=brevo` (+ `BREVO_API_KEY`, `EMAIL_FROM`), `APP_BASE_URL` com a origem pública (HTTPS) e `SPACES_*`. Sem isso o boot recusa subir.
+As mesmas do `.env.example`. Em produção: `ENVIRONMENT=prod`, `EMAIL_PROVIDER=brevo` (+ `BREVO_API_KEY`, `EMAIL_FROM`), `APP_BASE_URL` com a origem pública (HTTPS) e `SPACES_*`. Sem isso o boot recusa subir, mesmo com `ENVIRONMENT=dev`: a imagem roda com `NODE_ENV=production`.
 
 ## Scripts de operador e cron na imagem
 
@@ -43,4 +52,3 @@ O manifesto [`deploy/cron/cronjob-retention-purge.yaml`](../../deploy/cron/cronj
 
 - Uma instância apenas ([`docs/known-issues/scalability.md`](../known-issues/scalability.md)).
 - `.next/cache` fica dentro do container; reinicia vazio.
-- Sem CI de build da imagem ainda.

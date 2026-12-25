@@ -1,0 +1,185 @@
+/**
+ * Serviços externos simulados, em memória, só na própria máquina: e-mail (Brevo) com caixa de entrada, armazenamento de
+ * imagens (S3), login do Google e IA (OpenAI). Usado por `npm run demo` e pelos testes E2E. Guia: docs/operators/demo.md.
+ */
+const http = require('node:http')
+
+const HOST = '127.0.0.1'
+const LOOPBACK_HOSTNAMES = new Set(['localhost', '127.0.0.1', '[::1]'])
+const MAX_BODY_BYTES = 30 * 1024 * 1024
+
+const escapeHtml = (value) => String(value).replace(/[&<>"']/g, (char) => `&#${char.charCodeAt(0)};`)
+
+const linkify = (escaped) => escaped.replace(/https?:\/\/[^\s<]+/g, (url) => `<a href="${url}">${url}</a>`)
+
+const page = (title, body) => `<!doctype html><html lang="pt-BR"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width"><title>${title}</title>
+<style>body{font:16px/1.5 system-ui;max-width:46rem;margin:2rem auto;padding:0 1rem;color-scheme:light dark}
+article{border:1px solid #8886;border-radius:8px;padding:1rem;margin:1rem 0}pre{white-space:pre-wrap;overflow-wrap:anywhere;font:inherit}
+h2{font-size:1rem;margin:0}small{opacity:.7}</style><h1>${title}</h1>${body}</html>`
+
+function mailboxPage(messages) {
+	if (messages.length === 0)
+		return page('E-mails da demo', '<p>Nenhum e-mail ainda. Os que o app enviar aparecem aqui.</p>')
+	const items = messages.map(
+		(message) =>
+			`<article><h2>${escapeHtml(message.subject)}</h2><small>Para ${escapeHtml(message.to.join(', '))}, ${escapeHtml(message.sentAt)}</small>` +
+			`<pre>${linkify(escapeHtml(message.text || message.html))}</pre></article>`
+	)
+	return page('E-mails da demo', items.join(''))
+}
+
+function googlePage(params, accounts) {
+	const hidden = ['redirect_uri', 'state']
+		.map((name) => `<input type="hidden" name="${name}" value="${escapeHtml(params.get(name) ?? '')}">`)
+		.join('')
+	const buttons = accounts
+		.map((email) => `<p><button name="email" value="${escapeHtml(email)}">${escapeHtml(email)}</button></p>`)
+		.join('')
+	return page(
+		'Google simulado',
+		`<p>Escolha a conta que o Google devolveria ao app.</p>` +
+			(buttons && `<form action="/google/choose">${hidden}${buttons}</form>`) +
+			`<form action="/google/choose">${hidden}<label>Outro e-mail <input name="email" type="email" required></label> <button>Continuar</button></form>`
+	)
+}
+
+/** Só devolve o navegador para um app desta máquina. */
+function googleRedirect(params) {
+	const target = params.get('redirect_uri') ?? ''
+	const email = params.get('email')?.trim()
+	if (!email || !URL.canParse(target) || !LOOPBACK_HOSTNAMES.has(new URL(target).hostname)) return null
+	const url = new URL(target)
+	url.searchParams.set('code', Buffer.from(email).toString('base64url'))
+	url.searchParams.set('state', params.get('state') ?? '')
+	return url.toString()
+}
+
+function googleUser(authorization) {
+	const email = Buffer.from((authorization ?? '').replace(/^Bearer /, ''), 'base64url').toString()
+	return { sub: `demo-${email}`, email, email_verified: true, name: email.split('@')[0] }
+}
+
+function chatCompletion({ model }) {
+	const content = 'Resposta simulada: a demo não chama nenhum provedor de IA.'
+	return {
+		id: 'chatcmpl-demo',
+		object: 'chat.completion',
+		created: Math.floor(Date.now() / 1000),
+		model,
+		choices: [{ index: 0, finish_reason: 'stop', message: { role: 'assistant', content } }],
+		usage: { prompt_tokens: 1, completion_tokens: 1, total_tokens: 2 },
+	}
+}
+
+async function readBody(request) {
+	const chunks = []
+	let size = 0
+	for await (const chunk of request) {
+		size += chunk.length
+		if (size > MAX_BODY_BYTES) throw new Error('Corpo grande demais para os serviços simulados')
+		chunks.push(chunk)
+	}
+	return Buffer.concat(chunks)
+}
+
+function send(response, status, body, headers = {}) {
+	const json = typeof body === 'object' && !Buffer.isBuffer(body)
+	response.writeHead(status, {
+		'content-type': json ? 'application/json' : 'text/html; charset=utf-8',
+		'cache-control': 'no-store',
+		...headers,
+	})
+	response.end(json ? JSON.stringify(body) : body)
+}
+
+/** `/bucket/chave`, sem conferir assinatura. O que o app não usa responde 501, para a falta aparecer. */
+function handleStorage(request, response, url, body, objects) {
+	const key = decodeURIComponent(url.pathname)
+	const isBucket = /^\/[^/]+\/?$/.test(key)
+	if (request.method === 'HEAD' && isBucket) return send(response, 200, '')
+	if (isBucket || (request.method === 'PUT' && url.search && !url.searchParams.has('x-id'))) {
+		return send(response, 501, 'Operação de armazenamento não simulada')
+	}
+
+	if (request.method === 'PUT') {
+		objects.set(key, { body, contentType: request.headers['content-type'] ?? 'application/octet-stream' })
+		return send(response, 200, '')
+	}
+	if (request.method === 'DELETE') {
+		objects.delete(key)
+		return send(response, 204, '')
+	}
+	const object = objects.get(key)
+	if (!object) return send(response, 404, 'Arquivo não encontrado')
+	return send(response, 200, request.method === 'HEAD' ? '' : object.body, {
+		'content-type': object.contentType,
+		'content-length': object.body.length,
+	})
+}
+
+/**
+ * @param {{ port?: number, googleAccounts?: string[] }} [options] `port` 0 escolhe uma porta livre.
+ * @returns {Promise<{ origin: string, messages: object[], close: () => Promise<void> }>}
+ */
+async function startFakeServices({ port = 0, googleAccounts = [] } = {}) {
+	const messages = []
+	const objects = new Map()
+
+	async function handle(request, response) {
+		const url = new URL(request.url, `http://${HOST}`)
+		const body = await readBody(request)
+
+		switch (`${request.method} ${url.pathname}`) {
+			case 'GET /':
+				return send(response, 200, mailboxPage(messages))
+			case 'GET /messages':
+				return send(response, 200, messages)
+			case 'POST /v3/smtp/email': {
+				const mail = JSON.parse(body.toString())
+				messages.unshift({
+					to: mail.to.map(({ email }) => email),
+					subject: mail.subject,
+					text: mail.textContent ?? '',
+					html: mail.htmlContent ?? '',
+					sentAt: new Date().toISOString(),
+				})
+				return send(response, 201, { messageId: `<demo-${messages.length}@localhost>` })
+			}
+			case 'GET /google/authorize':
+				return send(response, 200, googlePage(url.searchParams, googleAccounts))
+			case 'GET /google/choose': {
+				const location = googleRedirect(url.searchParams)
+				return location ? send(response, 302, '', { location }) : send(response, 400, 'Pedido inválido')
+			}
+			case 'POST /google/token':
+				return send(response, 200, { access_token: new URLSearchParams(body.toString()).get('code') })
+			case 'GET /google/userinfo':
+				return send(response, 200, googleUser(request.headers.authorization))
+			case 'POST /openai/v1/chat/completions':
+				return send(response, 200, chatCompletion(JSON.parse(body.toString())))
+			default:
+				return handleStorage(request, response, url, body, objects)
+		}
+	}
+
+	const server = http.createServer((request, response) => {
+		handle(request, response).catch((error) => send(response, 500, { error: String(error) }))
+	})
+	await new Promise((resolve, reject) => {
+		server.once('error', reject)
+		server.listen(port, HOST, resolve)
+	})
+
+	return {
+		origin: `http://${HOST}:${server.address().port}`,
+		messages,
+		close: () =>
+			new Promise((resolve) => {
+				server.close(() => resolve())
+				server.closeAllConnections()
+			}),
+	}
+}
+
+module.exports = { startFakeServices }

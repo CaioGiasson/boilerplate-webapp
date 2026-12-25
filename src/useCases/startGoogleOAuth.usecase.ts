@@ -1,7 +1,7 @@
 import { randomBytes } from 'node:crypto'
 import UseCaseMasterPort, { Injectables } from '@/masterPorts/UseCase.masterport'
 import { isGoogleOAuthReady, requireGoogleOAuthConfig } from '@/config/env'
-import { ServiceUnavailableError, ValidationError } from '@/errors'
+import { ServiceUnavailableError } from '@/errors'
 import { getGoogleOAuthService } from '@/services/GoogleOAuth/GoogleOAuth.service'
 import type { GoogleOAuthPort } from '@/services/GoogleOAuth/googleOAuth.port'
 import { GOOGLE_OAUTH_COOKIE_TTL_SECONDS, signGoogleOAuthStateToken } from '@/utils/googleOAuthCookies'
@@ -38,14 +38,9 @@ export default class StartGoogleOAuth extends UseCaseMasterPort<Input, Output> {
 		const returnUrl = safeReturnUrl(input.returnUrl)
 		const state = randomBytes(32).toString('hex')
 		const stateToken = await signGoogleOAuthStateToken({ state, returnUrl })
-		const authorizeUrl = this.googleOAuth.buildAuthorizeUrl(state)
-
-		if (!authorizeUrl?.startsWith('https://')) {
-			throw new ValidationError('Invalid Google authorize URL')
-		}
 
 		return {
-			authorizeUrl,
+			authorizeUrl: this.googleOAuth.buildAuthorizeUrl(state),
 			stateToken,
 			ttlSeconds: GOOGLE_OAUTH_COOKIE_TTL_SECONDS,
 		}

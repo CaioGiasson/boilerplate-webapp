@@ -1,0 +1,72 @@
+import { expect, test, type APIRequestContext } from '@playwright/test'
+import sharp from 'sharp'
+import { messagesByLocale } from '../../src/constants/texts'
+import { deleteE2eUsers, disconnectDb } from '../support/db'
+import { newUser, register } from '../support/api'
+import { E2E_FAKES_URL } from '../support/env'
+
+const t = messagesByLocale.pt
+
+/** Link do e-mail mais recente que o app mandou para o endereço. */
+async function emailedLink(request: APIRequestContext, email: string): Promise<string> {
+	let link: string | undefined
+	await expect
+		.poll(async () => {
+			const messages = (await (await request.get(`${E2E_FAKES_URL}/messages`)).json()) as {
+				to: string[]
+				text: string
+			}[]
+			link = messages.find(({ to }) => to.includes(email))?.text.match(/https?:\/\/\S+/)?.[0]
+			return link
+		})
+		.toBeTruthy()
+	return link!
+}
+
+test.afterAll(async () => {
+	await deleteE2eUsers()
+	await disconnectDb()
+})
+
+test('cadastro pelo formulário → link do e-mail confirma a conta', async ({ page, request }) => {
+	const user = newUser()
+	await page.goto('/pt/register')
+	await page.getByLabel(t.auth.nickname, { exact: true }).fill(user.nickname)
+	await page.getByLabel(t.auth.email, { exact: true }).fill(user.email)
+	await page.getByLabel(t.auth.birthDate, { exact: true }).fill(user.birthDate)
+	await page.getByLabel(t.auth.password, { exact: true }).fill(user.password)
+	await page.getByLabel(t.auth.passwordConfirmation, { exact: true }).fill(user.password)
+	await page.getByTestId('accept-terms').check()
+	await page.getByTestId('accept-privacy').check()
+	await page.getByRole('button', { name: t.auth.submitRegister, exact: true }).click()
+	await page.waitForURL('**/pt')
+
+	await page.goto(await emailedLink(request, user.email))
+	await expect(page.getByText(t.profile.verifyEmailSuccess).first()).toBeVisible()
+})
+
+test('foto de perfil é gravada no armazenamento e volta na tela', async ({ page }) => {
+	const user = newUser()
+	expect((await register(page.request, user)).status()).toBe(201)
+	const photo = await sharp({ create: { width: 300, height: 300, channels: 3, background: '#0af' } })
+		.png()
+		.toBuffer()
+
+	await page.goto('/pt/profile')
+	await page.getByTestId('profile-photo-input').setInputFiles({ name: 'f.png', mimeType: 'image/png', buffer: photo })
+	await page.getByRole('button', { name: t.profile.cropPhotoConfirm }).click()
+	await page.getByRole('button', { name: t.profile.saveProfile }).click()
+
+	const stored = page.getByTestId('profile-page').locator(`img[src^="${E2E_FAKES_URL}/"]`)
+	await expect(stored).toBeVisible()
+	expect(await stored.evaluate((image: HTMLImageElement) => image.naturalWidth)).toBeGreaterThan(0)
+})
+
+test('entrar com Google com e-mail novo leva a concluir o cadastro', async ({ page }) => {
+	await page.goto('/pt/login')
+	await page.getByText(t.auth.continueWithGoogle).click()
+	await page.getByLabel('Outro e-mail').fill(newUser().email)
+	await page.getByRole('button', { name: 'Continuar', exact: true }).click()
+
+	await expect(page.getByRole('heading', { name: t.auth.googleRegisterTitle })).toBeVisible()
+})

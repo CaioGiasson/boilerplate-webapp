@@ -11,7 +11,7 @@ export function prismaClient(): PrismaClient {
 	return client
 }
 
-/** Equivale a abrir o link do e-mail de verificação (o e-mail não sai nos testes: o provedor é falso). */
+/** Equivale a abrir o link do e-mail de verificação (o caminho pelo e-mail está em `ui/onboarding.spec.ts`). */
 export async function markEmailVerified(email: string): Promise<void> {
 	await prismaClient().user.updateMany({ where: { email }, data: { emailVerifiedAt: new Date() } })
 }

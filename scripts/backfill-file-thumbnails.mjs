@@ -13,7 +13,8 @@
 import { config as loadEnv } from 'dotenv'
 import { resolve, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { S3Client, GetObjectCommand, PutObjectCommand } from '@aws-sdk/client-s3'
+import { GetObjectCommand, PutObjectCommand } from '@aws-sdk/client-s3'
+import { createS3Client, defaultStoragePublicBaseUrl } from './lib/s3Client.mjs'
 import { PrismaClient } from '@prisma/client'
 import sharp from 'sharp'
 import { parseCronArgs, requireDryRunOrConfirm } from './cron/lib/args.mjs'
@@ -54,16 +55,13 @@ async function readBody(body) {
 async function main() {
 	const bucket = requiredEnv('SPACES_BUCKET')
 	const publicBase = (
-		process.env.SPACES_PUBLIC_BASE_URL?.trim() || `https://${bucket}.${requiredEnv('SPACES_ENDPOINT')}`
+		process.env.SPACES_PUBLIC_BASE_URL?.trim() ||
+		defaultStoragePublicBaseUrl(bucket, requiredEnv('SPACES_ENDPOINT'))
 	).replace(/\/$/, '')
-	const client = new S3Client({
-		endpoint: `https://${requiredEnv('SPACES_ENDPOINT')}`,
-		region: 'us-east-1',
-		credentials: {
-			accessKeyId: requiredEnv('SPACES_ACCESS_KEY_ID'),
-			secretAccessKey: requiredEnv('SPACES_SECRET_ACCESS_KEY'),
-		},
-		forcePathStyle: false,
+	const client = createS3Client({
+		endpoint: requiredEnv('SPACES_ENDPOINT'),
+		accessKeyId: requiredEnv('SPACES_ACCESS_KEY_ID'),
+		secretAccessKey: requiredEnv('SPACES_SECRET_ACCESS_KEY'),
 	})
 	const prisma = new PrismaClient()
 	const summary = { found: 0, done: 0, failed: 0, dryRun: flags.dryRun }

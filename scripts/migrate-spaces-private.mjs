@@ -1,7 +1,8 @@
 import { config as loadEnv } from 'dotenv'
 import { resolve, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { S3Client, ListObjectsV2Command, PutObjectAclCommand } from '@aws-sdk/client-s3'
+import { ListObjectsV2Command, PutObjectAclCommand } from '@aws-sdk/client-s3'
+import { createS3Client } from './lib/s3Client.mjs'
 
 const __dirname = dirname(fileURLToPath(import.meta.url))
 loadEnv({ path: resolve(__dirname, '../.env') })
@@ -30,12 +31,7 @@ async function main() {
 	const accessKeyId = requiredEnv('SPACES_ACCESS_KEY_ID')
 	const secretAccessKey = requiredEnv('SPACES_SECRET_ACCESS_KEY')
 
-	const client = new S3Client({
-		endpoint: `https://${endpoint}`,
-		region: 'us-east-1',
-		credentials: { accessKeyId, secretAccessKey },
-		forcePathStyle: false,
-	})
+	const client = createS3Client({ endpoint, accessKeyId, secretAccessKey })
 
 	const keys = []
 	let continuationToken

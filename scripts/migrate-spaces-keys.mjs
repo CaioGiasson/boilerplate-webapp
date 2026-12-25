@@ -14,7 +14,8 @@ import { createRequire } from 'node:module'
 import { resolve, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { PrismaClient } from '@prisma/client'
-import { CopyObjectCommand, DeleteObjectCommand, S3Client } from '@aws-sdk/client-s3'
+import { CopyObjectCommand, DeleteObjectCommand } from '@aws-sdk/client-s3'
+import { createS3Client, defaultStoragePublicBaseUrl } from './lib/s3Client.mjs'
 
 const require = createRequire(import.meta.url)
 const { LEGACY_KEY_PATTERN, parseLegacyKey, buildNewKey, buildCanonicalUrl } = require('./lib/spacesKeyMigration.cjs')
@@ -41,7 +42,7 @@ function publicBaseUrl(bucket, endpoint) {
 	if (fromEnv) {
 		return fromEnv.replace(/\/$/, '')
 	}
-	return `https://${bucket}.${endpoint}`.replace(/\/$/, '')
+	return defaultStoragePublicBaseUrl(bucket, endpoint)
 }
 
 async function allocateUniqueKey(prisma, ownerId, category, extension) {
@@ -76,12 +77,7 @@ async function main() {
 	const secretAccessKey = requiredEnv('SPACES_SECRET_ACCESS_KEY')
 	const baseUrl = publicBaseUrl(bucket, endpoint)
 
-	const client = new S3Client({
-		endpoint: `https://${endpoint}`,
-		region: 'us-east-1',
-		credentials: { accessKeyId, secretAccessKey },
-		forcePathStyle: false,
-	})
+	const client = createS3Client({ endpoint, accessKeyId, secretAccessKey })
 
 	const prisma = new PrismaClient()
 

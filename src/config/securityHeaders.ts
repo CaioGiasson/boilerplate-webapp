@@ -1,3 +1,5 @@
+import { resolveStorageEndpoint } from './storageEndpoint.cjs'
+
 export type SecurityHeader = {
 	key: string
 	value: string
@@ -50,7 +52,9 @@ export function spacesImageSrcOrigins(env: SecurityHeaderEnv = {}): string[] {
 
 	const origins: string[] = ['https://*.digitaloceanspaces.com']
 
-	if (endpoint) {
+	if (endpoint && resolveStorageEndpoint(endpoint).pathStyle) {
+		origins.push(originFromUrl(endpoint) ?? '')
+	} else if (endpoint) {
 		origins.push(`https://${endpoint}`)
 		origins.push(`https://*.${endpoint}`)
 		if (bucket) {

@@ -28,6 +28,7 @@ npx playwright show-report          # relatório HTML da última execução
 | `api`   | `e2e/api/twoFactor.spec.ts` | ativar 2FA (segredo cifrado no banco), login em duas etapas, replay do código, código de recuperação de uso único, desativar                                                                                                                                                |
 | `api`   | `e2e/api/data.spec.ts`      | contra o Mongo real: paginação keyset (busca `q` sem diferenciar caixa, `asc`/`desc`, página final), `limit`/`cursor` inválidos, audit log com filtro por ação, fila de jobs (claim atômico com 5 workers concorrentes, retomada de trava vencida, backoff, payload zerado) |
 | `ui`    | `e2e/ui/login.spec.ts`      | login pelo formulário → home → perfil com a conta; senha errada; servidor fora do ar não desloga; rota protegida sem sessão                                                                                                                                                 |
+| `ui`    | `e2e/ui/onboarding.spec.ts` | cadastro pelo formulário e confirmação pelo link do e-mail; foto de perfil gravada e exibida; entrar com Google com e-mail novo                                                                                                                                             |
 | `ui`    | `e2e/ui/csp.spec.ts`        | login, troca de foto, service worker, página offline e Swagger sem violação de CSP; origem fora da lista bloqueada                                                                                                                                                          |
 | `api`   | `e2e/api/headers.spec.ts`   | uma CSP só por página, com o domínio de imagens lido ao iniciar; HSTS; exceção do Swagger                                                                                                                                                                                   |
 | `api`   | `e2e/api/health.spec.ts`    | `/api/health*` responde a quem está na máquina; 404 através de proxy, de outro endereço e com cabeçalho forjado                                                                                                                                                             |
@@ -41,15 +42,16 @@ Os textos vêm dos catálogos (`messagesByLocale.pt`), não de strings soltas: m
 `playwright.config.ts` sobe `npm run start` com variáveis próprias:
 
 - **Origem:** a base URL é `http://localhost:3100`, passada também como `APP_BASE_URL`. A checagem de CSRF compara essa variável com o `Origin`; abrir por outro endereço (`127.0.0.1`) faz toda mutação dar 403.
-- `NODE_ENV=production` (é o `next start`), que recusa `EMAIL_PROVIDER=none`; por isso o e-mail aponta para o Brevo com chave falsa e `BREVO_API_BASE_URL=http://127.0.0.1:9` (porta morta): o envio falha rápido, o app o trata como "melhor esforço" e **nada sai para a internet**.
-- **Verificação de e-mail:** o e-mail não chega, então o teste marca a conta como verificada direto no banco (`markEmailVerified`), o equivalente de abrir o link.
+- `NODE_ENV=production` (é o `next start`), que recusa `EMAIL_PROVIDER=none`; por isso o provedor é o Brevo, com chave falsa.
+- **Serviços simulados:** `scripts/fake-services.mjs` sobe na porta seguinte à do app (3101) e recebe e-mails, imagens e o login do Google; **nada sai para a internet**. É o mesmo servidor da [demo](demo.md); os e-mails recebidos estão em `/messages`.
+- **Verificação de e-mail:** o caminho completo, pelo link do e-mail, está em `onboarding.spec.ts`. Os outros testes marcam a conta como verificada direto no banco (`markEmailVerified`).
 - **2FA:** uma `TWO_FACTOR_ENCRYPTION_KEY` aleatória por execução; o TOTP é calculado no teste com o mesmo `src/utils/totp.ts`, a partir do segredo que o próprio endpoint de setup devolve.
 - `JOBS_WORKER=off`: o worker de jobs não roda durante os testes.
 - **Limite de tentativas:** é por IP (`ip:auth:<identificador>`). Cada conta de teste manda o seu IP em `x-forwarded-for` (o app lê o último endereço dele; o Next só o preenche quando falta), então os testes não dividem balde.
 
 ## CI
 
-`.github/workflows/e2e.yml` (em `pull_request` e manual): Mongo 7 como replica set (as transações do Prisma exigem), `prisma generate`, `e2e:prepare`, build, Chromium com `--with-deps`, `npm run e2e`. Em falha, envia `playwright-report/` e `test-results/` como artefato (traces incluídos).
+`.github/workflows/e2e.yml` (em `pull_request` e manual): Mongo 7 como replica set (as transações do Prisma exigem), `prisma generate`, `e2e:prepare`, build, Chromium com `--with-deps`, `npm run e2e`. No fim, `npm run demo:screenshots` prova que a [demo](demo.md) sobe num clone sem `.env`. Em falha, envia `playwright-report/` e `test-results/` como artefato (traces incluídos).
 
 O job **não** é `continue-on-error`: falha vermelha na PR. Para bloquear o merge, inclua `E2E / e2e` nos checks exigidos (hoje o único exigido é `CI / verify`, ver `AGENTS.md`).
 
@@ -62,6 +64,6 @@ O job **não** é `continue-on-error`: falha vermelha na PR. Para bloquear o mer
 
 ## Limites conhecidos
 
-- Não cobre o login com Google nem o envio real de e-mail (sem provedor nos testes).
+- O Google e o e-mail são simulados: o contrato com os provedores de verdade não é testado.
 - Rodam com **um worker** (contas únicas e uma porta); o tempo total cresce linearmente.
 - Os testes `ui` fixam o idioma `pt`.

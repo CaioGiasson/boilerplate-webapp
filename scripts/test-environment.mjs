@@ -2,7 +2,8 @@ import { config as loadEnv } from 'dotenv'
 import { resolve, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { PrismaClient } from '@prisma/client'
-import { HeadBucketCommand, S3Client } from '@aws-sdk/client-s3'
+import { HeadBucketCommand } from '@aws-sdk/client-s3'
+import { createS3Client } from './lib/s3Client.mjs'
 
 const __dirname = dirname(fileURLToPath(import.meta.url))
 loadEnv({ path: resolve(__dirname, '../.env') })
@@ -151,11 +152,10 @@ async function checkSpaces() {
 		return { name: 'spaces', ok: false, detail: 'SPACES_* incomplete' }
 	}
 
-	const client = new S3Client({
-		endpoint: `https://${endpoint}`,
-		region: endpoint.split('.')[0] || 'us-east-1',
-		credentials: { accessKeyId, secretAccessKey },
-		forcePathStyle: false,
+	const client = createS3Client({
+		endpoint,
+		accessKeyId,
+		secretAccessKey,
 	})
 
 	try {

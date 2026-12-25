@@ -46,6 +46,11 @@ describe('buildContentSecurityPolicy', () => {
 		expect(csp).toContain("object-src 'none'")
 	})
 
+	it('libera as imagens do armazenamento local', () => {
+		const local = { nodeEnv: 'development', spacesEndpoint: 'http://127.0.0.1:3201', spacesBucket: 'demo' }
+		expect(spacesImageSrcOrigins(local)).toContain('http://127.0.0.1:3201')
+	})
+
 	it('libera as imagens do Spaces e do domínio próprio', () => {
 		const origins = [
 			'https://*.digitaloceanspaces.com',

@@ -18,12 +18,12 @@ import { PrismaClient } from '@prisma/client'
 import { refuseIfProduction } from './lib/operator.mjs'
 
 const require = createRequire(import.meta.url)
+const { LEGAL_VERSIONS } = require('./lib/legalVersions.cjs')
 const { passwordPolicyIssue } = require('./lib/passwordPolicy.cjs')
 
 const __dirname = dirname(fileURLToPath(import.meta.url))
 loadEnv({ path: resolve(__dirname, '../.env') })
 
-const LEGAL_VERSION = '2026-08-21'
 const ACCOUNTS = [
 	{ nickname: 'admin', email: 'admin@example.test', role: 'ADMIN' },
 	{ nickname: 'demo', email: 'demo@example.test', role: 'USER' },
@@ -65,8 +65,8 @@ async function main() {
 					passwordHash,
 					acceptedTermsAt: now,
 					acceptedPrivacyAt: now,
-					termsVersion: LEGAL_VERSION,
-					privacyVersion: LEGAL_VERSION,
+					termsVersion: LEGAL_VERSIONS.terms,
+					privacyVersion: LEGAL_VERSIONS.privacy,
 					dateOfBirth: new Date('1990-01-01T00:00:00.000Z'),
 					ageVerifiedAt: now,
 					emailVerifiedAt: now,

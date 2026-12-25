@@ -19,7 +19,8 @@
 import { pathToFileURL } from 'node:url'
 import { createHash, randomBytes } from 'node:crypto'
 import { PrismaClient } from '@prisma/client'
-import { DeleteObjectCommand, S3Client } from '@aws-sdk/client-s3'
+import { DeleteObjectCommand } from '@aws-sdk/client-s3'
+import { createS3Client } from '../../lib/s3Client.mjs'
 import { parseCronArgs, requireDryRunOrConfirm } from '../lib/args.mjs'
 import { loadRepoEnv, requiredEnv } from '../lib/env.mjs'
 
@@ -69,7 +70,7 @@ export function resolveNotificationRetentionDays(env = process.env) {
 
 /**
  * Apaga o objeto principal e o thumbnail (arquivos anteriores ao pipeline de imagem não têm).
- * @param {S3Client} client
+ * @param {import('@aws-sdk/client-s3').S3Client} client
  * @param {string} bucket
  * @param {{ key: string, thumbnailKey?: string | null }} file
  */
@@ -97,12 +98,7 @@ export async function runRetentionPurge(flags = parseCronArgs()) {
 	const accountCutoff = new Date(Date.now() - ACCOUNT_QUARANTINE_MS)
 	const now = new Date()
 	const prisma = new PrismaClient()
-	const client = new S3Client({
-		endpoint: `https://${endpoint}`,
-		region: 'us-east-1',
-		credentials: { accessKeyId, secretAccessKey },
-		forcePathStyle: false,
-	})
+	const client = createS3Client({ endpoint, accessKeyId, secretAccessKey })
 
 	const summary = {
 		orphansFound: 0,

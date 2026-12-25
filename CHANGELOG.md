@@ -12,6 +12,7 @@ O que muda para quem usa ou opera o app, por versão. Processo: [`docs/operators
 
 ### Alterado
 
+- No máximo 2 envios de imagem ao mesmo tempo por pessoa e 4 no servidor; o excedente recebe 429 com `Retry-After`. Envio parado por 60 s é cancelado.
 - Avisos (toast) com visual novo: o de sucesso fecha sozinho em 6 s, com barra de progresso que pausa com o ponteiro ou o foco em cima; o de erro fica até ser fechado.
 - A CSP completa passa a **bloquear**, antes só relatava. Se o seu projeto carrega script, fonte, imagem ou API de outro domínio, acrescente a origem em `src/config/securityHeaders.ts` antes de atualizar.
 - O HSTS não vale mais para os subdomínios por padrão. Para manter como era, defina `HSTS_INCLUDE_SUBDOMAINS=true`; só faça isso se todos os subdomínios têm HTTPS. O cabeçalho agora sai só nas páginas, não na API nem nos arquivos estáticos; uma visita a qualquer página basta para o navegador guardá-lo.

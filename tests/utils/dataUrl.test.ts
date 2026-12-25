@@ -68,6 +68,15 @@ describe('dataUrl', () => {
 		await expect(readJsonBodyCapped(request, 16)).rejects.toBeInstanceOf(ValidationError)
 	})
 
+	it('desiste de quem para de enviar no meio', async () => {
+		const stalled = new Request('http://localhost/upload', {
+			method: 'POST',
+			body: new ReadableStream({ start: (stream) => stream.enqueue(new TextEncoder().encode('{"image":')) }),
+			duplex: 'half',
+		} as RequestInit)
+		await expect(readJsonBodyCapped(stalled, 1024, 20)).rejects.toThrow('Upload took too long')
+	})
+
 	it('faz parse de JSON dentro do teto', async () => {
 		const request = new Request('http://localhost/upload', {
 			method: 'POST',

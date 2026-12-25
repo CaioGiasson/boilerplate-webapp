@@ -4,6 +4,9 @@ import { sniffImageMime } from '@/utils/safeImageUrl'
 /** ~4MB JSON body: base64 inflates decoded bytes by ~4/3 vs PROFILE_PHOTO_MAX_BYTES (3MB). */
 export const IMAGE_JSON_BODY_MAX_BYTES = 4 * 1024 * 1024
 
+/** Quem envia devagar segura uma vaga de upload; 60 s bastam para 4 MB a 0,5 Mbps. */
+const BODY_TIMEOUT_MS = 60_000
+
 export function estimateBase64DecodedBytes(base64: string): number {
 	const padding = base64.endsWith('==') ? 2 : base64.endsWith('=') ? 1 : 0
 	return Math.floor((base64.length * 3) / 4) - padding
@@ -23,7 +26,11 @@ export function assertJsonBodyNotTooLarge(contentLengthHeader: string | null): v
 	}
 }
 
-export async function readJsonBodyCapped(request: Request, maxBytes = IMAGE_JSON_BODY_MAX_BYTES): Promise<unknown> {
+export async function readJsonBodyCapped(
+	request: Request,
+	maxBytes = IMAGE_JSON_BODY_MAX_BYTES,
+	timeoutMs = BODY_TIMEOUT_MS
+): Promise<unknown> {
 	assertJsonBodyNotTooLarge(request.headers.get('content-length'))
 
 	if (!request.body) {
@@ -33,17 +40,27 @@ export async function readJsonBodyCapped(request: Request, maxBytes = IMAGE_JSON
 	const reader = request.body.getReader()
 	const chunks: Uint8Array[] = []
 	let total = 0
+	let expired = false
+	const timer = setTimeout(() => {
+		expired = true
+		void reader.cancel()
+	}, timeoutMs)
 
-	while (true) {
-		const { done, value } = await reader.read()
-		if (done) break
-		total += value.byteLength
-		if (total > maxBytes) {
-			await reader.cancel()
-			throw new ValidationError('Request body is too large')
+	try {
+		while (true) {
+			const { done, value } = await reader.read()
+			if (done) break
+			total += value.byteLength
+			if (total > maxBytes) {
+				await reader.cancel()
+				throw new ValidationError('Request body is too large')
+			}
+			chunks.push(value)
 		}
-		chunks.push(value)
+	} finally {
+		clearTimeout(timer)
 	}
+	if (expired) throw new ValidationError('Upload took too long')
 
 	const raw = Buffer.concat(chunks.map((chunk) => Buffer.from(chunk))).toString('utf8')
 	try {

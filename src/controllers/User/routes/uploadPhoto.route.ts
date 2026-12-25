@@ -6,6 +6,7 @@ import { ValidationError } from '@/errors'
 import { handleRoute } from '@/utils/routeHandler'
 import { assertSameOrigin } from '@/utils/csrfOrigin'
 import { requireAuth } from '@/middleware/auth.middleware'
+import { withUploadSlot } from '@/middleware/uploadLimit.middleware'
 import { readJsonBodyCapped, assertImageDataUrlStringNotTooLarge, parseImageDataUrl } from '@/utils/dataUrl'
 import { withIdempotencyKey } from '@/utils/idempotency'
 import { uploadPhotoBodySchema } from '@/schemas/uploadPhoto.schema'
@@ -23,7 +24,7 @@ export default async function uploadPhotoRoute(
 		assertSameOrigin(request)
 		await requireAuth(request, getPrismaClient(), { userIdParam: userId })
 
-		return withIdempotencyKey(request, `upload-photo:${userId}`, async () => {
+		const upload = async () => {
 			const rawBody = await readJsonBodyCapped(request)
 			const parsedBody = uploadPhotoBodySchema.safeParse(rawBody)
 			if (!parsedBody.success) {
@@ -41,6 +42,9 @@ export default async function uploadPhotoRoute(
 			return NextResponse.json(ApiPresenter.success('Photo updated', { user: result.user }), {
 				status: 200,
 			})
-		})
+		}
+
+		// A repetição com a mesma `Idempotency-Key` espera a primeira e não ocupa outra vaga.
+		return withIdempotencyKey(request, `upload-photo:${userId}`, () => withUploadSlot(userId, upload))
 	})
 }

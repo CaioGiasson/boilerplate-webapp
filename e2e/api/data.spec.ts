@@ -3,6 +3,7 @@ import { expect, request as playwrightRequest, test, type APIRequestContext } fr
 import { disconnectDb, deleteE2eUsers, deleteJobs, prismaClient, setRole } from '../support/db'
 import { headersFor, json, newUser, register, type E2eUser } from '../support/api'
 import { E2E_BASE_URL } from '../support/env'
+import { processNextJob, type JobHandlers } from '../../src/jobs/processNextJob'
 import JobRepository from '../../src/repositories/Job.repository'
 import { totpCode, totpStep } from '../../src/utils/totp'
 
@@ -167,7 +168,7 @@ test.describe('fila de jobs no Mongo real', () => {
 		expect(claimed?.id).toBe(id)
 
 		const runAt = new Date(Date.now() + 60_000)
-		await repository.scheduleRetry(id, { runAt, error: 'provedor fora do ar' })
+		await repository.scheduleRetry(id, { runAt, error: 'provedor fora do ar', workerId: 'w' })
 		expect(await repository.claimNext({ now: new Date(), lockSeconds: 60, workerId: 'w' })).toBeNull()
 
 		const again = await repository.claimNext({
@@ -177,9 +178,48 @@ test.describe('fila de jobs no Mongo real', () => {
 		})
 		expect(again).toMatchObject({ id, attempts: 2, lastError: 'provedor fora do ar' })
 
-		await repository.markSucceeded(id, new Date())
+		await repository.markSucceeded(id, { now: new Date(), workerId: 'w' })
 		const stored = await prismaClient().job.findFirst({ where: { id } })
 		expect(stored).toMatchObject({ status: 'succeeded', payload: null, lockedBy: null })
 		expect(await repository.countByStatus()).toMatchObject({ succeeded: 1, pending: 0, running: 0 })
+	})
+
+	test('job mais longo que a trava roda uma vez só', async () => {
+		const repository = new JobRepository(prismaClient() as never)
+		await deleteJobs()
+		await repository.enqueue('email.send', payload)
+		let runs = 0
+		const handlers: JobHandlers = {
+			'email.send': async () => {
+				runs += 1
+				await new Promise((done) => setTimeout(done, 2_500))
+			},
+		}
+		const work = (workerId: string) => processNextJob({ repository, handlers, workerId, lockSeconds: 1 })
+
+		const running = work('lento')
+		for (let index = 0; index < 4; index += 1) {
+			await new Promise((done) => setTimeout(done, 500))
+			expect(await work('outro')).toEqual({ processed: false })
+		}
+
+		expect(await running).toMatchObject({ outcome: 'succeeded' })
+		expect(runs).toBe(1)
+	})
+
+	test('quem perdeu a trava não conclui o job de outro worker', async () => {
+		const repository = new JobRepository(prismaClient() as never)
+		await deleteJobs()
+		const id = await repository.enqueue('email.send', payload)
+		await repository.claimNext({ now: new Date(), lockSeconds: 1, workerId: 'antigo' })
+		const later = new Date(Date.now() + 5_000)
+		await repository.claimNext({ now: later, lockSeconds: 60, workerId: 'novo' })
+
+		expect(await repository.renewLock(id, { now: later, lockSeconds: 60, workerId: 'antigo' })).toBe(false)
+		expect(await repository.markSucceeded(id, { now: later, workerId: 'antigo' })).toBe(false)
+		expect(await prismaClient().job.findFirst({ where: { id } })).toMatchObject({
+			status: 'running',
+			lockedBy: 'novo',
+		})
 	})
 })

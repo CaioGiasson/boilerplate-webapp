@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import ts from 'typescript'
+import { resolveShutdownTimeoutMs } from '@/lib/gracefulShutdown'
 import packageJson from '../../package.json'
 
 const ROOT = join(__dirname, '../..')
@@ -45,6 +46,19 @@ describe('o que roda na imagem de produção', () => {
 			}
 		}
 	)
+})
+
+describe('desligamento na produção', () => {
+	// Sem a variável, o Next trata o SIGTERM sozinho e sai sem esperar o job em andamento.
+	it('a imagem e o npm start deixam o SIGTERM com o app', () => {
+		expect(read('Dockerfile')).toContain('NEXT_MANUAL_SIG_HANDLE=1')
+		expect(read('scripts/next-port.mjs')).toContain('NEXT_MANUAL_SIG_HANDLE')
+	})
+
+	it('o compose espera mais que o limite do app', () => {
+		const seconds = Number(read('docker-compose.app.yaml').match(/stop_grace_period: (\d+)s/)?.[1])
+		expect(seconds * 1000).toBeGreaterThan(resolveShutdownTimeoutMs({ NODE_ENV: 'production' }))
+	})
 })
 
 describe('nomes no compose', () => {

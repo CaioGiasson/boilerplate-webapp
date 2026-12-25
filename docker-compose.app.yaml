@@ -10,6 +10,8 @@ services:
         image: ${APP_IMAGE:-${COMPOSE_PROJECT_NAME:-app}:latest}
         init: true
         restart: unless-stopped
+        # Maior que SHUTDOWN_TIMEOUT_SECONDS (25): o padrão do Docker mata o app em 10 s.
+        stop_grace_period: 30s
         env_file: .env
         environment:
             # Dentro da rede do compose o Mongo é `mongo1:27017` (o .env aponta para o host: localhost:MONGO_PORT).

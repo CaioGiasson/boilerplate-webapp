@@ -6,8 +6,9 @@ import LogManager from '@/managers/Log.manager'
 
 /** Inicialização que só roda no runtime Node (Prisma e handlers de processo não existem na Edge). */
 export function registerNodeInstrumentation(): void {
-	validateEnv()
+	// Antes da validação: com env inválida o processo continua de pé e ainda precisa obedecer ao SIGTERM.
 	registerGracefulShutdown()
+	validateEnv()
 	startJobWorkerOnce()
 	// Para ligar Sentry/OpenTelemetry: registerErrorReporter(...) aqui (docs/operators/observability.md).
 }

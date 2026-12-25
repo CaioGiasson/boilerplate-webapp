@@ -1,4 +1,6 @@
 import { backoffSeconds, processNextJob, type JobHandlers } from '@/jobs/processNextJob'
+import { JOB_MAX_RUN_SECONDS } from '@/constants/jobs'
+import LogManager from '@/managers/Log.manager'
 import type JobRepository from '@/repositories/Job.repository'
 import type { JobRecord } from '@/repositories/Job.repository'
 
@@ -30,9 +32,10 @@ function job(overrides: Partial<JobRecord> = {}): JobRecord {
 function fakeRepository(claimed: JobRecord | null) {
 	return {
 		claimNext: jest.fn(async () => claimed),
-		markSucceeded: jest.fn(async () => undefined),
-		scheduleRetry: jest.fn(async () => undefined),
-		markFailed: jest.fn(async () => undefined),
+		renewLock: jest.fn(async () => true),
+		markSucceeded: jest.fn(async () => true),
+		scheduleRetry: jest.fn(async () => true),
+		markFailed: jest.fn(async () => true),
 	}
 }
 
@@ -92,7 +95,7 @@ describe('processNextJob', () => {
 			{ to: 'ada@example.com', subject: 'Oi', text: 'Olá' },
 			{ jobId: 'job-1', attempt: 2 }
 		)
-		expect(repository.markSucceeded).toHaveBeenCalledWith('job-1', NOW)
+		expect(repository.markSucceeded).toHaveBeenCalledWith('job-1', { now: NOW, workerId: 'worker-1' })
 		expect(result).toEqual({ processed: true, jobId: 'job-1', type: 'email.send', outcome: 'succeeded' })
 		expect(repository.scheduleRetry).not.toHaveBeenCalled()
 	})
@@ -109,6 +112,7 @@ describe('processNextJob', () => {
 		expect(repository.scheduleRetry).toHaveBeenCalledWith('job-1', {
 			runAt: new Date(NOW.getTime() + 60_000),
 			error: 'Error: provedor fora do ar',
+			workerId: 'worker-1',
 		})
 		expect(result).toMatchObject({ outcome: 'retry' })
 		expect(repository.markFailed).not.toHaveBeenCalled()
@@ -120,7 +124,11 @@ describe('processNextJob', () => {
 
 		const result = await run(repository, { 'email.send': async () => Promise.reject('texto solto') })
 
-		expect(repository.markFailed).toHaveBeenCalledWith('job-1', { error: 'texto solto', now: NOW })
+		expect(repository.markFailed).toHaveBeenCalledWith('job-1', {
+			error: 'texto solto',
+			now: NOW,
+			workerId: 'worker-1',
+		})
 		expect(repository.scheduleRetry).not.toHaveBeenCalled()
 		expect(result).toMatchObject({ outcome: 'failed' })
 	})
@@ -133,6 +141,7 @@ describe('processNextJob', () => {
 		expect(repository.markFailed).toHaveBeenCalledWith('job-1', {
 			error: 'No handler registered for "tipo.desconhecido"',
 			now: NOW,
+			workerId: 'worker-1',
 		})
 		expect(repository.scheduleRetry).not.toHaveBeenCalled()
 		expect(result).toMatchObject({ processed: true, outcome: 'failed' })
@@ -148,5 +157,78 @@ describe('processNextJob', () => {
 		})
 
 		expect(repository.scheduleRetry).toHaveBeenCalledTimes(1)
+	})
+
+	it('job retomado além do limite de tentativas não roda de novo', async () => {
+		const repository = fakeRepository(job({ attempts: 6, maxAttempts: 5 }))
+		const handler = jest.fn()
+
+		await expect(run(repository, { 'email.send': handler })).resolves.toMatchObject({ outcome: 'failed' })
+		expect(handler).not.toHaveBeenCalled()
+	})
+})
+
+describe('trava durante o job', () => {
+	beforeEach(() => {
+		jest.useFakeTimers()
+		jest.clearAllMocks()
+	})
+	afterEach(() => jest.useRealTimers())
+
+	const lasting = (seconds: number) => async () => new Promise<void>((done) => setTimeout(done, seconds * 1000))
+
+	it('é renovada a cada terço do prazo e só enquanto o handler roda', async () => {
+		const repository = fakeRepository(job())
+		const running = run(repository, { 'email.send': lasting(300) })
+
+		await jest.advanceTimersByTimeAsync(300_000)
+		await expect(running).resolves.toMatchObject({ outcome: 'succeeded' })
+		const renewals = repository.renewLock.mock.calls.length
+		expect(renewals).toBeGreaterThanOrEqual(7)
+		expect(repository.renewLock).toHaveBeenCalledWith('job-1', { now: NOW, lockSeconds: 120, workerId: 'worker-1' })
+
+		await jest.advanceTimersByTimeAsync(300_000)
+		expect(repository.renewLock).toHaveBeenCalledTimes(renewals)
+	})
+
+	it('falha ao renovar não interrompe o job: tenta de novo no próximo terço', async () => {
+		const repository = fakeRepository(job())
+		repository.renewLock.mockRejectedValueOnce(new Error('mongo fora'))
+		const running = run(repository, { 'email.send': lasting(90) })
+
+		await jest.advanceTimersByTimeAsync(90_000)
+		await expect(running).resolves.toMatchObject({ outcome: 'succeeded' })
+		expect(repository.renewLock).toHaveBeenCalledTimes(2)
+	})
+
+	it('trava perdida: para de renovar e não informa sucesso', async () => {
+		const repository = fakeRepository(job())
+		repository.renewLock.mockResolvedValue(false)
+		repository.markSucceeded.mockResolvedValue(false)
+		const running = run(repository, { 'email.send': lasting(200) })
+
+		await jest.advanceTimersByTimeAsync(200_000)
+		await expect(running).resolves.toMatchObject({ outcome: 'lockLost' })
+		expect(repository.renewLock).toHaveBeenCalledTimes(1)
+	})
+
+	it('job que termina com uma renovação em andamento não é dado como trava perdida', async () => {
+		const repository = fakeRepository(job())
+		repository.renewLock.mockImplementation(() => new Promise((done) => setTimeout(() => done(false), 20_000)))
+		const running = run(repository, { 'email.send': lasting(50) })
+
+		await jest.advanceTimersByTimeAsync(100_000)
+		await expect(running).resolves.toMatchObject({ outcome: 'succeeded' })
+		expect(LogManager.warn).not.toHaveBeenCalled()
+	})
+
+	it('handler preso para de segurar o job depois de uma hora', async () => {
+		const repository = fakeRepository(job())
+		void run(repository, { 'email.send': () => new Promise(() => undefined) })
+
+		await jest.advanceTimersByTimeAsync(JOB_MAX_RUN_SECONDS * 1000)
+		const renewals = repository.renewLock.mock.calls.length
+		await jest.advanceTimersByTimeAsync(JOB_MAX_RUN_SECONDS * 1000)
+		expect(repository.renewLock).toHaveBeenCalledTimes(renewals)
 	})
 })

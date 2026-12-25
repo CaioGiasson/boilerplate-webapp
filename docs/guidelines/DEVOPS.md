@@ -45,7 +45,7 @@ ci: restringir Actions a pull_request
 - **MongoDB** — Docker Compose, porta host `MONGO_PORT` (padrão **27717**) (ver README).
 - **Cron** — `npm run cron -- …` / jobs em [`scripts/cron/`](../../scripts/cron/); doc [`docs/operators/cron.md`](../operators/cron.md).
 - **Healthcheck** — `npm run healthcheck` antes de subir em ambiente novo.
-- **Graceful shutdown** — SIGTERM → `prisma.$disconnect` ([`docs/operators/graceful-shutdown.md`](../operators/graceful-shutdown.md)).
+- **Graceful shutdown** — SIGTERM → termina requisições e job em andamento → `prisma.$disconnect` ([`docs/operators/graceful-shutdown.md`](../operators/graceful-shutdown.md)).
 
 ### Scripts operacionais
 

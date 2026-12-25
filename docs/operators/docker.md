@@ -9,7 +9,7 @@ Arquivos: [`Dockerfile`](../../Dockerfile), [`.dockerignore`](../../.dockerignor
 - **Sem `output: 'standalone'`.** A imagem mantém `npm` e `node_modules` de produção porque os scripts de operador e o CronJob (`deploy/cron/`, `npm run cron -- retention-purge`) rodam dentro dela.
 - **Debian (`bookworm-slim`), não Alpine.** `sharp` e `argon2` trazem binários nativos para glibc. `openssl` é exigido pelo engine do Prisma.
 - **Multi-stage:** `deps` → `build` (`npm run build`: `prisma-merge`, `prisma generate`, `next build`) → `prod-deps` (`npm ci --omit=dev`) → `runtime`. O client Prisma gerado vem do `build`.
-- **`node` direto no `CMD`**, não `npm start`: o SIGTERM chega ao Next e dispara o [graceful shutdown](graceful-shutdown.md). Use `--init` (o compose já usa `init: true`).
+- **`node` direto no `CMD`**, não `npm start`: o SIGTERM chega ao app e dispara o [graceful shutdown](graceful-shutdown.md), que pode levar 25 s. Sem o compose, use `--stop-timeout 30`. Use `--init` (o compose já usa `init: true`).
 - **Usuário `node`** (não root). **Healthcheck:** `GET /api/ping`, público e sem banco.
 - **Build sem segredos.** O `RUN` do build usa valores falsos só para passar a validação de env; nada disso fica na imagem. Segredos reais entram em **runtime** (`env_file`, secret do orquestrador).
 - **`.env` nunca entra na imagem** (`.dockerignore`).

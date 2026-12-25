@@ -15,7 +15,7 @@ Como o job nasce na mesma transação da mudança de negócio (padrão _outbox_)
 ## Job novo
 
 1. Uma linha em `JobPayloads` (`src/jobs/types.ts`): tipo → payload.
-2. Um handler em `src/jobs/registry.ts` (`buildJobHandlers`). Ele recebe `(payload, { jobId, attempt })`, **lança** para pedir nova tentativa e deve tolerar rodar de novo.
+2. Um handler em `src/jobs/registry.ts` (`buildJobHandlers`). Ele recebe `(payload, { jobId, attempt })`, **lança** para pedir nova tentativa e deve tolerar rodar de novo. Toda chamada externa precisa de timeout: enquanto o handler não termina, o worker não pega outro job. Depois de 1 h a trava deixa de ser renovada e outro worker pode retomar o job.
 3. Teste do handler. O tipo vira dado persistido: não renomeie um tipo que ainda tem job pendente.
 
 Já existe: `email.send` (payload = `EmailSendInput`; falha do provedor → retry).
@@ -24,13 +24,13 @@ Já existe: `email.send` (payload = `EmailSendInput`; falha do provedor → retr
 
 `pending` → (worker pega) `running` → `succeeded` | volta a `pending` com backoff | `failed`.
 
-| Situação                           | O que acontece                                                                                            |
-| ---------------------------------- | --------------------------------------------------------------------------------------------------------- |
-| Handler lança, ainda há tentativas | `pending` com `runAt` = agora + `30 s × 2^(tentativa-1)` (teto 1 h, ±20 % de variação).                   |
-| Esgotou `maxAttempts`              | `failed`; `lastError` guarda o erro (≤ 500 caracteres, **sem payload**); o payload fica para diagnóstico. |
-| Tipo sem handler                   | `failed` na hora (não há o que tentar).                                                                   |
-| Sucesso                            | `succeeded` e **`payload` zerado** (pode ter dado pessoal).                                               |
-| Worker morreu no meio              | A trava (`lockedUntil`, 5 min) vence e o job é retomado por qualquer worker.                              |
+| Situação                           | O que acontece                                                                                                       |
+| ---------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| Handler lança, ainda há tentativas | `pending` com `runAt` = agora + `30 s × 2^(tentativa-1)` (teto 1 h, ±20 % de variação).                              |
+| Esgotou `maxAttempts`              | `failed`; `lastError` guarda o erro (≤ 500 caracteres, **sem payload**); o payload fica para diagnóstico.            |
+| Tipo sem handler                   | `failed` na hora (não há o que tentar).                                                                              |
+| Sucesso                            | `succeeded` e **`payload` zerado** (pode ter dado pessoal).                                                          |
+| Worker morreu no meio              | A trava (`lockedUntil`, 60 s) vence e o job é retomado por qualquer worker. Se isso esgotar as tentativas, `failed`. |
 
 ## Garantias (e o que **não** é garantido)
 
@@ -38,11 +38,11 @@ Já existe: `email.send` (payload = `EmailSendInput`; falha do provedor → retr
 - **Sem execução simultânea do mesmo job:** o consumo é atômico (`updateMany` condicional); mais de um worker ou réplica não duplica.
 - **Sem ordem estrita:** pega o `runAt` mais antigo, mas retry e agendamento reordenam.
 - **Sem prioridade, sem rate limit por tipo, sem dedupe por chave.**
-- O handler **precisa terminar antes da trava vencer** (5 min). Não há heartbeat.
+- **O job pode durar mais que a trava:** o worker a renova a cada 20 s. Se ficar 60 s sem conseguir (banco fora, processo congelado), outro worker pode pegar o job, e o resultado do primeiro é descartado (`Job result discarded: lock lost`).
 
 ## Worker
 
-Roda **no processo web**, iniciado por `registerNodeInstrumentation` (`src/instrumentation-node.ts`): pega um job por vez; quando a fila esvazia, consulta de novo a cada `JOBS_POLL_INTERVAL_MS` (padrão 5000, mínimo 500). Para no shutdown ([graceful shutdown](graceful-shutdown.md)): termina o job em andamento antes de desconectar o Prisma.
+Roda **no processo web**, iniciado por `registerNodeInstrumentation` (`src/instrumentation-node.ts`): pega um job por vez; quando a fila esvazia, consulta de novo a cada `JOBS_POLL_INTERVAL_MS` (padrão 5000, mínimo 500). Para no shutdown ([graceful shutdown](graceful-shutdown.md)): termina o job em andamento, por até `SHUTDOWN_TIMEOUT_SECONDS` (padrão 25), antes de desconectar o Prisma. Job que costuma passar disso é interrompido no deploy e roda de novo: divida o trabalho, ou aumente o limite **e** o prazo do orquestrador ([tabela](graceful-shutdown.md#o-orquestrador-precisa-esperar-mais-que-o-app)).
 
 | Variável                        | Efeito                                                                                                 |
 | ------------------------------- | ------------------------------------------------------------------------------------------------------ |

@@ -8,8 +8,10 @@ export const JOB_STATUS = {
 export type JobStatus = (typeof JOB_STATUS)[keyof typeof JOB_STATUS]
 
 export const JOB_DEFAULT_MAX_ATTEMPTS = 5
-/** Quanto tempo um worker "segura" o job antes de outro poder retomá-lo (o handler precisa terminar antes). */
-export const JOB_DEFAULT_LOCK_SECONDS = 300
+/** Validade da trava de um job. O worker a renova a cada terço desse tempo enquanto o handler roda. */
+export const JOB_DEFAULT_LOCK_SECONDS = 60
+/** Depois disso a trava deixa de ser renovada: um handler preso não segura o job para sempre. */
+export const JOB_MAX_RUN_SECONDS = 60 * 60
 export const JOB_DEFAULT_POLL_INTERVAL_MS = 5_000
 
 /** Backoff exponencial: 30 s, 1 min, 2 min, 4 min… até 1 h (com variação para não sincronizar tentativas). */

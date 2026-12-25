@@ -86,58 +86,62 @@ export default class JobRepository {
 		}
 	}
 
+	/** Prolonga a trava de um job em andamento. `false`: o job já é de outro worker. */
+	async renewLock(id: string, input: { now: Date; lockSeconds: number; workerId: string }): Promise<boolean> {
+		return this.updateOwned(id, input.workerId, 'Failed to renew job lock', {
+			lockedUntil: new Date(input.now.getTime() + input.lockSeconds * 1000),
+		})
+	}
+
 	/** Conclui e zera o payload (pode ter dado pessoal; o registro fica só para métrica até a retenção). */
-	async markSucceeded(id: string, now: Date): Promise<void> {
-		try {
-			await this.prisma.job.update({
-				where: { id },
-				data: {
-					status: JOB_STATUS.SUCCEEDED,
-					payload: null,
-					lockedUntil: null,
-					lockedBy: null,
-					lastError: null,
-					finishedAt: now,
-				},
-			})
-		} catch (error: unknown) {
-			throw new RepositoryError('Failed to mark job as succeeded', error)
-		}
+	async markSucceeded(id: string, input: { now: Date; workerId: string }): Promise<boolean> {
+		return this.updateOwned(id, input.workerId, 'Failed to mark job as succeeded', {
+			status: JOB_STATUS.SUCCEEDED,
+			payload: null,
+			lockedUntil: null,
+			lockedBy: null,
+			lastError: null,
+			finishedAt: input.now,
+		})
 	}
 
 	/** Volta para `pending` com novo `runAt` (backoff). */
-	async scheduleRetry(id: string, input: { runAt: Date; error: string }): Promise<void> {
-		try {
-			await this.prisma.job.update({
-				where: { id },
-				data: {
-					status: JOB_STATUS.PENDING,
-					runAt: input.runAt,
-					lockedUntil: null,
-					lockedBy: null,
-					lastError: truncateError(input.error),
-				},
-			})
-		} catch (error: unknown) {
-			throw new RepositoryError('Failed to schedule job retry', error)
-		}
+	async scheduleRetry(id: string, input: { runAt: Date; error: string; workerId: string }): Promise<boolean> {
+		return this.updateOwned(id, input.workerId, 'Failed to schedule job retry', {
+			status: JOB_STATUS.PENDING,
+			runAt: input.runAt,
+			lockedUntil: null,
+			lockedBy: null,
+			lastError: truncateError(input.error),
+		})
 	}
 
 	/** Esgotou as tentativas (ou não tem como rodar): fica `failed` com o payload para diagnóstico. */
-	async markFailed(id: string, input: { error: string; now: Date }): Promise<void> {
+	async markFailed(id: string, input: { error: string; now: Date; workerId: string }): Promise<boolean> {
+		return this.updateOwned(id, input.workerId, 'Failed to mark job as failed', {
+			status: JOB_STATUS.FAILED,
+			lockedUntil: null,
+			lockedBy: null,
+			lastError: truncateError(input.error),
+			finishedAt: input.now,
+		})
+	}
+
+	/** Só altera o job se ele ainda estiver com este worker: quem perdeu a trava não desfaz o trabalho de outro. */
+	private async updateOwned(
+		id: string,
+		workerId: string,
+		failure: string,
+		data: Prisma.JobUpdateManyMutationInput
+	): Promise<boolean> {
 		try {
-			await this.prisma.job.update({
-				where: { id },
-				data: {
-					status: JOB_STATUS.FAILED,
-					lockedUntil: null,
-					lockedBy: null,
-					lastError: truncateError(input.error),
-					finishedAt: input.now,
-				},
+			const { count } = await this.prisma.job.updateMany({
+				where: { id, status: JOB_STATUS.RUNNING, lockedBy: workerId },
+				data,
 			})
+			return count === 1
 		} catch (error: unknown) {
-			throw new RepositoryError('Failed to mark job as failed', error)
+			throw new RepositoryError(failure, error)
 		}
 	}
 

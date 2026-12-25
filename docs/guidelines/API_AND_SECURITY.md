@@ -59,7 +59,7 @@ App usa **`ENVIRONMENT`** (`dev` / `prod`) para regras de boot e operadores, e *
 - **Auth** — middleware + helpers de sessão (`src/middleware/`, `src/utils/session.ts`); JWT HS256, cookie httpOnly.
 - **Autorização** — regras em use cases (`canViewImage`, ownership) e testes em `tests/security/`.
 - **Rate limit** — auth e rotas de imagem (`rateLimit.middleware.ts`); in-memory OK em máquina única (`docs/architecture.md`). N réplicas não são previstas: ver ESC-01 em [`docs/known-issues/scalability.md`](../known-issues/scalability.md).
-- **CSRF** — `assertSameOrigin(request)` é a primeira linha de toda rota que grava (POST, PUT, PATCH, DELETE); `tests/conventions/sameOrigin.test.ts` chama cada uma com outra origem e exige 403.
+- **CSRF** — `assertSameOrigin(request)` é a primeira linha de toda rota que grava (POST, PUT, PATCH, DELETE); `tests/conventions/sameOrigin.test.ts` chama cada uma com outra origem e exige 403. GET não grava com o cookie de sessão: o teste não o vê.
 - **Secrets** — `.env` gitignored; placeholders rejeitados no boot (`validateEnv`).
 - **Logs** — `LogManager` com redação; sem PII/tokens.
 - **Storage** — bucket privado + presigned URLs após authz (ADR-002).

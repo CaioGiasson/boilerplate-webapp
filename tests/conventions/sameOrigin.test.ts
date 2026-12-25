@@ -16,7 +16,9 @@ jest.mock('@/middleware/auth.middleware', () => ({
 const useCaseRun = jest.fn()
 const MUTATIONS = ['POST', 'PUT', 'PATCH', 'DELETE'] as const
 
-const routes = execFileSync('git', ['ls-files', '-co', '--exclude-standard', 'src/app/*route.ts'], { encoding: 'utf8' })
+const routes = execFileSync('git', ['ls-files', '-co', '--exclude-standard', 'src/app/*route.[jt]s*'], {
+	encoding: 'utf8',
+})
 	.split('\n')
 	.filter(Boolean)
 	.flatMap((file) => {

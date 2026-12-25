@@ -191,7 +191,11 @@ describe('patches contra os arquivos reais do repositório', () => {
 	})
 
 	it('openapi.yaml: tag, caminhos e schemas', () => {
-		const next = patchOpenApi(read('docs/openapi.yaml'), spec) as string
+		const source = read('docs/openapi.yaml')
+		const next = patchOpenApi(source, spec) as string
+		for (const ref of ['parameters/OriginHeader', 'responses/InvalidOrigin']) {
+			expect(next.split(ref).length - source.split(ref).length).toBe(3)
+		}
 
 		expect(next).toContain('    - name: tasks\n')
 		expect(next).toContain('    /api/v1/tasks:\n')

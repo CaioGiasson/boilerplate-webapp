@@ -1040,6 +1040,8 @@ function openApiPaths(spec) {
             summary: Criar ${Name}
             security:
                 - SessionCookie: []
+            parameters:
+                - $ref: '#/components/parameters/OriginHeader'
             requestBody:
                 required: true
                 content:
@@ -1063,6 +1065,8 @@ function openApiPaths(spec) {
                     $ref: '#/components/responses/ValidationError'
                 '401':
                     $ref: '#/components/responses/Unauthorized'
+                '403':
+                    $ref: '#/components/responses/InvalidOrigin'
 
     /api/v1/${route}/{id}:
         get:
@@ -1096,6 +1100,7 @@ ${idParam}
             security:
                 - SessionCookie: []
             parameters:
+                - $ref: '#/components/parameters/OriginHeader'
 ${idParam}
             requestBody:
                 required: true
@@ -1120,6 +1125,8 @@ ${idParam}
                     $ref: '#/components/responses/ValidationError'
                 '401':
                     $ref: '#/components/responses/Unauthorized'
+                '403':
+                    $ref: '#/components/responses/InvalidOrigin'
                 '404':
                     description: Não existe ou é de outro usuário
         delete:
@@ -1128,12 +1135,15 @@ ${idParam}
             security:
                 - SessionCookie: []
             parameters:
+                - $ref: '#/components/parameters/OriginHeader'
 ${idParam}
             responses:
                 '200':
                     description: Apagado
                 '401':
                     $ref: '#/components/responses/Unauthorized'
+                '403':
+                    $ref: '#/components/responses/InvalidOrigin'
                 '404':
                     description: Não existe ou é de outro usuário
 

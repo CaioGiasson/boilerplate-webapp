@@ -4,7 +4,10 @@ import { disconnectDb, deleteE2eUsers, deleteJobs, prismaClient, setRole } from 
 import { headersFor, json, login, logout, newUser, register, type E2eUser } from '../support/api'
 import { E2E_BASE_URL, e2eDatabaseUrl } from '../support/env'
 import { getPrismaClient, runInTransaction } from '../../src/managers/Db.manager'
+import { periodicJobId } from '../../src/jobs/periodic'
+import { PostponeJob } from '../../src/jobs/postponeJob'
 import { processNextJob, type JobHandlers } from '../../src/jobs/processNextJob'
+import { startJobWorker } from '../../src/jobs/worker'
 import JobRepository from '../../src/repositories/Job.repository'
 import UserRepository from '../../src/repositories/User.repository'
 import { totpCode, totpStep } from '../../src/utils/totp'
@@ -242,6 +245,86 @@ test.describe('fila de jobs no Mongo real', () => {
 		const winners = claims.filter((claim) => claim !== null)
 		expect(winners).toHaveLength(1)
 		expect(winners[0]).toMatchObject({ status: 'running', attempts: 1, type: 'email.send' })
+	})
+
+	test('tarefa periódica: duas instâncias criam uma só, uma executa por vez, e ela volta no intervalo', async () => {
+		const repository = new JobRepository(prismaClient() as never)
+		await deleteJobs()
+		const now = new Date()
+		const ensure = (everySeconds: number) => repository.ensurePeriodic('e2e.tick', { everySeconds, now })
+		await Promise.all(Array.from({ length: 5 }, () => ensure(300)))
+		expect(await prismaClient().job.count()).toBe(1)
+
+		let runs = 0
+		const run = async () => {
+			runs += 1
+			await new Promise((resolve) => setTimeout(resolve, 100))
+		}
+		const tick = (workerId: string, at = now) =>
+			processNextJob({
+				repository,
+				handlers: {},
+				periodicJobs: { 'e2e.tick': { everySeconds: 300, run } },
+				workerId,
+				now: () => at,
+			})
+		await Promise.all(['a', 'b', 'c', 'd'].map((workerId) => tick(workerId)))
+		expect(runs).toBe(1)
+
+		expect(await tick('a')).toEqual({ processed: false })
+		await tick('b', new Date(now.getTime() + 300_000))
+		expect(runs).toBe(2)
+
+		// Intervalo menor adianta a próxima; `failed` (versão antiga que não conhece a tarefa) volta para a fila.
+		const id = periodicJobId('e2e.tick')
+		await ensure(60)
+		expect((await prismaClient().job.findFirst({ where: { id } }))?.runAt).toEqual(new Date(now.getTime() + 60_000))
+		await prismaClient().job.updateMany({ where: { id }, data: { status: 'failed', attempts: 1, finishedAt: now } })
+		await ensure(60)
+		expect(await prismaClient().job.findFirst({ where: { id } })).toMatchObject({
+			status: 'pending',
+			attempts: 0,
+			finishedAt: null,
+			runAt: now,
+		})
+	})
+
+	test('worker: tipo pesado no limite não segura os outros, e adiar não gasta tentativa', async () => {
+		const repository = new JobRepository(prismaClient() as never)
+		await deleteJobs()
+		const enqueue = (type: string) => repository.enqueue(type as 'email.send', payload)
+		const later = await enqueue('e2e.adiado')
+		await enqueue('e2e.pesado')
+		await enqueue('e2e.pesado')
+		await enqueue('e2e.leve')
+
+		const started: string[] = []
+		let release = () => {}
+		const heavy = new Promise<void>((resolve) => (release = resolve))
+		const worker = startJobWorker({
+			intervalMs: 50,
+			handlers: {
+				'e2e.pesado': async () => {
+					started.push('pesado')
+					await heavy
+				},
+				'e2e.leve': async () => void started.push('leve'),
+				'e2e.adiado': async () => {
+					throw new PostponeJob(600, 'ainda não')
+				},
+			} as JobHandlers,
+		})
+		try {
+			await expect.poll(() => started).toEqual(['pesado', 'leve'])
+			await expect
+				.poll(() => prismaClient().job.findFirst({ where: { id: later } }))
+				.toMatchObject({ status: 'pending', attempts: 0 })
+			release()
+			await expect.poll(() => started).toEqual(['pesado', 'leve', 'pesado'])
+		} finally {
+			release()
+			await worker.stop()
+		}
 	})
 
 	test('trava vencida: outro worker retoma o job e conta a segunda tentativa', async () => {

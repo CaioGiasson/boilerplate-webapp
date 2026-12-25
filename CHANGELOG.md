@@ -6,6 +6,7 @@ O que muda para quem usa ou opera o app, por versão. Processo: [`docs/operators
 
 ### Adicionado
 
+- Fila de jobs com tarefas periódicas (um executor por vez, com várias instâncias), adiamento que não conta como falha e limite por tipo ([`docs/operators/jobs.md`](docs/operators/jobs.md#tarefas-periódicas)).
 - E-mails com a marca do projeto, em HTML e texto simples, nos três idiomas; antes, quase todos saíam só em inglês. Nome, cores, logo e textos em `src/constants/` ([`docs/operators/email.md`](docs/operators/email.md#aparência-e-textos)).
 - Captcha opcional (Cloudflare Turnstile) no cadastro, no login e na recuperação de senha: `TURNSTILE_SITE_KEY` e `TURNSTILE_SECRET_KEY`. Sem elas nada muda. Com ele ligado, quem chama essas rotas sem navegador deixa de conseguir ([`docs/operators/captcha.md`](docs/operators/captcha.md)).
 - IA em partes: o texto aparece enquanto o modelo escreve, e a geração para quando a pessoa sai. Rota de exemplo `POST /api/v1/ai/summaries` ([`docs/operators/ai.md`](docs/operators/ai.md#resposta-em-partes)).
@@ -18,6 +19,7 @@ O que muda para quem usa ou opera o app, por versão. Processo: [`docs/operators
 
 ### Alterado
 
+- Jobs de tipos diferentes rodam ao mesmo tempo, um de cada tipo por instância; antes, era um por vez no total.
 - Conta criada pelo Google começa no idioma da tela do cadastro; antes, começava sempre em português.
 - Quem não tem foto aparece com as iniciais do nome, numa cor que não muda, no menu e no perfil. O mesmo vale quando a foto não carrega.
 - `ComplexButton`: `imageSrc` deu lugar a `media`, que recebe um componente, como o `Avatar`.

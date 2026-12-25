@@ -61,6 +61,7 @@ Sem relações Prisma declaradas: o vínculo é por `ObjectId` guardado (`userId
 ### `Job`
 
 - `status`: `pending` → `running` → `succeeded` | `failed` (ou volta a `pending` com `runAt` de backoff). `attempts` conta as tentativas já iniciadas; `lockedUntil` vencida com `running` = worker morto, o job é retomado. Criado dentro da transação do use case (outbox).
+- Tarefa periódica é um único registro, com `_id` derivado do nome (`periodicJobId`): nunca chega a `succeeded`, volta a `pending` com o `runAt` da próxima execução. O `payload` dela guarda só o intervalo.
 - **`payload` pode ter dado pessoal** (ex.: e-mail do destinatário): é zerado ao concluir, mantido nos falhos para diagnóstico, e os jobs vencem em 7 d (concluídos) e 30 d (falhos) no `retention-purge`. `lastError` é truncado e nunca inclui o payload. Não entra na exportação LGPD (efêmero, sem histórico do titular).
 
 ### 2FA (`User.twoFactor*` e `TwoFactorRecoveryCode`)

@@ -1,6 +1,7 @@
-import type { Prisma } from '@prisma/client'
+import { Prisma } from '@prisma/client'
 import { RepositoryError } from '@/errors'
 import { JOB_DEFAULT_MAX_ATTEMPTS, JOB_ERROR_MAX_LENGTH, JOB_STATUS, type JobStatus } from '@/constants/jobs'
+import { periodicJobId } from '@/jobs/periodic'
 import type { JobPayloads, JobType } from '@/jobs/types'
 
 export type JobRecord = {
@@ -57,13 +58,19 @@ export default class JobRepository {
 	 * Pega o próximo job elegível: `pending` com `runAt` vencido, **ou** `running` com a trava vencida (o worker
 	 * que o tinha morreu). Marca `running`, trava por `lockSeconds` e conta a tentativa. `null` se não há nada.
 	 */
-	async claimNext(input: { now: Date; lockSeconds: number; workerId: string }): Promise<JobRecord | null> {
+	async claimNext(input: {
+		now: Date
+		lockSeconds: number
+		workerId: string
+		skipTypes?: string[]
+	}): Promise<JobRecord | null> {
 		try {
 			const eligible: Prisma.JobWhereInput = {
 				OR: [
 					{ status: JOB_STATUS.PENDING, runAt: { lte: input.now } },
 					{ status: JOB_STATUS.RUNNING, lockedUntil: { lt: input.now } },
 				],
+				...(input.skipTypes?.length ? { type: { notIn: input.skipTypes } } : {}),
 			}
 			const candidate = await this.prisma.job.findFirst({ where: eligible, orderBy: { runAt: 'asc' } })
 			if (!candidate) return null
@@ -116,6 +123,74 @@ export default class JobRepository {
 		})
 	}
 
+	/** Volta para `pending` sem contar a tentativa que acabou de começar. */
+	async postpone(id: string, input: { runAt: Date; workerId: string }): Promise<boolean> {
+		return this.updateOwned(id, input.workerId, 'Failed to postpone job', {
+			status: JOB_STATUS.PENDING,
+			runAt: input.runAt,
+			lockedUntil: null,
+			lockedBy: null,
+			attempts: { decrement: 1 },
+		})
+	}
+
+	/** Fim de uma execução de tarefa periódica: agenda a próxima, com as tentativas zeradas. */
+	async scheduleNextRun(id: string, input: { runAt: Date; error?: string; workerId: string }): Promise<boolean> {
+		return this.updateOwned(id, input.workerId, 'Failed to schedule next periodic run', {
+			status: JOB_STATUS.PENDING,
+			runAt: input.runAt,
+			lockedUntil: null,
+			lockedBy: null,
+			attempts: 0,
+			lastError: input.error === undefined ? null : truncateError(input.error),
+		})
+	}
+
+	/**
+	 * Põe a tarefa periódica na fila, se ainda não está. Também a recoloca quando ficou `failed` (instância de uma versão
+	 * que não a conhece) e adianta a próxima execução quando o intervalo diminuiu.
+	 */
+	async ensurePeriodic(type: string, input: { everySeconds: number; now: Date }): Promise<void> {
+		const { now } = input
+		const id = periodicJobId(type)
+		const payload = { everySeconds: input.everySeconds }
+		try {
+			const current = await this.prisma.job.findFirst({ where: { id } })
+			if (!current) {
+				await this.prisma.job.create({
+					data: {
+						id,
+						type,
+						payload,
+						status: JOB_STATUS.PENDING,
+						maxAttempts: JOB_DEFAULT_MAX_ATTEMPTS,
+						runAt: now,
+					},
+				})
+				return
+			}
+
+			const failed = current.status === JOB_STATUS.FAILED
+			const previous = current.payload as typeof payload | null
+			if (!failed && previous?.everySeconds === input.everySeconds) return
+
+			const next = new Date(now.getTime() + input.everySeconds * 1000)
+			await this.prisma.job.updateMany({
+				// Repete o estado lido: outra instância pode ter pego a tarefa nesse meio-tempo.
+				where: { id, status: current.status, runAt: current.runAt },
+				data: {
+					payload,
+					...(current.status !== JOB_STATUS.RUNNING && { runAt: failed ? now : min(current.runAt, next) }),
+					...(failed && { status: JOB_STATUS.PENDING, attempts: 0, finishedAt: null }),
+				},
+			})
+		} catch (error: unknown) {
+			// Outra instância criou a tarefa ao mesmo tempo.
+			if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') return
+			throw new RepositoryError('Failed to ensure periodic job', error)
+		}
+	}
+
 	/** Esgotou as tentativas (ou não tem como rodar): fica `failed` com o payload para diagnóstico. */
 	async markFailed(id: string, input: { error: string; now: Date; workerId: string }): Promise<boolean> {
 		return this.updateOwned(id, input.workerId, 'Failed to mark job as failed', {
@@ -157,6 +232,10 @@ export default class JobRepository {
 			throw new RepositoryError('Failed to count jobs', error)
 		}
 	}
+}
+
+function min(a: Date, b: Date): Date {
+	return a < b ? a : b
 }
 
 export function truncateError(message: string): string {

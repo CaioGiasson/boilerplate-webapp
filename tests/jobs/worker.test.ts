@@ -9,6 +9,11 @@ jest.mock('@/managers/Log.manager', () => ({
 jest.mock('@/managers/Db.manager', () => ({
 	runWithoutTransaction: jest.fn(async (fn: (client: unknown) => Promise<unknown>) => fn({})),
 }))
+const ensurePeriodic = jest.fn(async () => undefined)
+jest.mock('@/repositories/Job.repository', () => ({
+	__esModule: true,
+	default: jest.fn(() => ({ ensurePeriodic })),
+}))
 jest.mock('@/jobs/processNextJob', () => ({ processNextJob: jest.fn() }))
 const send = jest.fn()
 jest.mock('@/services/Email/Email.service', () => ({
@@ -16,6 +21,30 @@ jest.mock('@/services/Email/Email.service', () => ({
 }))
 
 const mockedProcess = processNextJob as jest.Mock
+
+type ProcessInput = Parameters<typeof processNextJob>[0]
+
+/** Fila em memória que respeita `skipTypes`; cada job dura o que a sua promessa durar. */
+function queueOf(jobs: { type: string; done: Promise<void>; saveFails?: boolean }[]) {
+	const started: string[] = []
+	mockedProcess.mockImplementation(async ({ skipTypes = [], onClaimed }: ProcessInput) => {
+		const index = jobs.findIndex(({ type }) => !skipTypes.includes(type))
+		if (index < 0) return { processed: false }
+		const [job] = jobs.splice(index, 1)
+		started.push(job.type)
+		onClaimed?.(job as never)
+		await job.done
+		if (job.saveFails) throw new Error('mongo fora')
+		return { processed: true }
+	})
+	return started
+}
+
+function deferred() {
+	let finish: () => void = () => undefined
+	const done = new Promise<void>((resolve) => (finish = resolve))
+	return { done, finish }
+}
 
 describe('configuração do worker', () => {
 	it('intervalo: padrão 5 s; aceita >= 500 ms; ignora lixo', () => {
@@ -45,19 +74,81 @@ describe('laço do worker', () => {
 	})
 
 	it('esvazia a fila de uma vez e só volta a consultar depois do intervalo', async () => {
-		mockedProcess
-			.mockResolvedValueOnce({ processed: true })
-			.mockResolvedValueOnce({ processed: true })
-			.mockResolvedValue({ processed: false })
+		const done = Promise.resolve()
+		const started = queueOf([
+			{ type: 'a', done },
+			{ type: 'a', done },
+			{ type: 'a', done },
+		])
 		const worker = startJobWorker({ handlers: {}, intervalMs: 1000, workerId: 'w1' })
 
 		expect(mockedProcess).not.toHaveBeenCalled()
 		await jest.advanceTimersByTimeAsync(1000)
-		expect(mockedProcess).toHaveBeenCalledTimes(3)
+		expect(started).toEqual(['a', 'a', 'a'])
 		expect(mockedProcess.mock.calls[0][0]).toMatchObject({ workerId: 'w1', handlers: {} })
 
+		const calls = mockedProcess.mock.calls.length
+		await jest.advanceTimersByTimeAsync(999)
+		expect(mockedProcess).toHaveBeenCalledTimes(calls)
+		await jest.advanceTimersByTimeAsync(1)
+		expect(mockedProcess).toHaveBeenCalledTimes(calls + 1)
+		await worker.stop()
+	})
+
+	it('tipo no limite espera a vez, sem segurar os outros', async () => {
+		const heavy = deferred()
+		const started = queueOf([
+			{ type: 'pesado', done: heavy.done },
+			{ type: 'pesado', done: Promise.resolve() },
+			{ type: 'leve', done: Promise.resolve() },
+			{ type: 'leve', done: Promise.resolve() },
+		])
+		const worker = startJobWorker({ handlers: {}, intervalMs: 1000 })
+
 		await jest.advanceTimersByTimeAsync(1000)
-		expect(mockedProcess).toHaveBeenCalledTimes(4)
+		expect(started).toEqual(['pesado', 'leve', 'leve'])
+
+		heavy.finish()
+		await jest.advanceTimersByTimeAsync(0)
+		expect(started).toEqual(['pesado', 'leve', 'leve', 'pesado'])
+		await worker.stop()
+	})
+
+	it('o limite do tipo pode ser maior que 1', async () => {
+		const heavy = deferred()
+		const started = queueOf(Array.from({ length: 3 }, () => ({ type: 'pesado', done: heavy.done })))
+		const worker = startJobWorker({ handlers: {}, limits: { pesado: 2 }, intervalMs: 1000 })
+
+		await jest.advanceTimersByTimeAsync(3000)
+		expect(started).toHaveLength(2)
+
+		heavy.finish()
+		await worker.stop()
+	})
+
+	it('falha ao gravar o resultado libera a vaga do tipo', async () => {
+		const started = queueOf([
+			{ type: 'a', done: Promise.resolve(), saveFails: true },
+			{ type: 'a', done: Promise.resolve() },
+		])
+		const worker = startJobWorker({ handlers: {}, intervalMs: 1000 })
+
+		await jest.advanceTimersByTimeAsync(1000)
+		expect(started).toEqual(['a', 'a'])
+		await worker.stop()
+	})
+
+	it('confere as tarefas periódicas ao começar e depois uma vez por minuto', async () => {
+		mockedProcess.mockResolvedValue({ processed: false })
+		ensurePeriodic.mockClear()
+		const periodicJobs = { 'cache.refresh': { everySeconds: 300, run: jest.fn() } }
+		const worker = startJobWorker({ handlers: {}, periodicJobs, intervalMs: 1000 })
+
+		await jest.advanceTimersByTimeAsync(30_000)
+		expect(ensurePeriodic).toHaveBeenCalledTimes(1)
+		expect(ensurePeriodic).toHaveBeenCalledWith('cache.refresh', { everySeconds: 300, now: expect.any(Date) })
+		await jest.advanceTimersByTimeAsync(40_000)
+		expect(ensurePeriodic).toHaveBeenCalledTimes(2)
 		await worker.stop()
 	})
 
@@ -73,8 +164,11 @@ describe('laço do worker', () => {
 	})
 
 	it('stop espera o job em andamento e não agenda mais nada', async () => {
-		let finish: (value: { processed: boolean }) => void = () => undefined
-		mockedProcess.mockReturnValueOnce(new Promise((resolve) => (finish = resolve)))
+		const { done, finish } = deferred()
+		const started = queueOf([
+			{ type: 'a', done },
+			{ type: 'a', done },
+		])
 		const worker = startJobWorker({ handlers: {}, intervalMs: 1000 })
 		await jest.advanceTimersByTimeAsync(1000)
 
@@ -83,12 +177,12 @@ describe('laço do worker', () => {
 		await Promise.resolve()
 		expect(stopped).toBe(false)
 
-		finish({ processed: false })
+		finish()
 		await stopping
 		expect(stopped).toBe(true)
 
 		await jest.advanceTimersByTimeAsync(5000)
-		expect(mockedProcess).toHaveBeenCalledTimes(1)
+		expect(started).toEqual(['a'])
 	})
 })
 

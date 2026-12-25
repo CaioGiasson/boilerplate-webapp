@@ -8,7 +8,7 @@ export type JobHandlers = Partial<{ [T in JobType]: JobHandler<T> }>
 
 export type ProcessNextJobResult =
 	| { processed: false }
-	| { processed: true; jobId: string; type: string; outcome: 'succeeded' | 'retry' | 'failed' }
+	| { processed: true; jobId: string; type: string; outcome: 'succeeded' | 'retry' | 'failed' | 'lockLost' }
 
 /**
  * Espera antes da tentativa seguinte: `30 s × 2^(tentativa-1)`, limitado a 1 h, com ±20 % de variação
@@ -23,12 +23,32 @@ function describeError(error: unknown): string {
 	return error instanceof Error ? `${error.name}: ${error.message}` : String(error)
 }
 
+/** Renova a trava enquanto o handler roda. Devolve a função que para de renovar. */
+function keepLock(job: JobRecord, renew: () => Promise<boolean>, lockSeconds: number): () => void {
+	const timer = setInterval(
+		() => {
+			renew().then(
+				(owned) => {
+					if (owned) return
+					clearInterval(timer)
+					LogManager.warn('Job lock lost while running', { jobId: job.id, type: job.type })
+				},
+				(error: unknown) => LogManager.error('Job lock renewal failed', error)
+			)
+		},
+		(lockSeconds * 1000) / 3
+	)
+	return () => clearInterval(timer)
+}
+
 /**
  * Pega **um** job elegível e o executa. Semântica **at-least-once**: se o worker morrer depois do efeito e antes
  * de marcar `succeeded`, o job é retomado quando a trava vence e roda de novo — handler deve tolerar repetição.
  *
+ * - A trava é renovada enquanto o handler roda, então o job pode durar mais que ela.
  * - Handler sem registro → `failed` na hora (sem retry: não há o que tentar).
  * - Erro do handler → `pending` com backoff, até `maxAttempts`; depois `failed` (payload preservado p/ diagnóstico).
+ * - Job retomado além de `maxAttempts` (derrubou o processo todas as vezes) → `failed` sem rodar.
  * - Sucesso → `succeeded` e payload zerado.
  */
 export async function processNextJob(input: {
@@ -39,31 +59,42 @@ export async function processNextJob(input: {
 	lockSeconds?: number
 	random?: () => number
 }): Promise<ProcessNextJobResult> {
+	const { repository, workerId } = input
 	const now = input.now ?? (() => new Date())
-	const job: JobRecord | null = await input.repository.claimNext({
-		now: now(),
-		lockSeconds: input.lockSeconds ?? JOB_DEFAULT_LOCK_SECONDS,
-		workerId: input.workerId,
-	})
+	const lockSeconds = input.lockSeconds ?? JOB_DEFAULT_LOCK_SECONDS
+	const job: JobRecord | null = await repository.claimNext({ now: now(), lockSeconds, workerId })
 	if (!job) return { processed: false }
+
+	const finish = (outcome: 'succeeded' | 'retry' | 'failed', owned: boolean): ProcessNextJobResult => {
+		if (!owned) LogManager.warn('Job result discarded: lock lost', { jobId: job.id, type: job.type, outcome })
+		return { processed: true, jobId: job.id, type: job.type, outcome: owned ? outcome : 'lockLost' }
+	}
+	const fail = async (error: string) =>
+		finish('failed', await repository.markFailed(job.id, { error, now: now(), workerId }))
 
 	const handler = input.handlers[job.type as JobType] as JobHandler | undefined
 	if (!handler) {
 		LogManager.error('Job has no registered handler', { jobId: job.id, type: job.type })
-		await input.repository.markFailed(job.id, { error: `No handler registered for "${job.type}"`, now: now() })
-		return { processed: true, jobId: job.id, type: job.type, outcome: 'failed' }
+		return fail(`No handler registered for "${job.type}"`)
+	}
+	if (job.attempts > job.maxAttempts) {
+		LogManager.error('Job abandoned by the worker too many times', { jobId: job.id, type: job.type })
+		return fail(job.lastError ?? 'Worker stopped before finishing the job in every attempt')
 	}
 
+	const stopRenewing = keepLock(
+		job,
+		async () => repository.renewLock(job.id, { now: now(), lockSeconds, workerId }),
+		lockSeconds
+	)
 	try {
 		await handler(job.payload as never, { jobId: job.id, attempt: job.attempts })
-		await input.repository.markSucceeded(job.id, now())
-		return { processed: true, jobId: job.id, type: job.type, outcome: 'succeeded' }
+		return finish('succeeded', await repository.markSucceeded(job.id, { now: now(), workerId }))
 	} catch (error: unknown) {
 		const message = describeError(error)
 		if (job.attempts >= job.maxAttempts) {
 			LogManager.error('Job failed permanently', { jobId: job.id, type: job.type, attempts: job.attempts })
-			await input.repository.markFailed(job.id, { error: message, now: now() })
-			return { processed: true, jobId: job.id, type: job.type, outcome: 'failed' }
+			return await fail(message)
 		}
 
 		const delay = backoffSeconds(job.attempts, input.random)
@@ -73,10 +104,9 @@ export async function processNextJob(input: {
 			attempt: job.attempts,
 			retryInSeconds: delay,
 		})
-		await input.repository.scheduleRetry(job.id, {
-			runAt: new Date(now().getTime() + delay * 1000),
-			error: message,
-		})
-		return { processed: true, jobId: job.id, type: job.type, outcome: 'retry' }
+		const runAt = new Date(now().getTime() + delay * 1000)
+		return finish('retry', await repository.scheduleRetry(job.id, { runAt, error: message, workerId }))
+	} finally {
+		stopRenewing()
 	}
 }

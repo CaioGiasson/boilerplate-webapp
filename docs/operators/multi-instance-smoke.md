@@ -61,4 +61,4 @@ When running 2+ instances, set `maxPoolSize` per [database-pool.md](./database-p
 
 ## Graceful shutdown (REL-03)
 
-On SIGTERM, each Node process disconnects Prisma before exit (`instrumentation.ts`). In Kubernetes, set `terminationGracePeriodSeconds` ≥ 30 and rely on load balancer drain; optional `preStop` sleep 5s if LB propagation is slow.
+On SIGTERM, each Node process finishes the requests and the job in progress and disconnects Prisma before exit ([graceful shutdown](graceful-shutdown.md)). In Kubernetes, set `terminationGracePeriodSeconds` ≥ 30 (greater than `SHUTDOWN_TIMEOUT_SECONDS`) and rely on load balancer drain; optional `preStop` sleep 5s if LB propagation is slow.

@@ -68,11 +68,20 @@ const child = spawn(process.execPath, [nextBin, ...nextArgs], {
 		...process.env,
 		SERVER_PORT: port,
 		PORT: port,
+		// Em produção quem trata SIGTERM/SIGINT é o app: o Next sairia sem esperar o job em andamento.
+		...(mode === 'start' ? { NEXT_MANUAL_SIG_HANDLE: '1' } : {}),
 	},
 })
 
+// Sem repassar, um SIGTERM só neste processo deixaria o Next rodando sozinho.
+const forwarded = ['SIGTERM', 'SIGINT']
+for (const signal of forwarded) {
+	process.on(signal, () => child.kill(signal))
+}
+
 child.on('exit', (code, signal) => {
 	if (signal) {
+		forwarded.forEach((name) => process.removeAllListeners(name))
 		process.kill(process.pid, signal)
 		return
 	}

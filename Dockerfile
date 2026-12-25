@@ -42,7 +42,9 @@ COPY package.json package-lock.json ./
 RUN npm pkg delete scripts.prepare && npm ci --omit=dev && npm cache clean --force
 
 FROM base AS runtime
+# NEXT_MANUAL_SIG_HANDLE: o app trata o SIGTERM (src/lib/gracefulShutdown.ts) e espera o job em andamento.
 ENV NODE_ENV=production \
+    NEXT_MANUAL_SIG_HANDLE=1 \
     PORT=3000 \
     SERVER_PORT=3000
 

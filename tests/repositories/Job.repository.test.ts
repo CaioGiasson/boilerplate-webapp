@@ -107,12 +107,12 @@ describe('JobRepository.claimNext', () => {
 
 describe('JobRepository finalização', () => {
 	it('markSucceeded zera o payload (pode ter dado pessoal) e solta a trava', async () => {
-		const update = jest.fn(async () => ({}))
+		const updateMany = jest.fn(async () => ({ count: 1 }))
 
-		await repositoryWith({ update }).markSucceeded('job-1', NOW)
+		await repositoryWith({ updateMany }).markSucceeded('job-1', { now: NOW, workerId: 'worker-1' })
 
-		expect(update).toHaveBeenCalledWith({
-			where: { id: 'job-1' },
+		expect(updateMany).toHaveBeenCalledWith({
+			where: { id: 'job-1', status: 'running', lockedBy: 'worker-1' },
 			data: {
 				status: 'succeeded',
 				payload: null,
@@ -125,23 +125,27 @@ describe('JobRepository finalização', () => {
 	})
 
 	it('scheduleRetry volta para pending com o novo runAt e o erro truncado', async () => {
-		const update = jest.fn(async () => ({}))
+		const updateMany = jest.fn(async () => ({ count: 1 }))
 		const runAt = new Date('2026-10-26T12:01:00.000Z')
 
-		await repositoryWith({ update }).scheduleRetry('job-1', { runAt, error: 'x'.repeat(JOB_ERROR_MAX_LENGTH + 50) })
+		await repositoryWith({ updateMany }).scheduleRetry('job-1', {
+			runAt,
+			error: 'x'.repeat(JOB_ERROR_MAX_LENGTH + 50),
+			workerId: 'worker-1',
+		})
 
-		const data = (update.mock.calls[0] as unknown as [{ data: Record<string, unknown> }])[0].data
+		const data = (updateMany.mock.calls[0] as unknown as [{ data: Record<string, unknown> }])[0].data
 		expect(data).toMatchObject({ status: 'pending', runAt, lockedUntil: null, lockedBy: null })
 		expect((data.lastError as string).length).toBe(JOB_ERROR_MAX_LENGTH + 1)
 		expect(data.payload).toBeUndefined()
 	})
 
 	it('markFailed mantém o payload (diagnóstico) e marca o fim', async () => {
-		const update = jest.fn(async () => ({}))
+		const updateMany = jest.fn(async () => ({ count: 1 }))
 
-		await repositoryWith({ update }).markFailed('job-1', { error: 'acabou', now: NOW })
+		await repositoryWith({ updateMany }).markFailed('job-1', { error: 'acabou', now: NOW, workerId: 'worker-1' })
 
-		const data = (update.mock.calls[0] as unknown as [{ data: Record<string, unknown> }])[0].data
+		const data = (updateMany.mock.calls[0] as unknown as [{ data: Record<string, unknown> }])[0].data
 		expect(data).toEqual({
 			status: 'failed',
 			lockedUntil: null,
@@ -150,6 +154,14 @@ describe('JobRepository finalização', () => {
 			finishedAt: NOW,
 		})
 		expect('payload' in data).toBe(false)
+	})
+
+	it('quem perdeu a trava recebe false e não altera o job', async () => {
+		const repository = repositoryWith({ updateMany: jest.fn(async () => ({ count: 0 })) })
+		const owner = { now: NOW, workerId: 'antigo' }
+
+		await expect(repository.renewLock('job-1', { ...owner, lockSeconds: 60 })).resolves.toBe(false)
+		await expect(repository.markSucceeded('job-1', owner)).resolves.toBe(false)
 	})
 
 	it('countByStatus conta os quatro estados', async () => {

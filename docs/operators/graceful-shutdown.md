@@ -1,38 +1,37 @@
-# Graceful shutdown (REL-03)
+# Desligamento (REL-03)
 
-App registers SIGTERM/SIGINT handlers in `src/instrumentation.ts` via `registerGracefulShutdown()`.
+`src/lib/gracefulShutdown.ts`, registrado em `src/instrumentation-node.ts`. Ao receber SIGTERM (deploy, `docker stop`, Kubernetes, PM2) ou SIGINT (Ctrl+C):
 
-## Behavior
+1. Para de aceitar conexões e espera as respostas em andamento.
+2. Ao mesmo tempo, roda os hooks de `registerShutdownHook`: o worker para de pegar jobs e espera o que está rodando.
+3. Desconecta o Prisma e sai com código 0.
+4. Se isso passar de `SHUTDOWN_TIMEOUT_SECONDS` (padrão 25), registra `Graceful shutdown: timed out` e sai com código 1. O job interrompido volta à fila quando a trava dele vence, em até 60 s.
 
-1. Process receives SIGTERM (Kubernetes pod delete, `docker stop`, PM2 reload) or SIGINT (Ctrl+C local).
-2. Logs `Graceful shutdown: received …`
-3. Runs the registered shutdown hooks (the job worker stops taking new jobs and waits for the one in progress; `registerShutdownHook` in `src/lib/gracefulShutdown.ts`)
-4. Calls `prisma.$disconnect()` on the singleton client
-5. Exits with code 0
+## Quem trata o sinal
 
-Edge runtime (`NEXT_RUNTIME=edge`) skips registration.
+O Next tem um tratamento próprio, que sai sem esperar o job. `NEXT_MANUAL_SIG_HANDLE=1` desliga esse tratamento, e a variável precisa existir **antes** de o processo iniciar (no `.env` não funciona).
 
-## Kubernetes
+| Como o app sobe              | O que fazer                                                       |
+| ---------------------------- | ----------------------------------------------------------------- |
+| Imagem Docker (`Dockerfile`) | Nada: a variável já está na imagem                                |
+| `npm start`                  | Nada: `scripts/next-port.mjs` define a variável e repassa o sinal |
+| `next start` direto          | Definir `NEXT_MANUAL_SIG_HANDLE=1` no ambiente                    |
 
-```yaml
-spec:
-    terminationGracePeriodSeconds: 30
-    containers:
-        - name: boilerplate-webapp
-          lifecycle:
-              preStop:
-                  exec:
-                      command: ['sh', '-c', 'sleep 5']
-```
+## O orquestrador precisa esperar mais que o app
 
-- Ensure readiness fails before SIGTERM so the Service stops sending new traffic.
-- `preStop` sleep is optional — gives the LB time to drain; adjust per platform.
+Se o prazo dele for menor que `SHUTDOWN_TIMEOUT_SECONDS`, o processo é morto no meio do trabalho.
 
-## Next.js standalone
+| Orquestrador   | Padrão dele | Configuração                                               |
+| -------------- | ----------- | ---------------------------------------------------------- |
+| Docker Compose | 10 s        | `stop_grace_period: 30s` (já em `docker-compose.app.yaml`) |
+| `docker run`   | 10 s        | `--stop-timeout 30`                                        |
+| Kubernetes     | 30 s        | `terminationGracePeriodSeconds: 30`, contando o `preStop`  |
+| systemd        | 90 s        | `TimeoutStopSec`                                           |
+| PM2            | 1,6 s       | `kill_timeout: 30000`                                      |
 
-The handler runs in the Node server process started by `next start`. No extra config required beyond deploying a build that includes `instrumentation.ts`.
+No Kubernetes, um `preStop` com `sleep 5` dá tempo de o balanceador parar de mandar tráfego. Ele consome o mesmo prazo: use `terminationGracePeriodSeconds: 35`.
 
-## What is not covered
+## O que não é coberto
 
-- In-flight HTTP requests are not explicitly awaited (Next does not expose a global drain hook). Rely on platform drain + short `preStop`.
-- Background cron jobs are separate processes (`scripts/cron/`).
+- Resposta que não termina (SSE, WebSocket) segura a saída até o limite.
+- Os jobs de cron são processos separados (`scripts/cron/`).

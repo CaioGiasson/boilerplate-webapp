@@ -13,6 +13,8 @@ O que muda para quem usa ou opera o app, por versão. Processo: [`docs/operators
 
 ### Corrigido
 
+- Deploy e reinício não interrompem mais o job em andamento nem as respostas abertas: o app espera até 25 s (`SHUTDOWN_TIMEOUT_SECONDS`). **Confira o prazo de quem reinicia o app**: Docker sem o compose e PM2 matam o processo antes ([`docs/operators/graceful-shutdown.md`](docs/operators/graceful-shutdown.md)).
+- Job que dura mais que a trava não roda duas vezes, e job de processo morto volta à fila em 60 s, antes 5 min.
 - A foto da conta Google volta a ser importada no cadastro: o download falhava em toda conexão no Node 20 ou mais novo. Se a foto demorar ou falhar, o cadastro continua valendo.
 - Um IP forjado em cabeçalho não escapa mais do limite de tentativas de login. No IPv6 o limite conta por rede /64.
 - O Mongo do compose fica saudável também quando a senha gerada começa com hífen.

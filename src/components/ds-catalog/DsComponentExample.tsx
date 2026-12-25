@@ -284,12 +284,20 @@ function CodeInputDemo() {
 function ToastDemo() {
 	const { toast } = useToast()
 	return (
-		<Button
-			variant="outline"
-			onClick={() => toast({ title: 'Saved', description: 'Changes applied.', variant: 'success' })}
-		>
-			Show toast
-		</Button>
+		<div className="flex flex-wrap gap-2">
+			<Button
+				variant="outline"
+				onClick={() => toast({ title: 'Saved', description: 'Changes applied.', variant: 'success' })}
+			>
+				Show success
+			</Button>
+			<Button
+				variant="outline"
+				onClick={() => toast({ title: 'Not saved', description: 'Try again.', variant: 'error' })}
+			>
+				Show error
+			</Button>
+		</div>
 	)
 }
 

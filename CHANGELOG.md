@@ -12,6 +12,7 @@ O que muda para quem usa ou opera o app, por versão. Processo: [`docs/operators
 
 ### Alterado
 
+- Avisos (toast) com visual novo: o de sucesso fecha sozinho em 6 s, com barra de progresso que pausa com o ponteiro ou o foco em cima; o de erro fica até ser fechado.
 - A CSP completa passa a **bloquear**, antes só relatava. Se o seu projeto carrega script, fonte, imagem ou API de outro domínio, acrescente a origem em `src/config/securityHeaders.ts` antes de atualizar.
 - O HSTS não vale mais para os subdomínios por padrão. Para manter como era, defina `HSTS_INCLUDE_SUBDOMAINS=true`; só faça isso se todos os subdomínios têm HTTPS. O cabeçalho agora sai só nas páginas, não na API nem nos arquivos estáticos; uma visita a qualquer página basta para o navegador guardá-lo.
 - O IP do visitante, usado no limite de tentativas e na auditoria, vem do último endereço do `X-Forwarded-For`; os cabeçalhos da Cloudflare e da DigitalOcean só valem com `TRUSTED_PROXY`, e `X-Real-IP` deixa de valer. **Antes de atualizar**, confira o proxy ([`docs/operators/reverse-proxy.md`](docs/operators/reverse-proxy.md)). Se ele só envia `X-Real-IP`, passe a sobrescrever o `X-Forwarded-For`: sem isso o visitante forja o IP e escapa do limite. Se há Cloudflare ou DigitalOcean na frente, defina `TRUSTED_PROXY`: sem isso visitantes diferentes dividem o mesmo limite.

@@ -19,9 +19,10 @@ const TOAST_EXIT_MS = 200
 function Trigger() {
 	const { toast } = useToast()
 	return (
-		<button type="button" data-testid="fire" onClick={() => toast({ variant: 'error', title: 'Falhou' })}>
-			fire
-		</button>
+		<>
+			<button type="button" data-testid="fire" onClick={() => toast({ variant: 'error', title: 'Falhou' })} />
+			<button type="button" data-testid="save" onClick={() => toast({ variant: 'success', title: 'Salvo' })} />
+		</>
 	)
 }
 
@@ -48,9 +49,9 @@ describe('ToastProvider', () => {
 		jest.useRealTimers()
 	})
 
-	function fire() {
+	function fire(trigger = 'fire') {
 		act(() => {
-			;(rendered.container.querySelector('[data-testid="fire"]') as HTMLButtonElement).click()
+			;(rendered.container.querySelector(`[data-testid="${trigger}"]`) as HTMLButtonElement).click()
 		})
 	}
 
@@ -75,5 +76,26 @@ describe('ToastProvider', () => {
 			jest.advanceTimersByTime(TOAST_EXIT_MS)
 		})
 		expect(document.querySelector('[data-testid="toast-error"]')).toBeNull()
+	})
+
+	it('sucesso fecha quando a barra termina; erro não tem barra', () => {
+		fire()
+		expect(document.querySelector('[data-testid="toast-progress"]')).toBeNull()
+
+		fire('save')
+		act(() => {
+			document
+				.querySelector('[data-testid="toast-progress"]')!
+				.dispatchEvent(new Event('animationend', { bubbles: true }))
+			jest.advanceTimersByTime(TOAST_EXIT_MS)
+		})
+		expect(document.querySelector('[data-testid="toast-success"]')).toBeNull()
+		expect(document.querySelector('[data-testid="toast-error"]')).not.toBeNull()
+	})
+
+	it('a região anunciada existe antes do toast; erro interrompe a leitura', () => {
+		expect(document.querySelector('[data-toast-viewport]')?.getAttribute('aria-live')).toBe('polite')
+		fire()
+		expect(document.querySelector('[role="alert"]')?.textContent).toContain('Falhou')
 	})
 })

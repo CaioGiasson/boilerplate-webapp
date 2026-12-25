@@ -6,9 +6,10 @@ import { join, resolve, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const __dirname = dirname(fileURLToPath(import.meta.url))
-loadEnv({ path: resolve(__dirname, '../.env') })
+const ROOT = resolve(__dirname, '..')
+loadEnv({ path: resolve(ROOT, '.env') })
 
-const CONTAINER = 'mongo'
+const SERVICE = 'mongo1'
 const username = process.env.MONGO_ROOT_USERNAME?.trim() || 'mongo'
 const password = process.env.MONGO_ROOT_PASSWORD?.trim()
 
@@ -39,11 +40,12 @@ const scriptPath = join(tempDir, 'create-admin.js')
 writeFileSync(scriptPath, userScript.trim())
 
 try {
-	execSync(`docker cp "${scriptPath}" ${CONTAINER}:/tmp/create-admin.js`, { stdio: 'inherit' })
-	execSync(`docker exec ${CONTAINER} mongosh --port 27017 --quiet --file /tmp/create-admin.js`, {
+	execSync(`docker compose cp "${scriptPath}" ${SERVICE}:/tmp/create-admin.js`, { stdio: 'inherit', cwd: ROOT })
+	execSync(`docker compose exec -T ${SERVICE} mongosh --port 27017 --quiet --file /tmp/create-admin.js`, {
 		stdio: 'inherit',
+		cwd: ROOT,
 	})
-	execSync(`docker exec ${CONTAINER} rm -f /tmp/create-admin.js`, { stdio: 'inherit' })
+	execSync(`docker compose exec -T ${SERVICE} rm -f /tmp/create-admin.js`, { stdio: 'inherit', cwd: ROOT })
 	console.log('\nMigration complete. Run: docker compose up -d --force-recreate')
 } catch (error) {
 	console.error('\nMigration failed. Is the container running without --auth?')

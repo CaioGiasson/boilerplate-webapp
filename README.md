@@ -57,6 +57,8 @@ Diagrama e regras de dependência: [`docs/architecture.md`](docs/architecture.md
 cp .env.example .env
 ```
 
+Num projeto novo, prefira `npm run init-project -- --name "Meu Sistema" --env --confirm`: ele renomeia o boilerplate e cria o `.env` com segredos, nomes e portas próprios.
+
 Gere secrets fortes (nunca use os placeholders do example em runtime):
 
 ```bash
@@ -68,14 +70,15 @@ No `.env`:
 
 - `JWT_SECRET` — mínimo 32 caracteres; o placeholder do example é rejeitado no boot
 - `MONGO_ROOT_USERNAME` / `MONGO_ROOT_PASSWORD` — credenciais do admin do Mongo local (você define)
-- `DATABASE_URL` — mesma senha do Mongo, porta **`27717`** (host), com `authSource=admin`
+- `COMPOSE_PROJECT_NAME`, `MONGO_PORT`, `MONGO_DATABASE` — nome dos containers e volumes, porta no host e banco. Troque os três se tiver outro projeto deste boilerplate na mesma máquina
+- `DATABASE_URL` — mesma senha, porta (`MONGO_PORT`) e banco do Mongo, com `authSource=admin`
 - `ENVIRONMENT=dev`
 
 Se a senha tiver `@`, `:`, `/`, etc., codifique **só** na `DATABASE_URL` (`@` → `%40`).
 
 ### 2. MongoDB (Docker Compose)
 
-Porta **27717** no host evita conflito com instalações locais do MongoDB na 27017 (comum no Windows).
+A porta padrão **27717** no host evita conflito com instalações locais do MongoDB na 27017 (comum no Windows).
 
 ```bash
 npm run mongo:keyfile
@@ -96,7 +99,7 @@ npm install
 npm run dev
 ```
 
-Abre em [http://localhost:3000](http://localhost:3000).
+Abre em [http://localhost:3000](http://localhost:3000), ou na porta de `SERVER_PORT` do seu `.env`.
 
 ## Produção
 
@@ -151,23 +154,23 @@ O `docker-compose.yaml` deste repositório é para **desenvolvimento local**. Em
 
 As credenciais **não vêm de um serviço externo** — você as define no `.env` ao configurar o ambiente.
 
-| Campo                 | Onde   | Uso                                                               |
-| --------------------- | ------ | ----------------------------------------------------------------- |
-| `MONGO_ROOT_USERNAME` | `.env` | Usuário admin (padrão: `mongo`)                                   |
-| `MONGO_ROOT_PASSWORD` | `.env` | Senha que **você gera** (`openssl rand -base64 24`)               |
-| `DATABASE_URL`        | `.env` | Connection string da app/Prisma (mesmo user/senha, porta `27717`) |
+| Campo                 | Onde   | Uso                                                                    |
+| --------------------- | ------ | ---------------------------------------------------------------------- |
+| `MONGO_ROOT_USERNAME` | `.env` | Usuário admin (padrão: `mongo`)                                        |
+| `MONGO_ROOT_PASSWORD` | `.env` | Senha que **você gera** (`openssl rand -base64 24`)                    |
+| `DATABASE_URL`        | `.env` | Connection string da app/Prisma (mesmo user/senha, porta `MONGO_PORT`) |
 
 **Conectar com mongosh** (dentro do container; porta interna 27017):
 
 ```bash
-docker exec -it mongo mongosh --port 27017 \
+docker compose exec mongo1 mongosh --port 27017 \
   -u mongo -p '<MONGO_ROOT_PASSWORD>' --authenticationDatabase admin
 ```
 
 **MongoDB Compass / cliente GUI** (no host):
 
 ```
-mongodb://mongo:<senha>@127.0.0.1:27717/mongo?replicaSet=rs0&directConnection=true&authSource=admin
+mongodb://mongo:<senha>@127.0.0.1:<MONGO_PORT>/<MONGO_DATABASE>?replicaSet=rs0&directConnection=true&authSource=admin
 ```
 
 **Onde ler a senha depois:** apenas no seu `.env` local (gitignored). Não há painel nem vault no projeto — guarde o valor com segurança.

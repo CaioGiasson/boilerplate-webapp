@@ -6,6 +6,7 @@ O que muda para quem usa ou opera o app, por versão. Processo: [`docs/operators
 
 ### Alterado
 
+- O Compose não fixa mais o nome do container nem a porta do Mongo: `COMPOSE_PROJECT_NAME`, `MONGO_PORT` e `MONGO_DATABASE` no `.env`, preenchidos pelo `init-project`, que também escolhe a porta do app. Dois projetos sobem na mesma máquina. **Quem já tem dados** deve ler [`docs/mongo-auth-setup.md`](docs/mongo-auth-setup.md#quem-já-usava-os-nomes-antigos) antes de copiar as variáveis novas.
 - `APP_BASE_URL` passa a ser obrigatória em builds de produção, só com a origem e em https (http só para `localhost`, com `ENVIRONMENT` diferente de `prod`). Sem ela o app não inicia: **confira o seu `.env`**.
 - Next.js 16, React 19.3 e Node 24. O build de produção usa Turbopack.
 

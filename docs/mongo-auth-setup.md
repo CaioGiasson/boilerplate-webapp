@@ -1,6 +1,6 @@
 # MongoDB com autenticação (SEC-C03)
 
-Guia para o MongoDB do Docker Compose: replica set `rs0`, `--auth`, keyfile e porta publicada **somente** em `127.0.0.1:27717` (host → container `27017`).
+Guia para o MongoDB do Docker Compose: replica set `rs0`, `--auth`, keyfile e porta publicada **somente** em `127.0.0.1` (`MONGO_PORT`, padrão `27717` → container `27017`).
 
 Usamos **27717** no host para não conflitar com instalações locais do MongoDB (comum no Windows em `27017`). Dentro do container o Mongo continua na porta padrão `27017`.
 
@@ -25,9 +25,12 @@ openssl rand -base64 24
 No `.env`:
 
 ```env
+COMPOSE_PROJECT_NAME="boilerplate-webapp"
+MONGO_PORT=27717
+MONGO_DATABASE="boilerplate-webapp"
 MONGO_ROOT_USERNAME="mongo"
 MONGO_ROOT_PASSWORD="<senha-gerada>"
-DATABASE_URL="mongodb://mongo:<senha-gerada>@localhost:27717/mongo?replicaSet=rs0&directConnection=true&authSource=admin"
+DATABASE_URL="mongodb://mongo:<senha-gerada>@localhost:27717/boilerplate-webapp?replicaSet=rs0&directConnection=true&authSource=admin"
 ```
 
 **URL-encoding:** se a senha tiver `@`, `:`, `/`, `?`, `#`, `[`, `]`, `%` ou espaços, codifique na `DATABASE_URL` (ex.: `@` → `%40`). O valor literal em `MONGO_ROOT_PASSWORD` continua sem encoding.
@@ -56,10 +59,10 @@ docker compose up -d
 
 Aguarde o healthcheck (`docker compose ps`). O script interno inicia o replica set `rs0` se ainda não existir.
 
-Teste manual (porta **dentro** do container; no host a app usa `27717`):
+Teste manual (porta **dentro** do container; no host a app usa `MONGO_PORT`):
 
 ```bash
-docker exec -it mongo mongosh --port 27017 \
+docker compose exec mongo1 mongosh --port 27017 \
   -u mongo -p '<senha>' --authenticationDatabase admin \
   --eval "db.adminCommand({ ping: 1 })"
 ```
@@ -74,6 +77,23 @@ npm run prisma:push
 npm run healthcheck
 npm run dev
 ```
+
+---
+
+## Dois projetos na mesma máquina
+
+Containers e volumes levam o prefixo `COMPOSE_PROJECT_NAME`, e as portas no host são `MONGO_PORT` e `SERVER_PORT`. `npm run init-project -- --name "..." --env --confirm` preenche tudo a partir do nome do projeto; `--mongo-port` e `--port` escolhem outras. Para trocar depois, mude `MONGO_PORT` junto com a porta da `DATABASE_URL`, e `SERVER_PORT` junto com `APP_BASE_URL` e `GOOGLE_OAUTH_REDIRECT_URI`.
+
+## Quem já usava os nomes antigos
+
+Até a versão 0.1.0 o container se chamava `mongo`, o banco `mongo` e a porta era fixa em `27717`. Para atualizar **sem perder dados**, não copie as variáveis novas do `.env.example` às cegas:
+
+1. **Não defina `COMPOSE_PROJECT_NAME`**, ou use o prefixo que os seus volumes já têm. `docker volume ls` mostra, por exemplo, `minha-pasta_mongo1_data`: o prefixo é `minha-pasta`. Com outro nome, o Compose cria um volume vazio; o antigo continua lá, intacto.
+2. **Mantenha `/mongo?` na `DATABASE_URL`** e não defina `MONGO_DATABASE` (o padrão continua `mongo`). `MONGO_PORT` também pode ficar de fora.
+3. Rode `docker compose up -d`. O container é recriado com o nome novo, sobre o mesmo volume.
+4. Troque `docker exec mongo ...` por `docker compose exec mongo1 ...` nos seus scripts.
+
+Se a tela abrir sem os seus dados, confira o passo 1: basta acertar o nome e subir de novo.
 
 ---
 
@@ -135,7 +155,7 @@ Se você já usava o Compose **sem** `--auth` e o volume `mongo1_data` tem dados
 
 | Item                                       | Status no Compose                       |
 | ------------------------------------------ | --------------------------------------- |
-| Porta publicada só em `127.0.0.1:27717`    | Sim                                     |
+| Porta publicada só em `127.0.0.1`          | Sim                                     |
 | `--auth` + usuário admin                   | Sim                                     |
 | Keyfile para replica set                   | Sim                                     |
 | TLS app → Mongo                            | Não (localhost / rede interna na VM)    |
@@ -146,9 +166,9 @@ Se você já usava o Compose **sem** `--auth` e o volume `mongo1_data` tem dados
 ## VM / produção
 
 1. **Não** publique a porta do Mongo no firewall público.
-2. Em dev local: `ports: ['127.0.0.1:27717:27017']`. Em produção na VM, prefira rede interna Docker **sem** `ports` publicados.
+2. Em dev local: publique só em `127.0.0.1`. Em produção na VM, prefira rede interna Docker **sem** `ports` publicados.
 3. Use senha forte (32+ bytes aleatórios).
-4. `DATABASE_URL` com `authSource=admin` e porta do host (`27717` no Compose local).
+4. `DATABASE_URL` com `authSource=admin` e porta do host (`MONGO_PORT` no Compose local).
 5. Rotacione senha com plano de downtime: criar usuário novo, atualizar app, remover antigo.
 
 ---
@@ -181,8 +201,8 @@ docker compose logs mongo1 --tail 50
 
 ### Prisma / app não conecta
 
-- Confirme `replicaSet=rs0`, `directConnection=true` e porta **`27717`** na `DATABASE_URL` (host).
-- Teste com `mongosh` via `docker exec` (passo 3) antes de `npm run prisma:push`.
+- Confirme `replicaSet=rs0`, `directConnection=true` e porta igual a `MONGO_PORT` na `DATABASE_URL` (host).
+- Teste com `mongosh` via `docker compose exec` (passo 3) antes de `npm run prisma:push`.
 
 ---
 

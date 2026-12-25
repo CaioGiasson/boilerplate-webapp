@@ -4,10 +4,11 @@
  *
  * Uso:
  *   npm run init-project -- --name "Meu Sistema" [--slug meu-sistema] [--privacy-officer "Fulano"] \
- *       [--privacy-email privacidade@exemplo.com] [--env] [--confirm]
+ *       [--privacy-email privacidade@exemplo.com] [--env [--mongo-port 27801] [--port 3001]] [--confirm]
  *
  * Sem --confirm só mostra o que mudaria (dry-run). Roda uma vez, logo depois de clonar: não é para produção.
- * O `.env` só é criado se ainda não existir (nunca sobrescreve). Revise os textos jurídicos depois.
+ * Com --env, as portas do app e do Mongo saem do slug, para dois projetos conviverem na mesma
+ * máquina. O `.env` só é criado se ainda não existir (nunca sobrescreve). Revise os textos jurídicos depois.
  */
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { resolve, dirname } from 'node:path'
@@ -23,15 +24,27 @@ const {
 	buildRules,
 	applyRules,
 	generateEnvFromExample,
+	portsFor,
 } = require('./lib/initProject.cjs')
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const USAGE =
-	'Usage: npm run init-project -- --name "Meu Sistema" [--slug meu-sistema] [--privacy-officer "Nome"] [--privacy-email a@b.c] [--env] [--confirm]'
+	'Usage: npm run init-project -- --name "Meu Sistema" [--slug meu-sistema] [--privacy-officer "Nome"] [--privacy-email a@b.c] [--env [--mongo-port 27801] [--port 3001]] [--confirm]'
 
 function option(flag) {
 	const index = process.argv.indexOf(flag)
 	return index >= 0 ? process.argv[index + 1]?.trim() : undefined
+}
+
+function portOption(flag) {
+	const value = option(flag)
+	if (value === undefined) return undefined
+	const port = Number(value)
+	if (!Number.isInteger(port) || port < 1 || port > 65535) {
+		console.error(`${flag} precisa ser um inteiro entre 1 e 65535 (veio "${value}").`)
+		process.exit(1)
+	}
+	return port
 }
 
 function main() {
@@ -43,12 +56,16 @@ function main() {
 		process.exit(1)
 	}
 	const slug = option('--slug') ?? slugify(name)
-	if (!/^[a-z0-9][a-z0-9-]*$/.test(slug)) {
-		console.error(`Slug inválido: "${slug}". Use letras minúsculas, dígitos e hífen (ou informe --slug).`)
+	// 63: limite do nome de banco no MongoDB, que também usa o slug.
+	if (!/^[a-z0-9][a-z0-9-]{0,62}$/.test(slug)) {
+		console.error(`Slug inválido: "${slug}". Use até 63 letras minúsculas, dígitos e hífens (ou informe --slug).`)
 		process.exit(1)
 	}
 	const confirm = process.argv.includes('--confirm')
 	const withEnv = process.argv.includes('--env')
+	const defaults = portsFor(slug)
+	const mongoPort = portOption('--mongo-port') ?? defaults.mongoPort
+	const serverPort = portOption('--port') ?? defaults.serverPort
 	const privacyOfficer = option('--privacy-officer')
 	const privacyEmail = option('--privacy-email')
 
@@ -76,9 +93,12 @@ function main() {
 		} else if (!existsSync(examplePath)) {
 			console.warn('  .env.example ausente: .env não criado.')
 		} else {
-			console.log(`  ${confirm ? 'criado' : 'criaria'}: .env (segredos aleatórios)`)
+			console.log(
+				`  ${confirm ? 'criado' : 'criaria'}: .env (segredos aleatórios, app na porta ${serverPort}, Mongo na ${mongoPort})`
+			)
 			if (confirm) {
-				writeFileSync(envPath, generateEnvFromExample(readFileSync(examplePath, 'utf8')), { mode: 0o600 })
+				const env = generateEnvFromExample(readFileSync(examplePath, 'utf8'), { mongoPort, serverPort })
+				writeFileSync(envPath, env, { mode: 0o600 })
 			}
 		}
 	}

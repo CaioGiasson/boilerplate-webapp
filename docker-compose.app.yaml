@@ -7,13 +7,13 @@
 services:
     app:
         build: .
-        image: ${APP_IMAGE:-app:latest}
+        image: ${APP_IMAGE:-${COMPOSE_PROJECT_NAME:-app}:latest}
         init: true
         restart: unless-stopped
         env_file: .env
         environment:
-            # Dentro da rede do compose o Mongo é `mongo1:27017` (o .env aponta para o host: localhost:27717).
-            DATABASE_URL: mongodb://${MONGO_ROOT_USERNAME:-mongo}:${MONGO_ROOT_PASSWORD:?Set MONGO_ROOT_PASSWORD in .env}@mongo1:27017/mongo?replicaSet=rs0&directConnection=true&authSource=admin&maxPoolSize=10
+            # Dentro da rede do compose o Mongo é `mongo1:27017` (o .env aponta para o host: localhost:MONGO_PORT).
+            DATABASE_URL: mongodb://${MONGO_ROOT_USERNAME:-mongo}:${MONGO_ROOT_PASSWORD:?Set MONGO_ROOT_PASSWORD in .env}@mongo1:27017/${MONGO_DATABASE:-mongo}?replicaSet=rs0&directConnection=true&authSource=admin&maxPoolSize=10
         depends_on:
             mongo1:
                 condition: service_healthy

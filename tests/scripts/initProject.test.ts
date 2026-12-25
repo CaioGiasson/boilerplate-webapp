@@ -1,4 +1,12 @@
-const { slugify, buildRules, applyRules, generateEnvFromExample } = require('../../scripts/lib/initProject.cjs')
+import { readFileSync } from 'node:fs'
+
+const {
+	slugify,
+	buildRules,
+	applyRules,
+	generateEnvFromExample,
+	portsFor,
+} = require('../../scripts/lib/initProject.cjs')
 
 const FILES: Record<string, string> = {
 	'package.json': '{\n\t"name": "boilerplate-webapp",\n\t"version": "0.1.0"\n}',
@@ -80,11 +88,49 @@ describe('generateEnvFromExample', () => {
 			'LOG_LEVEL=info',
 		].join('\n')
 		let calls = 0
-		const result = generateEnvFromExample(example, (bytes: number) => `secret${bytes}-${calls++}`)
+		const random = (bytes: number) => `secret${bytes}-${calls++}`
+		const result = generateEnvFromExample(example, { random })
 
 		expect(result).toContain('MONGO_ROOT_PASSWORD="secret24-0"')
 		expect(result).toContain('mongodb://mongo:secret24-0@localhost')
 		expect(result).toContain('JWT_SECRET="secret48-1"')
 		expect(result).not.toContain('change-me')
+	})
+
+	it('dois projetos ficam com nome, banco e portas diferentes no .env', () => {
+		const example = readFileSync('.env.example', 'utf8')
+		const envFor = (slug: string) => {
+			const { changed } = applyRules(
+				(file: string) => (file === '.env.example' ? example : null),
+				buildRules({ name: slug, slug })
+			)
+			return generateEnvFromExample(changed.get('.env.example'), portsFor(slug))
+		}
+		const loja = envFor('loja')
+		const blog = envFor('blog')
+		const { serverPort, mongoPort } = portsFor('blog')
+
+		expect(loja).toContain('COMPOSE_PROJECT_NAME="loja"')
+		expect(blog).toContain('COMPOSE_PROJECT_NAME="blog"')
+		expect(blog).toContain(`MONGO_PORT=${mongoPort}`)
+		expect(blog).toContain('MONGO_DATABASE="blog"')
+		expect(blog).toMatch(new RegExp(`^DATABASE_URL=.*@localhost:${mongoPort}/blog\\?`, 'm'))
+		expect(blog).toContain(`SERVER_PORT=${serverPort}`)
+		expect(blog).toContain(`http://localhost:${serverPort}/api/v1/auth/google/callback`)
+		expect(blog).not.toMatch(/localhost:(3000|27717)/)
+		expect(portsFor('loja')).not.toEqual(portsFor('blog'))
+	})
+})
+
+describe('portsFor', () => {
+	it('é estável por slug e fica fora das portas padrão', () => {
+		expect(portsFor('loja')).toEqual(portsFor('loja'))
+		for (const slug of ['a', 'loja', 'meu-sistema', 'x'.repeat(80)]) {
+			const { serverPort, mongoPort } = portsFor(slug)
+			expect(serverPort).toBeGreaterThanOrEqual(3200)
+			expect(serverPort).toBeLessThan(4000)
+			expect(mongoPort).toBeGreaterThanOrEqual(27800)
+			expect(mongoPort).toBeLessThan(28600)
+		}
 	})
 })

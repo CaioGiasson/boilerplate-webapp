@@ -47,6 +47,14 @@ describe('o que roda na imagem de produção', () => {
 	)
 })
 
+describe('nomes no compose', () => {
+	it.each(['docker-compose.yaml', 'docker-compose.app.yaml'])('%s não fixa o que colide entre projetos', (path) => {
+		const compose = read(path)
+		expect(compose).not.toMatch(/^\s*container_name:/m)
+		expect(compose).not.toMatch(/127\.0\.0\.1:\d+:/)
+	})
+})
+
 describe('healthcheck do Mongo no compose', () => {
 	// `-p "$SENHA"` quebra quando a senha gerada (base64url) começa com hífen: o mongosh a lê como opção.
 	it('passa a senha colada na opção', () => {

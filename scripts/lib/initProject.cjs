@@ -3,7 +3,7 @@
  * Funções puras; a leitura/escrita de arquivos fica em `scripts/init-project.mjs`.
  * Testado em `tests/scripts/initProject.test.ts`.
  */
-const { randomBytes } = require('node:crypto')
+const { createHash, randomBytes } = require('node:crypto')
 
 const DEFAULT_SLUG = 'boilerplate-webapp'
 const DEFAULT_PRIVACY_OFFICER = 'Caio Felipe Giasson'
@@ -11,6 +11,9 @@ const DEFAULT_PRIVACY_EMAIL = 'cainitech@gmail.com'
 
 const MONGO_PASSWORD_PLACEHOLDER = 'change-me-generate-with-openssl-rand-base64-24'
 const JWT_SECRET_PLACEHOLDER = 'change-me-in-production-use-a-long-random-string'
+
+const DEFAULT_MONGO_PORT = 27717
+const DEFAULT_SERVER_PORT = 3000
 
 const LOCALES = ['pt', 'en', 'es']
 const LEGAL_MARKDOWN_FILES = ['privacy', 'terms'].flatMap((doc) =>
@@ -135,12 +138,37 @@ function applyRules(readFile, rules) {
 }
 
 /**
- * Gera o conteúdo do `.env` a partir do `.env.example`, trocando só os placeholders de segredo.
- * @param {string} example
- * @param {(bytes: number) => string} [random] base64url de N bytes aleatórios
+ * Portas do projeto no host, derivadas do slug: não dependem de qual projeto está no ar quando o `.env` é criado.
+ * As faixas evitam as portas padrão (3000, 27017, 27717) e a dos testes E2E (3100).
+ * @param {string} slug
+ * @returns {{ serverPort: number, mongoPort: number }}
  */
-function generateEnvFromExample(example, random = (bytes) => randomBytes(bytes).toString('base64url')) {
-	return example.split(MONGO_PASSWORD_PLACEHOLDER).join(random(24)).split(JWT_SECRET_PLACEHOLDER).join(random(48))
+function portsFor(slug) {
+	const offset = createHash('sha256').update(slug).digest().readUInt32BE(0) % 800
+	return { serverPort: 3200 + offset, mongoPort: 27800 + offset }
+}
+
+/**
+ * Gera o conteúdo do `.env` a partir do `.env.example`: segredos aleatórios e as portas do projeto.
+ * @param {string} example
+ * @param {{ mongoPort?: number, serverPort?: number, random?: (bytes: number) => string }} [options]
+ *   `random` devolve base64url de N bytes aleatórios
+ */
+function generateEnvFromExample(
+	example,
+	{
+		mongoPort = DEFAULT_MONGO_PORT,
+		serverPort = DEFAULT_SERVER_PORT,
+		random = (bytes) => randomBytes(bytes).toString('base64url'),
+	} = {}
+) {
+	return example
+		.replaceAll(MONGO_PASSWORD_PLACEHOLDER, random(24))
+		.replaceAll(JWT_SECRET_PLACEHOLDER, random(48))
+		.replace(/^MONGO_PORT=.*$/m, `MONGO_PORT=${mongoPort}`)
+		.replaceAll(`localhost:${DEFAULT_MONGO_PORT}`, `localhost:${mongoPort}`)
+		.replace(/^SERVER_PORT=.*$/m, `SERVER_PORT=${serverPort}`)
+		.replaceAll(`localhost:${DEFAULT_SERVER_PORT}`, `localhost:${serverPort}`)
 }
 
 module.exports = {
@@ -150,4 +178,5 @@ module.exports = {
 	buildRules,
 	applyRules,
 	generateEnvFromExample,
+	portsFor,
 }

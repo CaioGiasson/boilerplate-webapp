@@ -10,7 +10,7 @@ Dados relacionais-flexíveis (users, images, settings embed) com deploy simples 
 ## Decisão
 
 - MongoDB como único banco; Prisma ORM com schema modular em `prisma/models/*.prisma`.
-- Replica set local via Docker Compose (porta host **27717**).
+- Replica set local via Docker Compose (porta host `MONGO_PORT`, padrão **27717**).
 - Soft delete via `deletedAt` onde aplicável; índices declarados nos models.
 - `prisma db push` para sync em dev; operador cuida de prod.
 

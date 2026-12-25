@@ -14,7 +14,7 @@ O workflow separado `E2E` (`.github/workflows/e2e.yml`) roda os testes Playwrigh
 
 ## Imagem Docker
 
-O workflow separado `Image` (`.github/workflows/image.yml`) constrói a imagem de produção, sobe com o Mongo pelo compose e roda `npm run smoke:image`. Pega o que o `verify` não vê: dependência de desenvolvimento usada em runtime, arquivo que faltou copiar no `Dockerfile` e URL do banco recusada pelo Prisma. Guia: [`docker.md`](docker.md).
+O workflow separado `Image` (`.github/workflows/image.yml`) constrói a imagem de produção, sobe com o Mongo pelo compose e roda `npm run smoke:image`. Pega o que o `verify` não vê: dependência de desenvolvimento usada em runtime, arquivo que faltou copiar no `Dockerfile` e URL do banco recusada pelo Prisma. Não é o check exigido (`CI / verify`), mas não faça o merge com ele vermelho: a imagem não iniciaria. Guia: [`docker.md`](docker.md).
 
 ## Estado atual
 

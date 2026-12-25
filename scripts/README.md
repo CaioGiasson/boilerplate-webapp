@@ -6,24 +6,24 @@ Mapeamento `npm run …` → efeito. Setup geral: [`README.md`](../README.md). G
 
 ## Desenvolvimento e build
 
-| Comando                        | Efeito                                                                | Flags              | Prod?              |
-| ------------------------------ | --------------------------------------------------------------------- | ------------------ | ------------------ |
-| `npm run dev`                  | Prisma merge/generate + Next dev (Turbopack); porta `SERVER_PORT`     | —                  | 🟢                 |
-| `npm run build`                | Build de produção                                                     | —                  | 🟢                 |
-| `npm run start`                | Servidor após build (porta `SERVER_PORT`)                             | —                  | 🟢                 |
-| `npm run lint`                 | ESLint                                                                | —                  | 🟢                 |
-| `npm run typecheck`            | `tsc --noEmit` (app)                                                  | —                  | 🟢                 |
-| `npm run analyze`              | Analisador de bundle do Next (Turbopack), aberto no navegador (FE-05) | —                  | 🟡 local           |
-| `npm run check`                | Prettier write + ESLint                                               | —                  | 🟢                 |
-| `npm test`                     | Jest                                                                  | —                  | 🟢                 |
-| `npm run prisma-merge`         | Merge `prisma/models/*.prisma`                                        | —                  | 🟢                 |
-| `npm run prisma:generate`      | Merge + `prisma generate`                                             | —                  | 🟢                 |
-| `npm run prisma:push`          | Sync schema → MongoDB                                                 | —                  | 🔴 cuidado em prod |
-| `npm run healthcheck`          | Valida env, Mongo, Spaces, JWT (Google opcional)                      | —                  | 🟢                 |
-| `npm run test-environment`     | Valida deps + integração real Brevo e Google OAuth                    | —                  | 🟢                 |
-| `npm run load:k6`              | Teste de carga k6 (list + login)                                      | `BASE_URL`, `K6_*` | 🟡 local/staging   |
-| `npm run smoke:image`          | Confere a imagem de produção no ar, com cabeçalhos de proxy           | `SMOKE_PORT`       | 🟡 local           |
-| `npm run smoke:multi-instance` | Smoke 2 processos (SCALE-04)                                          | `BASE_URL_A/B`     | 🟡 local           |
+| Comando                        | Efeito                                                                                                      | Flags              | Prod?              |
+| ------------------------------ | ----------------------------------------------------------------------------------------------------------- | ------------------ | ------------------ |
+| `npm run dev`                  | Prisma merge/generate + Next dev (Turbopack); porta `SERVER_PORT`                                           | —                  | 🟢                 |
+| `npm run build`                | Build de produção                                                                                           | —                  | 🟢                 |
+| `npm run start`                | Servidor após build (porta `SERVER_PORT`)                                                                   | —                  | 🟢                 |
+| `npm run lint`                 | ESLint                                                                                                      | —                  | 🟢                 |
+| `npm run typecheck`            | `tsc --noEmit` (app)                                                                                        | —                  | 🟢                 |
+| `npm run analyze`              | Serve o analisador de bundle do Next em `http://localhost:4000` (FE-05); `-- --output` só grava os arquivos | —                  | 🟡 local           |
+| `npm run check`                | Prettier write + ESLint                                                                                     | —                  | 🟢                 |
+| `npm test`                     | Jest                                                                                                        | —                  | 🟢                 |
+| `npm run prisma-merge`         | Merge `prisma/models/*.prisma`                                                                              | —                  | 🟢                 |
+| `npm run prisma:generate`      | Merge + `prisma generate`                                                                                   | —                  | 🟢                 |
+| `npm run prisma:push`          | Sync schema → MongoDB                                                                                       | —                  | 🔴 cuidado em prod |
+| `npm run healthcheck`          | Valida env, Mongo, Spaces, JWT (Google opcional)                                                            | —                  | 🟢                 |
+| `npm run test-environment`     | Valida deps + integração real Brevo e Google OAuth                                                          | —                  | 🟢                 |
+| `npm run load:k6`              | Teste de carga k6 (list + login)                                                                            | `BASE_URL`, `K6_*` | 🟡 local/staging   |
+| `npm run smoke:image`          | Confere a imagem de produção no ar, com cabeçalhos de proxy                                                 | —                  | 🟡 local           |
+| `npm run smoke:multi-instance` | Smoke 2 processos (SCALE-04)                                                                                | `BASE_URL_A/B`     | 🟡 local           |
 
 ## MongoDB local
 

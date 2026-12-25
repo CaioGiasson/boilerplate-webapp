@@ -20,9 +20,12 @@ Arquivos: [`Dockerfile`](../../Dockerfile), [`.dockerignore`](../../.dockerignor
 ```bash
 npm run init-project -- --name "Meu Sistema" --env --confirm   # gera .env com segredos aleatórios
 npm run mongo:keyfile
+# preencha no .env as variáveis da lista abaixo
 docker compose -f docker-compose.yaml -f docker-compose.app.yaml up -d --build
 docker compose -f docker-compose.yaml -f docker-compose.app.yaml ps
 ```
+
+O `.env` gerado serve para desenvolvimento. A imagem roda com `NODE_ENV=production` e só sobe com estas variáveis preenchidas: `SPACES_ACCESS_KEY_ID`, `SPACES_SECRET_ACCESS_KEY`, `EMAIL_PROVIDER=brevo`, `EMAIL_FROM` e `BREVO_API_KEY`. Só para ver a imagem no ar, valores falsos bastam; o envio de e-mail e o upload não vão funcionar.
 
 No compose, `DATABASE_URL` é sobrescrito para `mongo1:27017` (o `.env` aponta para `localhost:27717`, que só vale no host). A senha do Mongo no `.env` precisa ser segura para URL; a gerada pelo `init-project` já é.
 
@@ -38,12 +41,12 @@ Faz requisições com os cabeçalhos de um proxy HTTPS (`Host`, `X-Forwarded-*`)
 
 ## Variáveis em runtime
 
-As mesmas do `.env.example`. Em produção: `ENVIRONMENT=prod`, `EMAIL_PROVIDER=brevo` (+ `BREVO_API_KEY`, `EMAIL_FROM`), `APP_BASE_URL` com a origem pública (HTTPS) e `SPACES_*`. Sem isso o boot recusa subir, mesmo com `ENVIRONMENT=dev`: a imagem roda com `NODE_ENV=production`.
+As mesmas do `.env.example`. Em produção: `ENVIRONMENT=prod`, `EMAIL_PROVIDER=brevo` (+ `BREVO_API_KEY`, `EMAIL_FROM`), `APP_BASE_URL` com a origem pública (HTTPS) e `SPACES_*`. O boot recusa subir sem as de `SPACES_*` e as de e-mail. Ele **não** confere `ENVIRONMENT` nem `APP_BASE_URL`: sem esta, os links dos e-mails apontam para `http://localhost:3000`.
 
 ## Scripts de operador e cron na imagem
 
 ```bash
-docker run --rm --env-file .env app:latest npm run cron -- retention-purge --dry-run
+docker compose -f docker-compose.yaml -f docker-compose.app.yaml exec app npm run cron -- retention-purge --dry-run
 ```
 
 O manifesto [`deploy/cron/cronjob-retention-purge.yaml`](../../deploy/cron/cronjob-retention-purge.yaml) usa esta imagem (`workingDir: /app`).

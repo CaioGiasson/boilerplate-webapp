@@ -21,7 +21,7 @@ Do **not** copy a fixed prod number from this doc — use the formula with your 
 
 ## Configure in `DATABASE_URL`
 
-Prisma passes the Mongo URL query string to the MongoDB driver, so use the driver's option names. `connection_limit` and `connect_timeout_ms` belong to Prisma's SQL connectors: with MongoDB, Prisma 6 rejects the URL (`connection_limit is an invalid option`) and every query fails.
+Prisma passes the Mongo URL query string to the MongoDB driver, so use the driver's option names. `connection_limit` belongs to Prisma's SQL connectors: with MongoDB, Prisma 6 rejects the URL (`connection_limit is an invalid option`) and every query fails.
 
 ```env
 DATABASE_URL="mongodb://USER:PASS@host:27017/mongo?replicaSet=rs0&authSource=admin&maxPoolSize=10&connectTimeoutMS=5000"

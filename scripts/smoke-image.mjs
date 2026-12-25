@@ -4,12 +4,11 @@
  *
  * Uso:
  *   npm run smoke:image
- *   SMOKE_PORT=3100 npm run smoke:image
  */
 import { spawnSync } from 'node:child_process'
 import http from 'node:http'
 
-const PORT = Number(process.env.SMOKE_PORT ?? 3000)
+const COMPOSE = ['compose', '-f', 'docker-compose.yaml', '-f', 'docker-compose.app.yaml']
 const PUBLIC_HOST = 'app.example.com'
 const PROXY_HEADERS = {
 	Host: PUBLIC_HOST,
@@ -19,11 +18,24 @@ const PROXY_HEADERS = {
 }
 const TIMEOUT_MS = 15_000
 
+/** Porta que o compose publicou (`SERVER_PORT` do `.env`), para nunca testar outro processo que esteja na 3000. */
+function publishedPort() {
+	const { stdout } = spawnSync('docker', [...COMPOSE, 'port', 'app', '3000'], { encoding: 'utf8' })
+	const port = Number(stdout?.trim().split(':').pop())
+	if (!port) {
+		console.error('FALHA: o container do app não está no ar. Guia: docs/operators/docker.md')
+		process.exit(1)
+	}
+	return port
+}
+
+const port = publishedPort()
+
 /** `node:http` em vez de `fetch`, que não deixa trocar o cabeçalho `Host`. */
 function get(path) {
 	return new Promise((resolve, reject) => {
 		const request = http.get(
-			{ host: '127.0.0.1', port: PORT, path, headers: PROXY_HEADERS, timeout: TIMEOUT_MS },
+			{ host: '127.0.0.1', port, path, headers: PROXY_HEADERS, timeout: TIMEOUT_MS },
 			(response) => {
 				response.resume()
 				response.on('end', () => resolve({ status: response.statusCode, location: response.headers.location }))
@@ -50,10 +62,8 @@ async function expectPublicRedirect(path) {
 
 /** Um script de operador dentro do container prova a imagem inteira: `scripts/`, client Prisma e conexão com o Mongo. */
 function expectOperatorScript() {
-	const args = ['compose', '-f', 'docker-compose.yaml', '-f', 'docker-compose.app.yaml', 'exec', '-T', 'app']
-	const result = spawnSync('docker', [...args, 'npm', 'run', 'cron', '--', 'retention-purge', '--dry-run'], {
-		encoding: 'utf8',
-	})
+	const command = ['npm', 'run', 'cron', '--', 'retention-purge', '--dry-run']
+	const result = spawnSync('docker', [...COMPOSE, 'exec', '-T', 'app', ...command], { encoding: 'utf8' })
 	if (result.error) throw result.error
 	if (result.status !== 0) throw new Error(`saiu com ${result.status}\n${result.stdout}${result.stderr}`)
 }

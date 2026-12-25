@@ -1,0 +1,12 @@
+---
+description: Lições aprendidas viram teste sempre que der para conferir por código
+alwaysApply: true
+---
+
+# Lições aprendidas
+
+- Bug não óbvio corrigido: entrada em `tasks/lessons.md` com **sintoma**, **causa** e **prevenção**, nessa ordem.
+- A lição dá para conferir por código? Escreva o teste na mesma PR: regra do repositório em `tests/conventions/`, regressão de comportamento junto do módulo.
+- Antes de concluir, quebre a regra de propósito e confirme que o teste falha.
+- O teste confere a fonte real (arquivo, biblioteca instalada, AST), não uma constante comparada com ela mesma.
+- Só no texto ficam as lições que nenhum teste alcança (operação, serviço de terceiro).

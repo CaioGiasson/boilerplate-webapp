@@ -193,3 +193,33 @@ Atualize este arquivo após correções que um agente poderia repetir. Processo:
 **Causa:** o literal `'\\'` (uma contrabarra) escrito via `cat >> arquivo <<'EOF'` chegou ao arquivo como `'\'`, que escapa a aspa e abre string.
 
 **Prevenção:** edite arquivos JS/TS com a ferramenta de edição, não com heredoc de shell; depois de qualquer geração de código, rode `node --check` (para `.js` puro) e o lint.
+
+---
+
+## `{...props}` depois do handler desliga o clique do componente
+
+**Sintoma:** o botão de confirmação em dois passos deixa de confirmar, ou age no primeiro clique, quando recebe `onClick` de quem o usa (por exemplo, dentro de um gatilho com `asChild`).
+
+**Causa:** em JSX a última prop vence. Com `{...rest}` depois de `onClick`, o handler recebido substitui o do componente em silêncio.
+
+**Prevenção:** nos componentes compartilhados, o spread vem antes dos handlers; se o de quem usa também precisa rodar, desestruture a prop e chame os dois (como `onChange` em `TextInput`). `tests/conventions/spreadAfterHandler.test.ts` acusa o caso.
+
+---
+
+## Script de shell com CRLF não roda no Linux
+
+**Sintoma:** `/usr/bin/env: 'bash\r': No such file or directory` no servidor ou no contêiner, com o arquivo editado no Windows.
+
+**Causa:** o Git do Windows converteu o fim de linha para CRLF e o `\r` entrou no shebang.
+
+**Prevenção:** `.gitattributes` fixa LF no checkout (CRLF só em `.bat` e `.cmd`). `tests/conventions/lineEndings.test.ts` confere os arquivos versionados e a regra.
+
+---
+
+## Regra escrita só na documentação é esquecida
+
+**Sintoma:** convenções combinadas, como a ordem alfabética dos scripts do `package.json`, voltam a ser quebradas em PRs seguintes.
+
+**Causa:** nada acusa a quebra: depende de alguém lembrar na review.
+
+**Prevenção:** lição ou convenção que dá para conferir por código vira teste em `tests/conventions/`, na mesma PR. Na documentação fica o motivo.

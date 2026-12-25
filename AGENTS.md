@@ -117,7 +117,7 @@ Guidelines do time: [`docs/guidelines/`](docs/guidelines/).
 | Implementar sem issue no board (tarefa ad-hoc)                                                  | Sempre issue → branch → PR                |
 | Review de PR só com Bugbot/ferramenta externa                                                   | Usar `.cursor/rules/pr-review.mdc`        |
 
-Regras Cursor: [`.cursor/rules/issue-workflow.mdc`](.cursor/rules/issue-workflow.mdc), [`.cursor/rules/git-workflow.mdc`](.cursor/rules/git-workflow.mdc), [`.cursor/rules/api-contracts.mdc`](.cursor/rules/api-contracts.mdc), [`.cursor/rules/pr-review.mdc`](.cursor/rules/pr-review.mdc), [`.cursor/rules/task-approval.mdc`](.cursor/rules/task-approval.mdc), [`.cursor/rules/use-cases.mdc`](.cursor/rules/use-cases.mdc), [`.cursor/rules/repositories.mdc`](.cursor/rules/repositories.mdc).
+Regras Cursor: [`.cursor/rules/issue-workflow.mdc`](.cursor/rules/issue-workflow.mdc), [`.cursor/rules/git-workflow.mdc`](.cursor/rules/git-workflow.mdc), [`.cursor/rules/api-contracts.mdc`](.cursor/rules/api-contracts.mdc), [`.cursor/rules/pr-review.mdc`](.cursor/rules/pr-review.mdc), [`.cursor/rules/task-approval.mdc`](.cursor/rules/task-approval.mdc), [`.cursor/rules/use-cases.mdc`](.cursor/rules/use-cases.mdc), [`.cursor/rules/lessons.mdc`](.cursor/rules/lessons.mdc), [`.cursor/rules/repositories.mdc`](.cursor/rules/repositories.mdc).
 
 ## DTO / bordas de API
 
@@ -173,6 +173,8 @@ Antes de refinar uma issue, leia o arquivo de contexto da **área** (o índice �
 ## Memória de lições (`tasks/lessons.md`)
 
 Após corrigir bug **não óbvio** ou incidente operacional, adicione entrada curta em [`tasks/lessons.md`](tasks/lessons.md) (sintoma → causa → fix/prevenção). Não duplicar README.
+
+**Lição que dá para conferir por código vira teste** em `tests/conventions/`, na mesma PR; confirme que ele falha com a regra quebrada. Regra Cursor: [`.cursor/rules/lessons.mdc`](.cursor/rules/lessons.mdc).
 
 ## Assessments e reports
 

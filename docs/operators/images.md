@@ -5,6 +5,9 @@ Contexto: [ADR-002](../adr/002-spaces-private-acl.md) (bucket privado + URL assi
 ## O que acontece no upload
 
 1. O cliente recorta a foto (`ImageCropModal`, quadrado) e envia WebP/PNG.
+    - No máximo 2 uploads ao mesmo tempo por pessoa e 4 no processo; o excedente recebe 429 com `Retry-After`. Os tetos ficam em `src/middleware/uploadLimit.middleware.ts`: cada imagem pode ocupar até ~160 MB enquanto é decodificada.
+    - Quem não termina de enviar em 60 s perde a vaga. Duas contas enviando devagar ocupam as 4 e, enquanto insistirem, os outros recebem 429: o teto protege a memória, não garante a vez de cada um.
+    - A foto importada no cadastro com Google (até 3 MB) não passa por este teto.
 2. `FileManager` chama o `SharpImageProcessor`:
     - recusa o que não for JPEG, PNG, WebP ou GIF (SVG e outros são recusados mesmo com mime de imagem);
     - limita a 40 milhões de pixels decodificados (proteção contra decompression bomb);

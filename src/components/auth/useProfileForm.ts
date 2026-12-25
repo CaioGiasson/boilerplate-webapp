@@ -350,8 +350,14 @@ export function useProfileForm(): ProfileFormModel | { ready: false } {
 			setUser(updated)
 
 			if (pendingPhoto) {
-				const dataUrl = await readFileAsDataUrl(pendingPhoto)
-				updated = await uploadPhotoRequest(user.id, dataUrl)
+				try {
+					updated = await uploadPhotoRequest(user.id, await readFileAsDataUrl(pendingPhoto))
+				} catch (error: unknown) {
+					// Nome e nickname já estão salvos, e a foto continua na tela para tentar de novo.
+					const busy = error instanceof ApiClientError && error.code === 'RATE_LIMITED'
+					toast({ variant: 'error', title: t(busy ? 'photoUploadBusy' : 'photoUploadFailed') })
+					return
+				}
 				if (photoPreviewUrl) {
 					URL.revokeObjectURL(photoPreviewUrl)
 				}

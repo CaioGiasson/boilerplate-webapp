@@ -143,6 +143,8 @@ export type AppMessages = {
 		cropPhotoCancel: string
 		cropPhotoZoom: string
 		cropPhotoFailed: string
+		photoUploadFailed: string
+		photoUploadBusy: string
 		addPhoto: string
 		removePhoto: string
 		changePhoto: string

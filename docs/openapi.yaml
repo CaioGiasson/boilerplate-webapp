@@ -1306,6 +1306,11 @@ paths:
                                 $ref: '#/components/schemas/SuccessUser'
                 '403':
                     $ref: '#/components/responses/InvalidOrigin'
+                '429':
+                    description: Já há uploads demais em andamento, deste usuário ou no servidor. Repita após `Retry-After`.
+                    headers:
+                        Retry-After:
+                            schema: { type: integer }
 
     /api/v1/users/{id}/settings:
         parameters:

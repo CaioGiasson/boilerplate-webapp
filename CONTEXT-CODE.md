@@ -21,7 +21,7 @@ src/
   lib/                 clientes de API do browser (auth-client, push-client, notifications-client), pwa/, image/, errors/
   managers/            Cookies Db Error FeatureFlag Log Settings
   masterPorts/         UseCase.masterport.ts
-  middleware/          auth.middleware.ts, rateLimit.middleware.ts
+  middleware/          auth.middleware.ts, rateLimit.middleware.ts, uploadLimit.middleware.ts (`withUploadSlot`)
   proxy.ts             idioma na URL (next-intl); convenção do Next 16, antigo middleware.ts
   repositories/        acesso ao Prisma
   schemas/             Zod compartilhado (uploadPhoto, userSetting)

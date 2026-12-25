@@ -18,6 +18,9 @@ export type StorageUploadResult = {
 	url: string
 }
 
+/** Sem isto o SDK espera para sempre, e o upload não devolve a vaga (`withUploadSlot`). */
+const REQUEST_TIMEOUT_MS = 15_000
+
 /**
  * Adapter S3-compatible para DigitalOcean Spaces.
  */
@@ -26,7 +29,10 @@ export default class StorageService {
 	private s3Module: typeof import('@aws-sdk/client-s3') | null = null
 	private config: StorageConfig
 
-	constructor(config: StorageConfig = getStorageConfig()) {
+	constructor(
+		config: StorageConfig = getStorageConfig(),
+		private readonly requestTimeoutMs = REQUEST_TIMEOUT_MS
+	) {
 		this.config = config
 	}
 
@@ -196,6 +202,13 @@ export default class StorageService {
 					secretAccessKey: this.config.spacesSecretAccessKey,
 				},
 				forcePathStyle: endpoint.pathStyle,
+				// Quem repete é o `retryWithJitter`, em volta de cada chamada.
+				maxAttempts: 1,
+				requestHandler: {
+					connectionTimeout: this.requestTimeoutMs,
+					requestTimeout: this.requestTimeoutMs,
+					throwOnRequestTimeout: true,
+				},
 			})
 		}
 		return this.client

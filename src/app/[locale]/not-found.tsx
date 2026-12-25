@@ -14,7 +14,7 @@ export default async function LocaleNotFound() {
 		<main className="flex min-h-[50dvh] flex-col items-center justify-center gap-4 px-6 text-center">
 			<Title as="h1">{t('title')}</Title>
 			<p className="text-muted-foreground">{t('description')}</p>
-			<Link href="/" className="text-primary underline-offset-4 hover:underline">
+			<Link href="/" className="touch-target relative text-primary underline-offset-4 hover:underline">
 				{t('backHome')}
 			</Link>
 		</main>

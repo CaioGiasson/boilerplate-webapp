@@ -159,7 +159,7 @@ export function AccountDeletePage() {
 				<p className="text-sm">
 					<Link
 						href="/login"
-						className="underline underline-offset-4"
+						className="touch-target relative underline underline-offset-4"
 						data-testid="account-delete-login-link"
 					>
 						{tAuth('loginTitle')}

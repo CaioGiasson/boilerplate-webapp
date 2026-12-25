@@ -78,7 +78,7 @@ export function TagsInput({
 				{value.map((tag) => (
 					<span
 						key={tag}
-						className="inline-flex items-center gap-1 rounded-full bg-muted px-2 py-0.5 text-xs font-medium text-foreground"
+						className="inline-flex pointer-coarse:min-h-11 items-center gap-1 rounded-full bg-muted px-2 py-0.5 text-xs font-medium text-foreground"
 						data-testid={`${testId ?? 'tags'}-chip`}
 					>
 						{tag}

@@ -53,7 +53,7 @@ Escala única em `src/app/globals.css`: `z-overlay` (modal, menu lateral) < `z-m
 - Altura da tela em `dvh`, nunca `vh` (`tests/conventions/viewportHeight.test.ts`).
 - Com ponteiro de toque (`pointer-coarse:`), campo tem 16 px de fonte, senão o iPhone dá zoom ao focar, e 44 px de altura.
 - Controle desenhado com menos de 44 px leva `touch-target relative`: a área de toque cresce e o desenho não muda. `Button`, `IconButton` e `NavIconLink` já têm. Controles empilhados bem juntos usam `pointer-coarse:min-h-11`, para as áreas não se sobreporem.
-- `e2e/ui/mobile.spec.ts` mede tudo isso nas telas principais e no catálogo, e confere que nada passa da borda em 320 px; tela nova entra na lista dele.
+- `e2e/ui/mobile.spec.ts` mede campos e área de toque nas telas principais e no catálogo, e confere que nada passa da borda em 320 px; tela nova entra na lista dele.
 
 ## Layout
 

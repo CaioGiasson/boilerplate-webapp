@@ -86,7 +86,7 @@ export function InputPassword({
 				/>
 				<button
 					type="button"
-					className="touch-target absolute top-1/2 right-3 -translate-y-1/2 text-muted-foreground"
+					className="touch-target absolute top-1/2 right-2 pointer-coarse:right-3 -translate-y-1/2 text-muted-foreground"
 					onClick={() => setVisible((current) => !current)}
 					aria-label={visible ? hidePasswordLabel : showPasswordLabel}
 					tabIndex={-1}

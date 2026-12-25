@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Locator, type Page } from '@playwright/test'
 import { deleteE2eUsers, disconnectDb, prismaClient, setRole } from '../support/db'
 import { newUser, register } from '../support/api'
 
@@ -14,21 +14,28 @@ test.afterAll(async () => {
 	await disconnectDb()
 })
 
-/** O que falha na tela aberta. Link no meio de uma frase não conta: a altura dele é a da linha. */
-function touchProblems(page: Page): Promise<string[]> {
-	return page.evaluate(() => {
+/** O que falha dentro de `area`. Link no meio de uma frase não conta: a altura dele é a da linha. */
+function touchProblems(area: Locator): Promise<string[]> {
+	return area.evaluate(async (root) => {
+		// Menu e modal abrem com animação, e o pedaço ainda recortado não recebe toque.
+		await Promise.all(root.getAnimations().map((animation) => animation.finished))
 		/** 44 px, com 1 px de folga de cada lado. */
 		const REACH = 21
 		const FIELD = 'input:not([type=checkbox], [type=radio], [type=file], [type=range]), textarea, select'
 		const name = (element: Element) =>
 			`${element.tagName} ${element.getAttribute('aria-label') ?? element.textContent?.trim().slice(0, 40)}`
 		const usable = (selector: string) =>
-			[...document.querySelectorAll<HTMLElement>(selector)].filter(
+			[...root.querySelectorAll<HTMLElement>(selector)].filter(
 				(element) => element.checkVisibility() && !element.matches(':disabled') && !element.closest('.sr-only')
 			)
 
 		const zoomed = usable(FIELD).filter((field) => parseFloat(getComputedStyle(field).fontSize) < 16)
-		const small = usable(`${FIELD}, button, [type=checkbox], nav a, .touch-target`).filter((control) => {
+		const aloneInLine = (link: Element) => link.parentElement?.textContent?.trim() === link.textContent?.trim()
+		const controls = [
+			...usable(`${FIELD}, button, [type=checkbox], [role^=menuitem], .touch-target`),
+			...usable('a').filter((link) => link.closest('nav') || aloneInLine(link)),
+		]
+		const small = [...new Set(controls)].filter((control) => {
 			const target = control.closest('label') ?? control
 			target.scrollIntoView({ block: 'center', inline: 'center', behavior: 'instant' })
 			const box = target.getBoundingClientRect()
@@ -47,21 +54,30 @@ function touchProblems(page: Page): Promise<string[]> {
 	})
 }
 
-async function expectTouchFriendly(page: Page, path: string) {
+async function expectTouchFriendly(page: Page, path: string, testId: string) {
 	await page.goto(`/pt${path}`)
+	await expect(page.getByTestId(testId)).toBeVisible()
 	await page.waitForLoadState('networkidle')
-	expect.soft(await touchProblems(page), path || '/').toEqual([])
+	const main = page.locator('main')
+	expect.soft(await touchProblems(main), path || '/').toEqual([])
 
 	await page.setViewportSize({ width: 320, height: 844 })
-	const overflow = await page.locator('main').evaluate((main) => main.scrollWidth - main.clientWidth)
+	const overflow = await main.evaluate((element) => element.scrollWidth - element.clientWidth)
 	expect.soft(overflow, `${path || '/'} passa da borda em 320 px`).toBeLessThanOrEqual(0)
 	await page.setViewportSize({ width: 390, height: 844 })
 }
 
 test('telas públicas e catálogo: campo sem zoom, toque de 44 px e nada fora da tela', async ({ page }) => {
-	for (const path of ['', '/login', '/register', '/forgot-password', '/ds-components']) {
-		await expectTouchFriendly(page, path)
-	}
+	await expectTouchFriendly(page, '', 'home-page')
+	await expectTouchFriendly(page, '/login', 'login-page')
+	await expectTouchFriendly(page, '/register', 'register-page')
+	await expectTouchFriendly(page, '/forgot-password', 'forgot-password-page')
+	await expectTouchFriendly(page, '/ds-components', 'ds-components-page')
+
+	await page.getByRole('button', { name: 'Open modal' }).tap()
+	const modal = page.getByRole('dialog')
+	await expect(modal).toBeVisible()
+	expect(await touchProblems(modal), 'modal').toEqual([])
 })
 
 test('telas da conta e do admin: campo sem zoom, toque de 44 px e nada fora da tela', async ({ page }) => {
@@ -73,7 +89,18 @@ test('telas da conta e do admin: campo sem zoom, toque de 44 px e nada fora da t
 		data: { userId, type: 'TEST', title: 'Olá', text: 'Texto', link: '/profile' },
 	})
 
-	for (const path of ['', '/profile', '/notifications', '/config', '/admin']) {
-		await expectTouchFriendly(page, path)
-	}
+	await expectTouchFriendly(page, '', 'home-page')
+	await expectTouchFriendly(page, '/profile', 'profile-page')
+	await expectTouchFriendly(page, '/notifications', 'notifications-page')
+	await expectTouchFriendly(page, '/config', 'settings-page')
+	await expectTouchFriendly(page, '/admin', 'admin-users')
+
+	await page.getByTestId('mobile-menu-trigger').tap()
+	const sidebar = page.getByRole('dialog')
+	await expect(sidebar).toBeVisible()
+	expect(await touchProblems(sidebar), 'menu lateral').toEqual([])
+	await sidebar.getByTestId('nav-account').tap()
+	const accountMenu = page.getByTestId('account-menu')
+	await expect(accountMenu).toBeVisible()
+	expect(await touchProblems(accountMenu), 'menu da conta').toEqual([])
 })

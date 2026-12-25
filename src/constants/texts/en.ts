@@ -316,6 +316,17 @@ const en: AppMessages = {
 		network: 'Could not connect. Check your internet and try again.',
 		generic: 'Could not complete the operation.',
 	},
+	files: {
+		choose: 'Choose or drag files',
+		hint: 'PDF up to 50 MB or MP4 up to 200 MB.',
+		list: 'Uploads',
+		waiting: 'Queued',
+		done: 'Uploaded',
+		remove: 'Take {name} off the list',
+		retry: 'Try again: {name}',
+		quotaExceeded: 'This file does not fit in your storage quota.',
+		rejected: 'File type, size or content not accepted.',
+	},
 	home: {
 		title: 'Welcome',
 		description: 'Starter webapp with auth, settings, file storage, and email.',

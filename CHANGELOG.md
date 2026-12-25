@@ -6,6 +6,7 @@ O que muda para quem usa ou opera o app, por versão. Processo: [`docs/operators
 
 ### Adicionado
 
+- Fila de envio de vários arquivos, com progresso, cancelar e tentar de novo: componente `FileUploader`, pronto para PDF e MP4, e `useUploadQueue` com `UploadList` para outros envios. Dois arquivos por vez, e a falha de um não para os outros ([`docs/operators/direct-upload.md`](docs/operators/direct-upload.md#vários-arquivos)).
 - Envio de PDF e MP4 direto do navegador para o Spaces, sem passar pelo servidor: conferência do tipo e do tamanho depois do envio, cota reservada antes, e `uploadFile` com progresso para usar nas telas. Para ligar, rode `npm run spaces:cors -- --confirm` e agende o `retention-purge` ([`docs/operators/direct-upload.md`](docs/operators/direct-upload.md)).
 - Índices TTL e parciais, que o Prisma não declara no MongoDB: liste em `scripts/lib/extraIndexes.cjs`. `npm run db:ensure-indexes` cria os que faltam e já roda no fim do `prisma:push` e do deploy na VM. **Ao atualizar uma VM**, copie de novo o `app.sh` da imagem ([`docs/operators/prisma-indexes.md`](docs/operators/prisma-indexes.md)).
 - Erros 403, 404, 409 e 429 aceitam código próprio e um `data` opcional, que chega à tela em `ApiClientError`. As respostas atuais não mudam ([`docs/guidelines/ERRORS_AND_VALIDATION.md`](docs/guidelines/ERRORS_AND_VALIDATION.md#código-próprio-e-data)).

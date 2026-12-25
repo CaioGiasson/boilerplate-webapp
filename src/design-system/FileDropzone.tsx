@@ -66,6 +66,8 @@ export function FileDropzone({
 				data-testid={testId}
 				onChange={(event) => {
 					if (event.target.files) mergeFiles(event.target.files)
+					// Senão, escolher de novo o mesmo arquivo não dispara o evento.
+					event.target.value = ''
 				}}
 			/>
 			<button

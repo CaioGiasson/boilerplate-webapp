@@ -26,13 +26,14 @@ Snapshot: **2026-12-25**.
 | actions    | `Button`, `ConfirmActionButton` (confirmação em dois cliques), `ComplexButton` (ícone + título + subtítulo), `IconButton`                                                                                               |
 | inputs     | `TextInput`, `TextArea`, `InputPassword`, `InputTitle`, `InputTextArea`, `CodeInput`, `SearchBar`, `TagsInput`, `FileInput`, `FileDropzone`, `AppSelect`, `AppMultiSelect`, `AppSlider`, `Toggle`, `ColorPalettePicker` |
 | navigation | `NavIconButton`, `NavIconLink` (com tooltip), `AppDropdownMenu`, `TabBar`/`TabBarItem`, `Tabs`, `Pagination`                                                                                                            |
-| feedback   | `Toast`/`ToastProvider`/`useToast`, `HelperBar` (faixa contextual com dispensar), `StorageProgressBar`, `ImageCropModal`, `Tooltip`, `PasswordChecklist`, `Modal`, `Badge`, `Skeleton`, `EmptyState`                    |
+| feedback   | `Toast`/`ToastProvider`/`useToast`, `HelperBar` (faixa contextual com dispensar), `StorageProgressBar`, `UploadList`, `ImageCropModal`, `Tooltip`, `PasswordChecklist`, `Modal`, `Badge`, `Skeleton`, `EmptyState`      |
 | layout     | `Title`, `SettingsSection`, `AccordionGroup`/`AccordionSection`, `Avatar`, `DataTable`                                                                                                                                  |
 | icons      | `Icon` (Lucide com tamanho padrão), `MultiIcon` (composição de ícones), `GoogleIcon`                                                                                                                                    |
 
 ### Detalhes que costumam importar
 
 - **`StorageProgressBar`** (`percentUsed`): verde < 60 %, âmbar ≥ 60 %, vermelha > 90 % (`storageProgressTone` em `constants/storageQuota.ts`). Calcule o percentual com `storagePercentUsed(bytes, quota)`.
+- **`UploadList`** (`items`, rótulos, `onRemove`, `onRetry`): um envio por linha, com barra de progresso. Não envia: recebe os itens de `useUploadQueue`. Pronto para telas, com escolha de arquivo e textos: `FileUploader` (`src/components/files/`).
 - **`Avatar`**: `src`, `names` (até 2 iniciais do primeiro nome da lista que tiver letra, sem foto ou quando ela falha), `colorSeed` (o `id` da pessoa, para a cor não mudar com o nome), `fallback` (sem iniciais). O texto acompanha o tamanho dado em `className`. Todo ponto que mostra uma pessoa usa este componente. Cores e iniciais em `src/utils/initials.ts`.
 - **`ImageCropModal`**: `open`, `imageSrc`, `aspect`, `title`, `confirmLabel`, `cancelLabel`, `zoomLabel`, `onCancel`, `onConfirm(areaEmPixels)`. Fecha com Escape. O recorte em si é `lib/image/cropToWebp.ts` (`cropToWebpBlob`, lado de saída ≤ 512 px).
 - **`HelperBar`** (`children`, `dismissLabel`, `onDismiss`, `testId`): altura fixa `HELPER_BAR_BLOCK_REM`.
@@ -65,7 +66,7 @@ Escala única em `src/app/globals.css`: `z-overlay` (modal, menu lateral) < `z-m
 
 ## Hooks de UI
 
-`useMediaQuery(query)` (`false` no servidor), `useKeyboardInset(enabled)` (px cobertos pelo teclado virtual), `useUnreadNotificationCount(enabled)` (polling de 60 s e ao voltar para a aba).
+`useMediaQuery(query)` (`false` no servidor), `useKeyboardInset(enabled)` (px cobertos pelo teclado virtual), `useUnreadNotificationCount(enabled)` (polling de 60 s e ao voltar para a aba), `useUploadQueue(upload)` (fila de envios; sair da tela cancela).
 
 ## Como manter este arquivo
 

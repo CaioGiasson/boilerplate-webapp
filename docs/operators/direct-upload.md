@@ -27,7 +27,19 @@ const file = await uploadFile(input.files[0], { onProgress: (sent) => setProgres
 
 `file` traz `id` e `url`. Guarde o `id` no registro da sua entidade: arquivo publicado que ninguém referencia continua ocupando a cota. Para apagar, use `FileManager.deletePublishedByFileId`.
 
-O boilerplate não tem tela que use este envio.
+### Vários arquivos
+
+`FileUploader` (`src/components/files/`) traz a área de escolha, a lista com progresso e os botões de cancelar e tentar de novo:
+
+```tsx
+<FileUploader onUploaded={(file) => attachToMyRecord(file.id)} />
+```
+
+Vão dois arquivos por vez (`UPLOADS_PER_USER`, em `src/constants/uploadLimits.ts`, o mesmo número que o servidor aceita nas rotas de imagem). A falha de um não para os outros. Sair da tela cancela o que não terminou.
+
+Para enviar a uma rota sua, use a fila com outra função: `useUploadQueue(upload)`, em que `upload(file, { onProgress, signal })` devolve uma `Promise`, e mostre com `UploadList`, do design system.
+
+O boilerplate não tem tela que use o envio; `/ds-components` mostra a lista com envio simulado.
 
 ## Como funciona
 
@@ -48,11 +60,11 @@ A URL de envio nunca alcança o endereço final, então o arquivo publicado não
 
 `uploadFile` ainda lança `ABORTED` quando a pessoa cancela. Trate `error.code` antes de chamar `notifyApiError`: para ele, todo 403 é sessão vencida, inclusive o de cota cheia.
 
-Reserva de envio abandonado sai da cota depois de 1 hora. São até 60 pedidos por minuto por pessoa.
+Reserva de envio abandonado sai da cota depois de 1 hora. São até 60 chamadas por minuto por pessoa, duas por arquivo. Passando disso, `uploadFile` espera o prazo que o servidor informa e continua.
 
 ## Tipos aceitos
 
-PDF até 50 MB e MP4 até 200 MB, em `src/constants/directUpload.ts`. Para aceitar outro, acrescente uma entrada com a extensão, o tamanho máximo e `matches`, que reconhece o formato pelos primeiros 16 bytes. Não acrescente HTML nem SVG: podem executar script ao serem abertos.
+PDF até 50 MB e MP4 até 200 MB, em `src/constants/directUpload.ts`. Para aceitar outro, acrescente uma entrada com a extensão, o tamanho máximo e `matches`, que reconhece o formato pelos primeiros 16 bytes. Não acrescente HTML nem SVG: podem executar script ao serem abertos. Ajuste também o texto `files.hint`, nos três idiomas.
 
 ## Limites
 

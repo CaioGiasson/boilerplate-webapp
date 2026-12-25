@@ -69,6 +69,49 @@ describe('uploadFile', () => {
 		expect(fetchMock).toHaveBeenCalledTimes(1)
 	})
 
+	describe('limite do servidor', () => {
+		const limited = (seconds: string | null) => ({ status: 429, headers: { get: () => seconds } })
+		const denied = { success: false, code: 'RATE_LIMITED', message: 'x' }
+		beforeEach(() => jest.useFakeTimers())
+		afterEach(() => jest.useRealTimers())
+
+		it('espera o Retry-After e repete só o passo recusado', async () => {
+			fetchMock.mockReset().mockResolvedValueOnce(answer({ upload })).mockResolvedValueOnce(limited('5'))
+			fetchMock.mockResolvedValueOnce(answer({ file: { id: 'f1' } }))
+			const sending = uploadFile(file)
+
+			await jest.advanceTimersByTimeAsync(4_900)
+			expect(fetchMock).toHaveBeenCalledTimes(2)
+			await jest.advanceTimersByTimeAsync(200)
+			await expect(sending).resolves.toEqual({ id: 'f1' })
+		})
+
+		it('cancelar interrompe a espera', async () => {
+			fetchMock.mockReset().mockResolvedValue(limited('30'))
+			const controller = new AbortController()
+			const sending = expect(uploadFile(file, { signal: controller.signal })).rejects.toMatchObject({
+				code: 'ABORTED',
+			})
+			await jest.advanceTimersByTimeAsync(1_000)
+			controller.abort()
+			await sending
+			expect(jest.getTimerCount()).toBe(0)
+		})
+
+		it('sem prazo, ou depois de três esperas, devolve o erro', async () => {
+			const last = { ...limited('5'), ok: false, json: async () => denied }
+			fetchMock.mockReset().mockResolvedValue(last)
+			const sending = expect(uploadFile(file)).rejects.toMatchObject({ code: 'RATE_LIMITED' })
+			await jest.advanceTimersByTimeAsync(15_000)
+			await sending
+			expect(fetchMock).toHaveBeenCalledTimes(4)
+
+			fetchMock.mockReset().mockResolvedValue({ ...limited(null), ok: false, json: async () => denied })
+			await expect(uploadFile(file)).rejects.toMatchObject({ code: 'RATE_LIMITED' })
+			expect(fetchMock).toHaveBeenCalledTimes(1)
+		})
+	})
+
 	it('cancelar interrompe o envio', async () => {
 		FakeRequest.answerStatus = 0
 		const controller = new AbortController()

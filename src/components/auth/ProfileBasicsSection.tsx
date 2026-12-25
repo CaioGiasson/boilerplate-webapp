@@ -55,7 +55,7 @@ export function ProfileBasicsSection({
 							media={
 								<Avatar
 									src={visiblePhotoUrl}
-									name={name || nickname}
+									names={[name, nickname]}
 									colorSeed={user.id}
 									className="h-14 w-14"
 									fallback={<Icon icon={User} />}

@@ -1,13 +1,17 @@
-const graphemes = new Intl.Segmenter(undefined, { granularity: 'grapheme' })
-
+/** O primeiro caractere como a pessoa vê: emoji composto e letra com acento contam como um. */
 function firstCharacter(text: string): string {
-	return graphemes.segment(text)[Symbol.iterator]().next().value?.segment ?? ''
+	// Firefox anterior ao 125 não tem `Intl.Segmenter`.
+	if (typeof Intl.Segmenter !== 'function') return Array.from(text)[0] ?? ''
+	return (
+		new Intl.Segmenter(undefined, { granularity: 'grapheme' }).segment(text)[Symbol.iterator]().next().value
+			?.segment ?? ''
+	)
 }
 
 /** Até 2 iniciais: primeira e última palavra. Só emoji devolve o primeiro; sem nada legível, texto vazio. */
 export function getInitials(name: string): string {
 	const text = name.normalize('NFC').trim()
-	const words = text.split(/[^\p{L}\p{M}\p{N}]+/u).filter(Boolean)
+	const words = text.split(/[^\p{L}\p{M}\p{N}]+/u).filter((word) => /[\p{L}\p{N}]/u.test(word))
 	const picked = words.length > 1 ? [words[0], words[words.length - 1]] : words
 	const initials = picked.map((word) => firstCharacter(firstCharacter(word).toUpperCase())).join('')
 

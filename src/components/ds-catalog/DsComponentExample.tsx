@@ -170,7 +170,7 @@ export function DsComponentExample({ componentId }: DsComponentExampleProps) {
 		case 'GoogleIcon':
 			return <GoogleIcon className="size-6" />
 		case 'Avatar':
-			return <Avatar src={null} alt="Demo user" name="Demo user" className="size-10" />
+			return <Avatar src={null} alt="Demo user" names={['Demo user']} className="size-10" />
 		case 'Title':
 			return <Title as="h2">Section title</Title>
 		case 'SettingsSection':

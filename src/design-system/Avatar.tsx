@@ -11,8 +11,8 @@ const FALLBACK_DELAY_MS = 300
 export type AvatarProps = {
 	src?: string | null
 	alt?: string
-	/** Nome de onde saem as iniciais, mostradas sem foto ou quando ela falha. */
-	name?: string | null
+	/** De onde saem as iniciais, mostradas sem foto ou quando ela falha. Vale o primeiro que tiver iniciais. */
+	names?: (string | null | undefined)[]
 	/** Define a cor das iniciais. Use o id da pessoa, para a cor não mudar com o nome. */
 	colorSeed?: string
 	/** Mostrado quando não há iniciais. */
@@ -20,15 +20,16 @@ export type AvatarProps = {
 	className?: string
 }
 
-export function Avatar({ src, alt = '', name, colorSeed, fallback, className }: AvatarProps) {
-	const initials = getInitials(name ?? '')
+export function Avatar({ src, alt = '', names = [], colorSeed, fallback, className }: AvatarProps) {
+	const initials = names.map((name) => getInitials(name ?? '')).find(Boolean)
 
 	return (
-		<AvatarRoot className={cn('@container', className)}>
+		// A `key` recomeça a espera a cada foto; sem ela, as iniciais piscam na troca de uma foto por outra.
+		<AvatarRoot key={src ?? ''} className={cn('@container', className)}>
 			{src ? <AvatarImage src={src} alt={alt} className="object-cover" /> : null}
 			<AvatarFallback
 				delayMs={src ? FALLBACK_DELAY_MS : undefined}
-				className={initials ? avatarColor(colorSeed ?? name ?? '') : undefined}
+				className={initials ? avatarColor(colorSeed ?? initials) : undefined}
 			>
 				{initials ? (
 					<span

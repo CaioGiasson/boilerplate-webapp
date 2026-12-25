@@ -169,7 +169,7 @@ export function Sidebar({ className, onNavigate }: SidebarProps) {
 								<Avatar
 									src={user.photoThumbnailUrl ?? user.photoUrl}
 									alt={user.nickname}
-									name={user.name || user.nickname}
+									names={[user.name, user.nickname]}
 									colorSeed={user.id}
 									className="h-6 w-6"
 									fallback={<Icon icon={User} />}

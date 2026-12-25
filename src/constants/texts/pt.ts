@@ -195,6 +195,7 @@ const pt: AppMessages = {
 			errorAction: 'Não foi possível concluir a ação',
 			loading: 'Carregando…',
 		},
+		sectionLoadError: 'Não foi possível carregar. Feche e abra a seção para tentar de novo.',
 		errorGeneric: 'Não foi possível salvar as alterações',
 		passwordMismatch: 'As senhas não coincidem',
 		passwordMinLength: 'A senha deve ter pelo menos 8 caracteres',

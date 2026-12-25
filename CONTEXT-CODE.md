@@ -16,7 +16,7 @@ src/
   controllers/         Admin Auth Example Notification Push User  (X.controller.ts + routes/*.route.ts)
   design-system/       componentes reutilizáveis (ver CONTEXT-DS.md)
   errors/              AppError e subclasses
-  hooks/               useMediaQuery, useUnreadNotificationCount, useUploadQueue
+  hooks/               useMediaQuery, useHydrated, useRequest, useUnreadNotificationCount, useUploadQueue
   i18n/                routing, navigation, request
   lib/                 clientes de API do browser (auth-client, push-client, notifications-client, files-client), uploadQueue, readEventStream (SSE), turnstile (script do captcha), pwa/, image/, errors/
   managers/            Cookies Db Error FeatureFlag Log Settings

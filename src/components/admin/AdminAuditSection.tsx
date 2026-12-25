@@ -7,7 +7,8 @@ import { EmptyState } from '@/design-system/EmptyState'
 import { Pagination } from '@/design-system/Pagination'
 import { AppSelect } from '@/design-system/Select'
 import { AUDIT_ACTIONS } from '@/constants/audit'
-import { listAdminAuditEventsRequest, type AdminAuditEventRow, type AdminAuditEventsPage } from '@/lib/auth-client'
+import { listAdminAuditEventsRequest, type AdminAuditEventRow } from '@/lib/auth-client'
+import { useRequest } from '@/hooks/useRequest'
 
 const ALL_ACTIONS = 'all'
 
@@ -23,30 +24,14 @@ export function AdminAuditSection() {
 	const [order, setOrder] = React.useState<'asc' | 'desc'>('desc')
 	// Um cursor por página já visitada (a primeira é `undefined`): "Anterior" só desempilha.
 	const [cursors, setCursors] = React.useState<Array<string | undefined>>([undefined])
-	const [data, setData] = React.useState<AdminAuditEventsPage | null>(null)
-	const [loading, setLoading] = React.useState(true)
-	const [failed, setFailed] = React.useState(false)
 
 	const cursor = cursors[cursors.length - 1]
 
-	React.useEffect(() => {
-		let cancelled = false
-		setLoading(true)
-		setFailed(false)
-		listAdminAuditEventsRequest({ cursor, action: action === ALL_ACTIONS ? undefined : action, order })
-			.then((result) => {
-				if (!cancelled) setData(result)
-			})
-			.catch(() => {
-				if (!cancelled) setFailed(true)
-			})
-			.finally(() => {
-				if (!cancelled) setLoading(false)
-			})
-		return () => {
-			cancelled = true
-		}
-	}, [cursor, action, order])
+	const load = React.useCallback(
+		() => listAdminAuditEventsRequest({ cursor, action: action === ALL_ACTIONS ? undefined : action, order }),
+		[cursor, action, order]
+	)
+	const { data, loading, failed } = useRequest(load)
 
 	const actionOptions = React.useMemo(
 		() => [

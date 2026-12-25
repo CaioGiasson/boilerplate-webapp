@@ -34,38 +34,23 @@ export function AccountDeletePage() {
 	const { setTheme } = useTheme()
 	const { toast } = useToast()
 
-	const [deletedAt, setDeletedAt] = React.useState<string | null>(null)
-	const [deadlineAt, setDeadlineAt] = React.useState<string | null>(null)
-	const [loading, setLoading] = React.useState(decisionMode)
+	const queryDeletedAt = searchParams.get('deletedAt')
+	const queryDeadlineAt = searchParams.get('deadlineAt')
+	const needsStatus = decisionMode && !(queryDeletedAt && queryDeadlineAt)
+	const [status, setStatus] = React.useState<{ deletedAt: string; deadlineAt: string } | null>(null)
+	const [settled, setSettled] = React.useState(false)
+	const loading = needsStatus && !settled
+	const { deletedAt, deadlineAt } = status ?? { deletedAt: queryDeletedAt, deadlineAt: queryDeadlineAt }
 	const [acting, setActing] = React.useState(false)
 
 	React.useEffect(() => {
-		const fromQueryDeleted = searchParams.get('deletedAt')
-		const fromQueryDeadline = searchParams.get('deadlineAt')
-		if (fromQueryDeleted) {
-			setDeletedAt(fromQueryDeleted)
-		}
-		if (fromQueryDeadline) {
-			setDeadlineAt(fromQueryDeadline)
-		}
-
-		if (!decisionMode) {
-			setLoading(false)
-			return
-		}
-		if (fromQueryDeleted && fromQueryDeadline) {
-			setLoading(false)
-			return
-		}
+		if (!needsStatus) return
 
 		let cancelled = false
 		;(async () => {
 			try {
-				const status = await getAccountDeletionStatusRequest()
-				if (!cancelled) {
-					setDeletedAt(status.deletedAt)
-					setDeadlineAt(status.deadlineAt)
-				}
+				const result = await getAccountDeletionStatusRequest()
+				if (!cancelled) setStatus(result)
 			} catch {
 				if (!cancelled) {
 					toast({ variant: 'error', title: t('errorAction') })
@@ -73,14 +58,14 @@ export function AccountDeletePage() {
 				}
 			} finally {
 				if (!cancelled) {
-					setLoading(false)
+					setSettled(true)
 				}
 			}
 		})()
 		return () => {
 			cancelled = true
 		}
-	}, [decisionMode, router, searchParams, t, toast])
+	}, [needsStatus, router, t, toast])
 
 	const onCancel = async () => {
 		setActing(true)

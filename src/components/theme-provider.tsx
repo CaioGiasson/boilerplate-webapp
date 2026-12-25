@@ -1,6 +1,7 @@
 'use client'
 
 import * as React from 'react'
+import { useHydrated } from '@/hooks/useHydrated'
 import CookiesManager, { COOKIE_KEYS } from '@/managers/Cookies.manager'
 
 type ThemeMode = 'light' | 'dark'
@@ -31,18 +32,19 @@ function resolveClientTheme(): ThemeMode {
 }
 
 export function ThemeProvider({ children, defaultTheme = 'light' }: ThemeProviderProps) {
-	const [theme, setThemeState] = React.useState<ThemeMode>(defaultTheme)
+	const hydrated = useHydrated()
+	const [chosen, setChosen] = React.useState<ThemeMode | null>(null)
+	const initial = React.useMemo(() => (hydrated ? resolveClientTheme() : defaultTheme), [hydrated, defaultTheme])
+	const theme = chosen ?? initial
 
 	React.useLayoutEffect(() => {
-		const resolved = resolveClientTheme()
-		setThemeState(resolved)
-		document.documentElement.classList.toggle('dark', resolved === 'dark')
-	}, [])
+		if (hydrated) document.documentElement.classList.toggle('dark', theme === 'dark')
+	}, [hydrated, theme])
 
 	const setTheme = React.useCallback((nextTheme: ThemeMode) => {
 		CookiesManager.set(COOKIE_KEYS.THEME, nextTheme)
 		document.documentElement.classList.toggle('dark', nextTheme === 'dark')
-		setThemeState(nextTheme)
+		setChosen(nextTheme)
 	}, [])
 
 	const value = React.useMemo(() => ({ theme, setTheme }), [theme, setTheme])

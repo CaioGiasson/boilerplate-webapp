@@ -4,18 +4,16 @@ import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { Link } from '@/i18n/navigation'
 import { Button } from '@/design-system'
+import { useHydrated } from '@/hooks/useHydrated'
 
 const STORAGE_KEY = 'app-cookie-notice-dismissed'
 
 export function CookieNotice() {
 	const t = useTranslations('legal')
-	const [visible, setVisible] = React.useState(false)
+	const hydrated = useHydrated()
+	const [dismissed, setDismissed] = React.useState(false)
 
-	React.useEffect(() => {
-		setVisible(window.localStorage.getItem(STORAGE_KEY) !== '1')
-	}, [])
-
-	if (!visible) {
+	if (!hydrated || dismissed || window.localStorage.getItem(STORAGE_KEY) === '1') {
 		return null
 	}
 
@@ -32,7 +30,7 @@ export function CookieNotice() {
 				type="button"
 				onClick={() => {
 					window.localStorage.setItem(STORAGE_KEY, '1')
-					setVisible(false)
+					setDismissed(true)
 				}}
 			>
 				{t('cookieDismiss')}

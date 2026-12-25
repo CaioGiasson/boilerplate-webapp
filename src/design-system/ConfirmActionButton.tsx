@@ -56,15 +56,17 @@ export function ConfirmActionButton({
 		[isControlled, onArmedChange]
 	)
 
-	React.useEffect(() => {
-		setArmed(false)
-		// resetKey intentionally drives disarm; setArmed is stable enough for this effect
-		// eslint-disable-next-line react-hooks/exhaustive-deps
-	}, [resetKey])
+	const [armedFor, setArmedFor] = React.useState({ resetKey, requireConfirmation })
+	if (armedFor.resetKey !== resetKey || armedFor.requireConfirmation !== requireConfirmation) {
+		setArmedFor({ resetKey, requireConfirmation })
+		setArmedInternal(false)
+	}
 
 	React.useEffect(() => {
-		if (!requireConfirmation) setArmed(false)
-	}, [requireConfirmation, setArmed])
+		onArmedChange?.(false)
+		// Só a troca do alvo desarma quem controla o estado; um `onArmedChange` novo não.
+		// eslint-disable-next-line react-hooks/exhaustive-deps
+	}, [resetKey, requireConfirmation])
 
 	const handleClick = (event: React.MouseEvent<HTMLButtonElement>) => {
 		event.stopPropagation()

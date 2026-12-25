@@ -10,7 +10,8 @@ import { DataTable, type DataTableColumn } from '@/design-system/DataTable'
 import { EmptyState } from '@/design-system/EmptyState'
 import { Pagination } from '@/design-system/Pagination'
 import { AppSelect } from '@/design-system/Select'
-import { listModerationCasesRequest, type ModerationCaseRow, type ModerationCasesPage } from '@/lib/moderation-client'
+import { listModerationCasesRequest, type ModerationCaseRow } from '@/lib/moderation-client'
+import { useRequest } from '@/hooks/useRequest'
 
 const STATUS_VARIANT: Record<ModerationStatus, BadgeVariant> = {
 	open: 'warning',
@@ -27,32 +28,12 @@ export function AdminModerationSection() {
 	const [queue, setQueue] = React.useState<ModerationQueue>('pending')
 	// Um cursor por página já visitada (a primeira é `undefined`): "Anterior" só desempilha.
 	const [cursors, setCursors] = React.useState<Array<string | undefined>>([undefined])
-	const [data, setData] = React.useState<ModerationCasesPage | null>(null)
-	const [loading, setLoading] = React.useState(true)
-	const [failed, setFailed] = React.useState(false)
 	const [openCaseId, setOpenCaseId] = React.useState<string | null>(null)
-	const [reloadKey, setReloadKey] = React.useState(0)
 
 	const cursor = cursors[cursors.length - 1]
 
-	React.useEffect(() => {
-		let cancelled = false
-		setLoading(true)
-		setFailed(false)
-		listModerationCasesRequest({ queue, cursor })
-			.then((result) => {
-				if (!cancelled) setData(result)
-			})
-			.catch(() => {
-				if (!cancelled) setFailed(true)
-			})
-			.finally(() => {
-				if (!cancelled) setLoading(false)
-			})
-		return () => {
-			cancelled = true
-		}
-	}, [queue, cursor, reloadKey])
+	const load = React.useCallback(() => listModerationCasesRequest({ queue, cursor }), [queue, cursor])
+	const { data, loading, failed, reload } = useRequest(load)
 
 	const columns = React.useMemo<DataTableColumn<ModerationCaseRow>[]>(
 		() => [
@@ -145,7 +126,7 @@ export function AdminModerationSection() {
 					onDecided={() => {
 						setOpenCaseId(null)
 						setCursors([undefined])
-						setReloadKey((key) => key + 1)
+						reload()
 					}}
 				/>
 			) : null}

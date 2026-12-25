@@ -8,6 +8,7 @@ import { ErrorGuardScript } from '@/components/errors/ErrorGuardScript'
 import { ThemeScript } from '@/components/theme-script'
 import { DEFAULT_LOCALE, messagesByLocale, type AppLocale } from '@/constants/texts'
 import { appErrorMessageForLocale, resolveAppErrorLocale } from '@/lib/errors/appErrorCopy'
+import { useHydrated } from '@/hooks/useHydrated'
 import CookiesManager, { COOKIE_KEYS } from '@/managers/Cookies.manager'
 
 const geistSans = Geist({
@@ -26,16 +27,13 @@ type GlobalErrorProps = {
  * Fora do `NextIntlClientProvider`: o texto vem direto dos catálogos.
  */
 export default function GlobalError({ reset }: GlobalErrorProps) {
-	const [locale, setLocale] = React.useState<AppLocale>(DEFAULT_LOCALE)
-
-	React.useLayoutEffect(() => {
-		setLocale(
-			resolveAppErrorLocale({
+	const hydrated = useHydrated()
+	const locale: AppLocale = hydrated
+		? resolveAppErrorLocale({
 				cookieLocale: CookiesManager.get(COOKIE_KEYS.LOCALE),
 				pathname: window.location.pathname,
 			})
-		)
-	}, [])
+		: DEFAULT_LOCALE
 
 	return (
 		<html lang={locale} suppressHydrationWarning>

@@ -1885,6 +1885,9 @@ components:
                 message: { type: string }
                 code:
                     type: string
+                    description: |
+                        `CONCURRENT_WRITE` (409) pode vir de qualquer rota que grava: outra requisição alterou os mesmos dados ao
+                        mesmo tempo. Repita a requisição; no login com Google, recomece pelo botão de entrar.
                     example: VALIDATION_ERROR
                 requestId:
                     type: string

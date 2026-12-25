@@ -15,6 +15,7 @@ import {
 } from '@/utils/emailToken'
 import { toPublicUserWithSignedPhoto } from '@/utils/publicUserAccess'
 import LogManager from '@/managers/Log.manager'
+import { sendEmailChallenge } from '@/utils/sendEmailChallenge'
 
 type Input = {
 	token: string
@@ -56,16 +57,18 @@ export default class ConfirmEmailChallenge extends UseCaseMasterPort<Input, Outp
 
 		if (user.emailTokenPurpose === 'verify') {
 			const updated = await userRepository.markEmailVerified(user.id)
-			try {
-				const mail = buildAccountVerifiedMail()
-				await this.emailService.send({
-					to: updated.email,
-					subject: mail.subject,
-					text: mail.text,
-				})
-			} catch (error: unknown) {
-				LogManager.error('Failed to send account-verified email', error)
-			}
+			injectables.afterCommit(async () => {
+				try {
+					const mail = buildAccountVerifiedMail()
+					await this.emailService.send({
+						to: updated.email,
+						subject: mail.subject,
+						text: mail.text,
+					})
+				} catch (error: unknown) {
+					LogManager.error('Failed to send account-verified email', error)
+				}
+			})
 			return { user: await toPublicUserWithSignedPhoto(updated) }
 		}
 
@@ -73,12 +76,13 @@ export default class ConfirmEmailChallenge extends UseCaseMasterPort<Input, Outp
 			if (!user.pendingEmail) {
 				throw new ValidationError('Invalid or expired token')
 			}
+			const { pendingEmail } = user
 			const { token, hash: nextHash } = createEmailToken()
 			const updated = await userRepository.setEmailChallenge(user.id, {
 				tokenHash: nextHash,
 				purpose: 'change_new',
 				expiresAt: emailTokenExpiresAt(),
-				pendingEmail: user.pendingEmail,
+				pendingEmail,
 			})
 			const mail = buildEmailVerificationMail({
 				appBaseUrl: getAppBaseUrl(),
@@ -86,11 +90,14 @@ export default class ConfirmEmailChallenge extends UseCaseMasterPort<Input, Outp
 				token,
 				purpose: 'change_new',
 			})
-			await this.emailService.send({
-				to: user.pendingEmail,
-				subject: mail.subject,
-				text: mail.text,
-			})
+			injectables.afterCommit(() =>
+				sendEmailChallenge({
+					emailService: this.emailService,
+					message: { to: pendingEmail, subject: mail.subject, text: mail.text },
+					previous: user,
+					sentHash: nextHash,
+				})
+			)
 			return { user: await toPublicUserWithSignedPhoto(updated) }
 		}
 

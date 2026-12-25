@@ -322,6 +322,29 @@ export default class UserRepository {
 		}
 	}
 
+	/** Devolve o desafio de `previous`, só se o atual ainda for `currentHash`: um pedido mais novo não é sobrescrito. */
+	async restoreEmailChallenge(
+		currentHash: string,
+		previous: Pick<
+			UserEntity,
+			'id' | 'emailTokenHash' | 'emailTokenPurpose' | 'emailTokenExpiresAt' | 'pendingEmail'
+		>
+	): Promise<void> {
+		try {
+			await this.prisma.user.updateMany({
+				where: { id: previous.id, emailTokenHash: currentHash },
+				data: {
+					emailTokenHash: previous.emailTokenHash,
+					emailTokenPurpose: previous.emailTokenPurpose,
+					emailTokenExpiresAt: previous.emailTokenExpiresAt,
+					pendingEmail: previous.pendingEmail,
+				},
+			})
+		} catch (error: unknown) {
+			throw new RepositoryError('Failed to restore email challenge', error)
+		}
+	}
+
 	async clearEmailChallenge(id: string, extra?: { pendingEmail?: null }): Promise<UserEntity> {
 		try {
 			await this.requireActiveUser(id)

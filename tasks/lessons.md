@@ -206,6 +206,16 @@ Atualize este arquivo após correções que um agente poderia repetir. Processo:
 
 ---
 
+## Erro engolido dentro da transação esconde o conflito de escrita
+
+**Sintoma:** com logins simultâneos na mesma conta, um deles respondia 500.
+
+**Causa:** a gravação do último aparelho ficava num `try/catch` de "melhor esforço" dentro da transação. No conflito, o Mongo cancela a transação inteira; engolir o erro só adia a falha para o próximo comando, já sem o código que permite tentar de novo.
+
+**Prevenção:** dentro de `runInTransaction`, deixe o erro de escrita subir. O que é opcional vai em `injectables.afterCommit`, com o próprio `try/catch`. `tests/conventions/effectsAfterCommit.test.ts` recusa `catch` que ignora o erro em `src/repositories/`.
+
+---
+
 ## `fetch` falso no teste esconde defeito de conexão
 
 **Sintoma:** todo download por URL falhava com `ERR_INVALID_IP_ADDRESS`, e os testes do serviço passavam.

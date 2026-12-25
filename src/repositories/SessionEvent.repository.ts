@@ -2,6 +2,7 @@ import { Prisma, SessionEventType } from '@prisma/client'
 import { RepositoryError } from '@/errors'
 import { hashSessionJti } from '@/utils/session'
 
+/** Evento vencido é apagado pelo `retention-purge`: limpar aqui faria logouts de contas diferentes conflitarem. */
 export default class SessionEventRepository {
 	private prisma: Prisma.TransactionClient
 
@@ -25,7 +26,6 @@ export default class SessionEventRepository {
 		exp?: number
 	}): Promise<void> {
 		try {
-			await this.purgeExpired()
 			await this.prisma.sessionEvent.create({
 				data: {
 					token: input.jtiHash,
@@ -41,7 +41,6 @@ export default class SessionEventRepository {
 
 	async existsForJti(jti: string): Promise<boolean> {
 		try {
-			await this.purgeExpired()
 			const event = await this.prisma.sessionEvent.findFirst({
 				where: { token: hashSessionJti(jti) },
 				select: { id: true },
@@ -49,16 +48,6 @@ export default class SessionEventRepository {
 			return event !== null
 		} catch (error: unknown) {
 			throw new RepositoryError('Failed to check session event', error)
-		}
-	}
-
-	private async purgeExpired(): Promise<void> {
-		try {
-			await this.prisma.sessionEvent.deleteMany({
-				where: { exp: { lt: new Date() } },
-			})
-		} catch {
-			// best-effort
 		}
 	}
 }

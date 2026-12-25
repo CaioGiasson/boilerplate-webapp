@@ -1,3 +1,4 @@
+import { runExternalCallThenTransaction } from '@/utils/workUnitPhases'
 import LogManager from '@/managers/Log.manager'
 import UseCaseMasterPort, { Injectables } from '@/masterPorts/UseCase.masterport'
 import ActiveSessionRepository from '@/repositories/ActiveSession.repository'
@@ -75,6 +76,10 @@ export default class HandleGoogleOAuthCallback extends UseCaseMasterPort<Input, 
 		super()
 	}
 
+	protected override get transactional(): boolean {
+		return false
+	}
+
 	async validate(input: Input): Promise<void> {
 		if (!input.code?.trim()) {
 			throw new ValidationError('Authorization code is required')
@@ -87,16 +92,29 @@ export default class HandleGoogleOAuthCallback extends UseCaseMasterPort<Input, 
 		}
 	}
 
-	async execute(input: Input, injectables: Injectables): Promise<Output> {
+	async execute(input: Input): Promise<Output> {
 		const stateClaims = await verifyGoogleOAuthStateToken(input.stateCookie!.trim())
 		if (stateClaims.state !== input.state!.trim()) {
 			throw new UnauthorizedError('OAuth state mismatch')
 		}
 
 		const returnUrl = safeReturnUrl(stateClaims.returnUrl)
-		const { accessToken } = await this.googleOAuth.exchangeCode(input.code!.trim())
-		const google = await this.googleOAuth.fetchUserInfo(accessToken)
+		// O código só pode ser trocado uma vez, então fica fora da transação, que pode ser repetida.
+		return runExternalCallThenTransaction({
+			externalCall: async () => {
+				const { accessToken } = await this.googleOAuth.exchangeCode(input.code!.trim())
+				return this.googleOAuth.fetchUserInfo(accessToken)
+			},
+			transactionPhase: (injectables, google) => this.applyLogin(input, google, returnUrl, injectables),
+		})
+	}
 
+	private async applyLogin(
+		input: Input,
+		google: GoogleUserInfo,
+		returnUrl: string,
+		injectables: Injectables
+	): Promise<Output> {
 		const userRepository = new UserRepository(injectables.prisma)
 		const resolved = await resolveUserByGoogleEmail(userRepository, google.email)
 		const user = resolved?.user ?? null
@@ -234,24 +252,22 @@ export default class HandleGoogleOAuthCallback extends UseCaseMasterPort<Input, 
 
 		// Google login: always send new-login alert when email is verified (best-effort).
 		if (user.emailVerifiedAt) {
-			try {
-				const mail = buildNewLoginMail()
-				await this.emailService.send({
-					to: user.email,
-					subject: mail.subject,
-					text: mail.text,
-				})
-			} catch (error: unknown) {
-				LogManager.error('Failed to send new-login email after Google login', error)
-			}
+			injectables.afterCommit(async () => {
+				try {
+					const mail = buildNewLoginMail()
+					await this.emailService.send({
+						to: user.email,
+						subject: mail.subject,
+						text: mail.text,
+					})
+				} catch (error: unknown) {
+					LogManager.error('Failed to send new-login email after Google login', error)
+				}
+			})
 		}
 
-		try {
-			const userRepository = new UserRepository(injectables.prisma)
-			await userRepository.updateLastLoginDevice(user.id, device)
-		} catch (error: unknown) {
-			LogManager.error('Failed to persist lastLoginDevice after Google login', error)
-		}
+		const userRepository = new UserRepository(injectables.prisma)
+		await userRepository.updateLastLoginDevice(user.id, device)
 
 		return {
 			kind: 'session',

@@ -104,12 +104,13 @@ Não instanciar use cases ad hoc em rotas — sempre via container.
 Use cases estendem [`UseCaseMasterPort`](../src/masterPorts/UseCase.masterport.ts):
 
 1. `validate(input)` — regras de entrada
-2. `execute(input, { prisma })` — lógica de domínio
+2. `execute(input, { prisma, afterCommit })` — lógica de domínio
 3. `run(input)` — orquestra validate + client Prisma + logging
 
 **Transações:**
 
 - Default `transactional = true` → `$transaction` (mutações Mongo puras).
+- Em conflito de escrita (P2034) a transação roda de novo, até 5 tentativas no total, e depois responde 409 `CONCURRENT_WRITE`. Por isso e-mail e outros efeitos externos vão em `injectables.afterCommit(...)`, que roda uma vez, depois do commit; chamada externa que precisa vir antes usa `runExternalCallThenTransaction`. Não engula erro de escrita dentro da transação: o Mongo já a cancelou.
 - Leituras puras, e use cases que chamam serviço externo em volta de uma única escrita, usam `transactional = false` → sem TX.
 - Uploads/deletes com Spaces override `transactional = false` e usam **fases** ADR-007 (`src/utils/workUnitPhases.ts`).
 

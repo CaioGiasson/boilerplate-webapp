@@ -64,19 +64,17 @@ export async function completeLogin(input: {
 
 	const isNewDevice = user.lastLoginDevice == null || user.lastLoginDevice !== device
 	if (user.emailVerifiedAt && isNewDevice) {
-		try {
-			const mail = buildNewLoginMail()
-			await input.emailService.send({ to: user.email, subject: mail.subject, text: mail.text })
-		} catch (error: unknown) {
-			LogManager.error('Failed to send new-login email', error)
-		}
+		injectables.afterCommit(async () => {
+			try {
+				const mail = buildNewLoginMail()
+				await input.emailService.send({ to: user.email, subject: mail.subject, text: mail.text })
+			} catch (error: unknown) {
+				LogManager.error('Failed to send new-login email', error)
+			}
+		})
 	}
 
-	try {
-		await new UserRepository(injectables.prisma).updateLastLoginDevice(user.id, device)
-	} catch (error: unknown) {
-		LogManager.error('Failed to persist lastLoginDevice after login', error)
-	}
+	await new UserRepository(injectables.prisma).updateLastLoginDevice(user.id, device)
 
 	return {
 		kind: 'session',

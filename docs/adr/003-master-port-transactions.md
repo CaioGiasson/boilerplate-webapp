@@ -12,6 +12,7 @@ Use cases frequentemente fazem múltiplos writes (User + File + Image). Precisam
 - Todo use case estende `UseCaseMasterPort<Input, Output>`.
 - `run()` executa `validate()` e depois `execute()` dentro de `runInTransaction()` (ou `runWithoutTransaction` se `transactional = false`).
 - Repositories recebem `Prisma.TransactionClient` via `injectables.prisma`.
+- Conflito de escrita (P2034): `runInTransaction` repete a transação, com espera aleatória curta, e responde 409 `CONCURRENT_WRITE` depois de 5 tentativas. Efeitos externos saem por `injectables.afterCommit`, uma vez só, depois do commit (2026-12-25).
 - Proibido usar root client dentro de `execute` para writes de domínio na mesma UoW — **exceção:** fases storage documentadas em ADR-007 (`workUnitPhases.ts`).
 
 ## Consequências
@@ -24,6 +25,7 @@ Use cases frequentemente fazem múltiplos writes (User + File + Image). Precisam
 ### Negativas
 
 - O padrão é abrir TX, inclusive em GETs que não o desligam — overhead em leituras (DATA-05). _Resolvido:_ leituras puras usam `transactional = false`, e `tests/conventions/useCaseTransactions.test.ts` acusa leitura que abre TX e use case sem TX com mais de uma escrita.
+- Depois do commit, uma falha de e-mail não desfaz os dados. Onde o fluxo depende do e-mail, o use case trata a falha (ex.: `sendEmailChallenge` devolve a validade do código anterior quando o novo não chega a sair).
 - Curva de aprendizado para novos contribuidores.
 
 ## Referências

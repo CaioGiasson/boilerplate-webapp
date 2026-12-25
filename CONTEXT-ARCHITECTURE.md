@@ -24,6 +24,7 @@ HTTP: app/api → controller → useCase → (services | repositories)
 
 - `UseCaseMasterPort.run()` abre `$transaction` por padrão. Use case de **leitura** ou que **chama serviço externo** sobrescreve `get transactional() { return false }` (então `execute` recebe o client raiz).
 - **Chamada externa nunca dentro de `$transaction`** (Spaces, OpenAI, push): fases em `utils/workUnitPhases.ts` (`runStorageUploadThenTransaction`).
+- Em conflito de escrita (P2034) a transação roda de novo, até 5 tentativas no total, e depois responde 409 `CONCURRENT_WRITE`. Por isso e-mail e outros efeitos externos vão em `injectables.afterCommit(...)`, que roda uma vez, depois do commit; chamada externa que precisa vir antes usa `runExternalCallThenTransaction`. Não engula erro de escrita dentro da transação: o Mongo já a cancelou. `tests/conventions/effectsAfterCommit.test.ts` confere os efeitos.
 - Repository não chama `getPrismaClient()`/`new PrismaClient()` no meio de uma TX (lição "Root Prisma client fora da transação").
 - Registros que precisam sobreviver ao rollback (ex.: `AiLog`) usam `runWithoutTransaction` por um recorder próprio.
 

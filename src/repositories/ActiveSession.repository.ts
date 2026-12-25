@@ -59,11 +59,11 @@ export default class ActiveSessionRepository {
 		}
 	}
 
+	/** Só as não vencidas; as vencidas são apagadas pelo `retention-purge`. */
 	async listByUserId(userId: string): Promise<ActiveSessionRecord[]> {
 		try {
-			await this.purgeExpired()
 			return await this.prisma.activeSession.findMany({
-				where: { userId },
+				where: { userId, exp: { gte: new Date() } },
 				orderBy: { createdAt: 'desc' },
 			})
 		} catch (error: unknown) {
@@ -132,16 +132,6 @@ export default class ActiveSessionRepository {
 			return row !== null
 		} catch (error: unknown) {
 			throw new RepositoryError('Failed to check active session', error)
-		}
-	}
-
-	async purgeExpired(): Promise<void> {
-		try {
-			await this.prisma.activeSession.deleteMany({
-				where: { exp: { lt: new Date() } },
-			})
-		} catch {
-			// best-effort
 		}
 	}
 }

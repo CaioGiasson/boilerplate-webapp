@@ -30,6 +30,20 @@ describe('workUnitPhases', () => {
 		})
 	})
 
+	it('efeito que falha depois do commit não marca o arquivo como órfão', async () => {
+		const compensateStorage = jest.fn(async () => undefined)
+		const running = runStorageUploadThenTransaction({
+			storageUpload: async () => ({ fileId: 'f1' }),
+			transactionPhase: async ({ afterCommit }) => {
+				afterCommit(async () => Promise.reject(new Error('e-mail fora do ar')))
+			},
+			compensateStorage,
+		})
+
+		await expect(running).rejects.toThrow('e-mail fora do ar')
+		expect(compensateStorage).not.toHaveBeenCalled()
+	})
+
 	it('runStorageUploadThenTransaction runs afterTransaction on success', async () => {
 		const afterTransaction = jest.fn(async () => undefined)
 

@@ -1,15 +1,18 @@
 import type { Prisma } from '@prisma/client'
-import { runInTransaction, runWithoutTransaction } from '@/managers/Db.manager'
+import { runInTransaction, runWithoutTransaction, type AfterCommit } from '@/managers/Db.manager'
 import LogManager from '@/managers/Log.manager'
 
 export type Injectables = {
 	prisma: Prisma.TransactionClient
+	/** E-mail, push e qualquer efeito externo: a transação pode ser repetida, o efeito não. */
+	afterCommit: AfterCommit
 }
 
 export default abstract class UseCaseMasterPort<Input, Output> {
 	/**
 	 * When `false`, the use case runs against the root Prisma client without `$transaction`.
 	 * Override on read-only use cases (list/get) and on those that call an external service around a single write.
+	 * In a transaction `execute` may run more than once (write conflict): external effects go in `afterCommit`.
 	 * Keep `true` for multi-write mutations (checked by `tests/conventions/useCaseTransactions.test.ts`).
 	 */
 	protected get transactional(): boolean {
@@ -26,12 +29,12 @@ export default abstract class UseCaseMasterPort<Input, Output> {
 		try {
 			await this.validate(input)
 			if (this.transactional) {
-				output = await runInTransaction(async (prisma) => {
-					return this.execute(input, { prisma })
+				output = await runInTransaction(async (prisma, afterCommit) => {
+					return this.execute(input, { prisma, afterCommit })
 				})
 			} else {
-				output = await runWithoutTransaction(async (prisma) => {
-					return this.execute(input, { prisma: prisma as Prisma.TransactionClient })
+				output = await runWithoutTransaction(async (prisma, afterCommit) => {
+					return this.execute(input, { prisma: prisma as Prisma.TransactionClient, afterCommit })
 				})
 			}
 		} catch (error: unknown) {

@@ -54,16 +54,18 @@ export default class ForgotPassword extends UseCaseMasterPort<Input, Output> {
 				locale: input.locale?.trim() || 'en',
 				token,
 			})
-			try {
-				await this.emailService.send({
-					to: user.email,
-					subject: mail.subject,
-					text: mail.text,
-				})
-			} catch (error: unknown) {
-				// Always same HTTP outcome (SEC-I03); do not leak delivery failure.
-				LogManager.error('Failed to send password-reset email', error)
-			}
+			injectables.afterCommit(async () => {
+				try {
+					await this.emailService.send({
+						to: user.email,
+						subject: mail.subject,
+						text: mail.text,
+					})
+				} catch (error: unknown) {
+					// Always same HTTP outcome (SEC-I03); do not leak delivery failure.
+					LogManager.error('Failed to send password-reset email', error)
+				}
+			})
 		}
 
 		return { ok: true }

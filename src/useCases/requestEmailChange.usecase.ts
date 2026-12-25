@@ -8,6 +8,7 @@ import { buildEmailVerificationMail } from '@/utils/emailMessages'
 import { createEmailToken, emailTokenExpiresAt } from '@/utils/emailToken'
 import { verifyPassword } from '@/utils/password'
 import { toPublicUserWithSignedPhoto } from '@/utils/publicUserAccess'
+import { sendEmailChallenge } from '@/utils/sendEmailChallenge'
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
@@ -96,11 +97,14 @@ export default class RequestEmailChange extends UseCaseMasterPort<Input, Output>
 			token,
 			purpose: 'change_old',
 		})
-		await this.emailService.send({
-			to: user.email,
-			subject: mail.subject,
-			text: mail.text,
-		})
+		injectables.afterCommit(() =>
+			sendEmailChallenge({
+				emailService: this.emailService,
+				message: { to: user.email, subject: mail.subject, text: mail.text },
+				previous: user,
+				sentHash: hash,
+			})
+		)
 
 		return {
 			user: await toPublicUserWithSignedPhoto(updated),

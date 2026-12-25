@@ -165,12 +165,8 @@ export default class CompleteGoogleRegistration extends UseCaseMasterPort<Input,
 			exp,
 		})
 
-		try {
-			const userRepository = new UserRepository(injectables.prisma)
-			await userRepository.updateLastLoginDevice(user.id, device)
-		} catch (error: unknown) {
-			LogManager.error('Failed to persist lastLoginDevice after Google registration', error)
-		}
+		const userRepository = new UserRepository(injectables.prisma)
+		await userRepository.updateLastLoginDevice(user.id, device)
 
 		return {
 			token,

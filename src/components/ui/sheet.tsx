@@ -30,7 +30,10 @@ const SheetContent = React.forwardRef<React.ElementRef<typeof DialogPrimitive.Co
 			<SheetOverlay />
 			<DialogPrimitive.Content
 				ref={ref}
-				className={cn('fixed inset-y-0 left-0 z-overlay h-full outline-none', className)}
+				className={cn(
+					'fixed inset-y-0 left-0 z-overlay h-full bg-surface pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)] outline-none',
+					className
+				)}
 				{...props}
 				onInteractOutside={(event) => {
 					if (isPortaledLayerEventTarget(event.target)) {
@@ -50,7 +53,7 @@ const SheetContent = React.forwardRef<React.ElementRef<typeof DialogPrimitive.Co
 				<DialogPrimitive.Title className="sr-only">{title}</DialogPrimitive.Title>
 				<DialogPrimitive.Description className="sr-only">{title}</DialogPrimitive.Description>
 				{children}
-				<DialogPrimitive.Close className="touch-target absolute top-3 left-[4.5rem] rounded-md border border-border bg-surface p-2 text-foreground shadow">
+				<DialogPrimitive.Close className="touch-target absolute top-[calc(0.75rem+env(safe-area-inset-top))] left-[calc(4.5rem+env(safe-area-inset-left))] rounded-md border border-border bg-surface p-2 text-foreground shadow">
 					<X className="h-4 w-4" />
 					<span className="sr-only">{closeLabel}</span>
 				</DialogPrimitive.Close>

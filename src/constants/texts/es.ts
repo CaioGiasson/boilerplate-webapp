@@ -18,7 +18,6 @@ const es: AppMessages = {
 	nav: {
 		home: 'Inicio',
 		settings: 'Configuración',
-		openMenu: 'Abrir menú',
 		closeMenu: 'Cerrar menú',
 		menu: 'Menú',
 		account: 'Cuenta',

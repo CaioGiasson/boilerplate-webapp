@@ -52,12 +52,18 @@ export function ImpersonationBanner() {
 
 	React.useEffect(() => {
 		const root = document.documentElement
-		if (!expiresAt || !ref.current) {
+		const banner = ref.current
+		if (!expiresAt || !banner) {
 			root.style.removeProperty(APP_BANNER_HEIGHT_VAR)
 			return
 		}
-		root.style.setProperty(APP_BANNER_HEIGHT_VAR, `${ref.current.offsetHeight}px`)
+		const publish = () => root.style.setProperty(APP_BANNER_HEIGHT_VAR, `${banner.offsetHeight}px`)
+		publish()
+		// Girar o aparelho muda a quebra de linha e a área segura, que é só `padding`.
+		const observer = new ResizeObserver(publish)
+		observer.observe(banner, { box: 'border-box' })
 		return () => {
+			observer.disconnect()
 			root.style.removeProperty(APP_BANNER_HEIGHT_VAR)
 		}
 	}, [expiresAt])
@@ -69,7 +75,7 @@ export function ImpersonationBanner() {
 			ref={ref}
 			role="status"
 			aria-label={t('sessionActive')}
-			className="flex flex-wrap items-center justify-center gap-3 bg-destructive px-4 py-2 text-sm text-white"
+			className="flex flex-wrap items-center justify-center gap-3 bg-destructive px-4 pt-[calc(0.5rem+env(safe-area-inset-top))] pb-2 text-sm text-white"
 			data-testid="impersonation-banner"
 		>
 			<Icon icon={TriangleAlert} className="h-4 w-4" />

@@ -321,9 +321,18 @@ export const DS_CATALOG: DsCatalogEntry[] = [
 		id: 'Modal',
 		name: 'Modal',
 		category: 'feedback',
-		description: 'Accessible dialog (focus trap, Escape, overlay click) with title, body and footer actions.',
+		description:
+			'Accessible dialog (focus trap, Escape, overlay click) with title, body and footer actions. Bottom sheet on phones.',
 		importLine: "import { Modal } from '@/design-system'",
-		keywords: ['dialog', 'overlay', 'confirm', 'popup'],
+		keywords: ['dialog', 'overlay', 'confirm', 'popup', 'bottom sheet', 'mobile'],
+	},
+	{
+		id: 'TabBar',
+		name: 'TabBar',
+		category: 'navigation',
+		description: 'Mobile bottom navigation: links to the main destinations and buttons for menus.',
+		importLine: "import { TabBar, TabBarItem } from '@/design-system'",
+		keywords: ['mobile', 'bottom', 'nav', 'tab', 'phone'],
 	},
 	{
 		id: 'Tabs',

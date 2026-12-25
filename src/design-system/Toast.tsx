@@ -160,7 +160,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
 							// Fica na página antes do primeiro toast, senão o leitor de tela não o anuncia; e com
 							// um modal aberto o Radix esconde tudo fora dele, menos `aria-live`.
 							aria-live="polite"
-							className="pointer-events-none fixed top-4 right-4 left-4 z-toast mx-auto flex max-w-md flex-col gap-2"
+							className="pointer-events-none fixed top-[calc(1rem+env(safe-area-inset-top))] right-4 left-4 z-toast mx-auto flex max-w-md flex-col gap-2"
 						>
 							{toasts.map((item) => (
 								<Toast

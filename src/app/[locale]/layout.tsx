@@ -31,6 +31,8 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = {
 	themeColor: PWA_THEME_COLOR,
+	// O app usa a tela inteira e desvia do recorte e da barra do sistema com `env(safe-area-inset-*)`.
+	viewportFit: 'cover',
 }
 
 type LocaleLayoutProps = {

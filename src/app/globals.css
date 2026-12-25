@@ -36,6 +36,7 @@
 	--radius-lg: var(--radius);
 	--animate-accordion-down: accordion-down 0.2s ease-out;
 	--animate-accordion-up: accordion-up 0.2s ease-out;
+	--animate-sheet-up: sheet-up 0.2s ease-out;
 	--animate-toast-slide-down: toast-slide-down 0.2s ease-out;
 	--animate-toast-slide-up: toast-slide-up 0.2s ease-in forwards;
 	--animate-toast-progress: toast-progress linear forwards;
@@ -89,6 +90,12 @@
 	}
 	to {
 		height: 0;
+	}
+}
+
+@keyframes sheet-up {
+	from {
+		transform: translateY(100%);
 	}
 }
 

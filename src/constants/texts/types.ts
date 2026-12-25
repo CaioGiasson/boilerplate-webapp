@@ -22,7 +22,6 @@ export type AppMessages = {
 	nav: {
 		home: string
 		settings: string
-		openMenu: string
 		closeMenu: string
 		menu: string
 		account: string

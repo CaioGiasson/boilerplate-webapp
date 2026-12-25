@@ -29,7 +29,19 @@ describe('formatRemaining', () => {
 	})
 })
 
+let bannerResized = () => {}
+
 describe('ImpersonationBanner', () => {
+	beforeAll(() => {
+		;(globalThis as { ResizeObserver?: unknown }).ResizeObserver = class {
+			constructor(callback: () => void) {
+				bannerResized = callback
+			}
+			observe() {}
+			disconnect() {}
+		}
+	})
+
 	beforeEach(() => {
 		jest.useFakeTimers()
 		jest.setSystemTime(new Date('2026-10-26T12:00:00.000Z'))
@@ -47,6 +59,21 @@ describe('ImpersonationBanner', () => {
 
 		expect(container.innerHTML).toBe('')
 		unmount()
+	})
+
+	it('publica a altura de novo quando ela muda, como ao girar o aparelho', () => {
+		currentUser = { nickname: 'bob', impersonation: { expiresAt: '2026-10-26T12:10:00.000Z' } }
+		const { container, unmount } = renderInJsdom(<ImpersonationBanner />)
+		const height = () => document.documentElement.style.getPropertyValue('--app-banner-h')
+		expect(height()).toBe('0px')
+
+		Object.defineProperty(container.querySelector('[data-testid="impersonation-banner"]'), 'offsetHeight', {
+			value: 87,
+		})
+		bannerResized()
+		expect(height()).toBe('87px')
+		unmount()
+		expect(height()).toBe('')
 	})
 
 	it('mostra o alvo, o tempo restante e sai pelo botão', () => {

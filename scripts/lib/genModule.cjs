@@ -161,11 +161,12 @@ function repositoryFile(spec) {
 	const dataFields = spec.fields.map((field) => `\t${field.name}${field.optional ? '?' : ''}: ${tsType(field)}`)
 	const search = searchField(spec)
 	const searchClause = search
-		? `...(input.q ? { ${search.name}: { contains: input.q, mode: 'insensitive' as const } } : {}),\n\t\t\t\t\t`
+		? `...(input.q ? { ${search.name}: { contains: escapeRegex(input.q), mode: 'insensitive' as const } } : {}),\n\t\t\t\t\t`
 		: ''
+	const searchImport = search ? "import { escapeRegex } from '@/utils/escapeRegex'\n" : ''
 	return `import type { Prisma } from '@prisma/client'
 import { RepositoryError } from '@/errors'
-import { keysetOrderBy, keysetWhere, type KeysetCursor, type PageOrder } from '@/utils/pagination'
+${searchImport}import { keysetOrderBy, keysetWhere, type KeysetCursor, type PageOrder } from '@/utils/pagination'
 import type { ${spec.Name}Record } from '@/repositories/${spec.Name}.dto'
 
 export type { ${spec.Name}Record } from '@/repositories/${spec.Name}.dto'

@@ -189,7 +189,8 @@ export function useProfileForm(): ProfileFormModel | { ready: false } {
 
 		setNicknameStatus('idle')
 		const trimmed = nickname.trim()
-		if (!trimmed || canonicalizeNickname(trimmed) === canonicalizeNickname(user.nickname)) {
+		// Durante o salvamento o apelido novo já pode ser o da própria conta, e a checagem diria "em uso".
+		if (saving || !trimmed || canonicalizeNickname(trimmed) === canonicalizeNickname(user.nickname)) {
 			return
 		}
 
@@ -207,7 +208,7 @@ export function useProfileForm(): ProfileFormModel | { ready: false } {
 			current = false
 			window.clearTimeout(handle)
 		}
-	}, [nickname, user])
+	}, [nickname, user, saving])
 
 	const loadSessions = React.useCallback(async () => {
 		setSessionsLoading(true)
@@ -344,6 +345,8 @@ export function useProfileForm(): ProfileFormModel | { ready: false } {
 				nickname,
 				...(photoRemoved && !pendingPhoto ? { photoUrl: null } : {}),
 			})
+			// Antes da foto: se o envio dela falhar, o resto já está salvo e a tela precisa saber.
+			setUser(updated)
 
 			if (pendingPhoto) {
 				const dataUrl = await readFileAsDataUrl(pendingPhoto)
@@ -353,11 +356,10 @@ export function useProfileForm(): ProfileFormModel | { ready: false } {
 				}
 				setPendingPhoto(null)
 				setPhotoPreviewUrl(null)
+				setUser(updated)
 			}
 
 			setPhotoRemoved(false)
-
-			setUser(updated)
 			toast({ variant: 'success', title: t('successProfile') })
 		} catch (error: unknown) {
 			const title =

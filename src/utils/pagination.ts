@@ -45,6 +45,8 @@ export const pageQuerySchema = z.object({
 		.string()
 		.trim()
 		.max(PAGE_QUERY_MAX_LENGTH)
+		// O MongoDB recusa NUL em expressão regular, e a busca vira uma.
+		.refine((value) => !value.includes('\0'), 'Invalid search text')
 		.optional()
 		.transform((value) => value || undefined),
 	order: z.enum(['asc', 'desc']).default('desc'),

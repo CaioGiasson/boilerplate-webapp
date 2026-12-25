@@ -1,5 +1,10 @@
-/** Vai na resposta, para quem chamou a API: só o que essa pessoa pode ver. */
-export type AppErrorData = Readonly<Record<string, unknown>>
+type AppErrorValue = string | number | boolean | null
+
+/**
+ * Vai na resposta, para quem chamou a API: só o que essa pessoa pode ver.
+ * Só valores simples, para um registro inteiro do banco não passar por engano.
+ */
+export type AppErrorData = Readonly<Record<string, AppErrorValue | readonly AppErrorValue[]>>
 
 export type AppErrorParams = {
 	message: string

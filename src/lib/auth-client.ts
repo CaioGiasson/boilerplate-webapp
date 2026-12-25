@@ -216,11 +216,8 @@ export async function checkNicknameExists(nickname: string): Promise<boolean> {
 	if (response.status === 404) {
 		return false
 	}
-	if (response.status === 200) {
-		return true
-	}
-	const payload = (await response.json()) as { message?: string }
-	throw new ApiClientError(payload.message || 'Nickname check failed')
+	await parseApi(response)
+	return true
 }
 
 export async function updateProfileRequest(

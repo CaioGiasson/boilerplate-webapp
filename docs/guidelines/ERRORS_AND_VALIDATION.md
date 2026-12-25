@@ -56,7 +56,7 @@ if (error instanceof ApiClientError && error.code === 'PLAN_LIMIT_REACHED') {
 }
 ```
 
-- `data` chega a quem chamou a API: nada de id interno, dado de outra pessoa ou detalhe da falha.
+- `data` chega a quem chamou a API: nada de id interno, dado de outra pessoa ou detalhe da falha. Só aceita valores simples (texto, número, booleano, nulo) e listas deles.
 - Sem código próprio, valem os padrões (`FORBIDDEN`, `NOT_FOUND`, `CONFLICT`, `RATE_LIMITED`). Trocar o código de um erro que já existe quebra quem depende dele.
 - Código novo entra na descrição da resposta da rota em `docs/openapi.yaml`.
 

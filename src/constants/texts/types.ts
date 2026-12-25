@@ -305,6 +305,17 @@ export type AppMessages = {
 		network: string
 		generic: string
 	}
+	files: {
+		choose: string
+		hint: string
+		list: string
+		waiting: string
+		done: string
+		remove: string
+		retry: string
+		quotaExceeded: string
+		rejected: string
+	}
 	home: {
 		title: string
 		description: string

@@ -39,7 +39,7 @@ After login/register, the session cookie (`app-session`) is stored automatically
 | [admin/admin.http](./admin/admin.http)                                 | Admin users list, audit log, impersonation token, `POST /auth/impersonate`   |
 | [ai/ai.http](./ai/ai.http)                                             | `POST /api/v1/ai/summaries` (Server-Sent Events)                             |
 | [images/images.http](./images/images.http)                             | List, create, CRUD, visibility, report, import, tags                         |
-| [files/files.http](./files/files.http)                                 | Direct upload to the storage: ask for the URL, confirm                       |
+| [files/files.http](./files/files.http)                                 | Direct upload to the storage: ask for the URL, confirm, give up              |
 | [examples/recoverOrGenerate.http](./examples/recoverOrGenerate.http)   | `GET /api/v1/examples` (dev only)                                            |
 
 ## Route inventory (`src/app/api`)
@@ -92,6 +92,7 @@ After login/register, the session cookie (`app-session`) is stored automatically
 | GET    | `/api/v1/images/tags`                          | Conditional            | `v1/images/tags/route.ts`                          |
 | POST   | `/api/v1/files/uploads`                        | Yes                    | `v1/files/uploads/route.ts`                        |
 | POST   | `/api/v1/files/uploads/[id]/complete`          | Yes (owner)            | `v1/files/uploads/[id]/complete/route.ts`          |
+| DELETE | `/api/v1/files/uploads/[id]`                   | Yes (owner)            | `v1/files/uploads/[id]/route.ts`                   |
 | GET    | `/api/v1/nickname/[nickname]`                  | Yes                    | `v1/nickname/[nickname]/route.ts`                  |
 | GET    | `/api/v1/users/[id]`                           | Yes (self)             | `v1/users/[id]/route.ts`                           |
 | PATCH  | `/api/v1/users/[id]`                           | Yes (self)             | `v1/users/[id]/route.ts`                           |

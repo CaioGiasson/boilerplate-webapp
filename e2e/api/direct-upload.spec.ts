@@ -69,6 +69,17 @@ test('cota: pedidos ao mesmo tempo não passam do limite', async ({ request }) =
 	expect(statuses.filter((status) => status !== 201 && status !== 403)).toEqual([])
 })
 
+test('desistir devolve a reserva à cota', async ({ request }) => {
+	const user = newUser()
+	await register(request, user)
+	const { fileId } = await send(request, user, PDF)
+	const discard = () => request.delete(`/api/v1/files/uploads/${fileId}`, { headers: headersFor(user) })
+	expect([(await discard()).status(), (await discard()).status()]).toEqual([204, 204])
+	expect((await complete(request, user, fileId)).status()).toBe(404)
+	const file = await prismaClient().file.findUniqueOrThrow({ where: { id: fileId } })
+	expect(file.status).toBe('orphan')
+})
+
 test('exige sessão, e ninguém confirma o envio de outra pessoa', async ({ request, playwright, baseURL }) => {
 	const anonymous = await playwright.request.newContext({ baseURL })
 	expect((await ask(anonymous, newUser())).status()).toBe(401)
@@ -80,4 +91,6 @@ test('exige sessão, e ninguém confirma o envio de outra pessoa', async ({ requ
 	const other = newUser()
 	await register(request, other)
 	expect((await complete(request, other, fileId)).status()).toBe(404)
+	const stolen = await request.delete(`/api/v1/files/uploads/${fileId}`, { headers: headersFor(other) })
+	expect(stolen.status()).toBe(404)
 })

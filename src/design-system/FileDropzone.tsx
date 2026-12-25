@@ -62,10 +62,14 @@ export function FileDropzone({
 				accept={accept}
 				multiple={multiple}
 				disabled={disabled}
+				// O botão abaixo abre o mesmo seletor: o teclado não precisa parar nos dois.
+				tabIndex={-1}
 				className="sr-only"
 				data-testid={testId}
 				onChange={(event) => {
 					if (event.target.files) mergeFiles(event.target.files)
+					// Senão, escolher de novo o mesmo arquivo não dispara o evento.
+					event.target.value = ''
 				}}
 			/>
 			<button

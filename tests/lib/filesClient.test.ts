@@ -43,12 +43,16 @@ class FakeRequest {
 describe('uploadFile', () => {
 	const file = new File(['%PDF-'], 'a.pdf', { type: 'application/pdf' })
 	const fetchMock = jest.fn()
+	/** Os passos pedidos ao servidor, sem o corpo. */
+	const steps = () =>
+		fetchMock.mock.calls.map(([url, init]) => `${init.method} ${url.replace('/api/v1/files/uploads', '')}`)
 
 	beforeEach(() => {
 		FakeRequest.answerStatus = 200
 		global.XMLHttpRequest = FakeRequest as never
 		global.fetch = fetchMock.mockReset() as never
 		fetchMock.mockResolvedValueOnce(answer({ upload })).mockResolvedValueOnce(answer({ file: { id: 'f1' } }))
+		fetchMock.mockResolvedValue({ status: 204 })
 	})
 
 	it('autoriza, envia com os cabeçalhos assinados, informa o progresso e confirma', async () => {
@@ -66,7 +70,78 @@ describe('uploadFile', () => {
 	it('recusa do armazenamento não chega à confirmação', async () => {
 		FakeRequest.answerStatus = 403
 		await expect(uploadFile(file)).rejects.toMatchObject({ code: 'STORAGE_REFUSED', status: 403 })
-		expect(fetchMock).toHaveBeenCalledTimes(1)
+		expect(steps()).toEqual(['POST ', 'DELETE /f1'])
+	})
+
+	describe('confirmação que se perde', () => {
+		beforeEach(() => jest.useFakeTimers())
+		afterEach(() => jest.useRealTimers())
+
+		it('repete só a confirmação, sem reenviar o arquivo', async () => {
+			fetchMock.mockReset().mockResolvedValueOnce(answer({ upload }))
+			fetchMock.mockRejectedValueOnce(new TypeError('Failed to fetch'))
+			fetchMock.mockResolvedValueOnce(answer({ file: { id: 'f1' } }))
+			const sending = uploadFile(file)
+			await jest.advanceTimersByTimeAsync(2_000)
+			await expect(sending).resolves.toEqual({ id: 'f1' })
+			expect(steps()).toEqual(['POST ', 'POST /f1/complete', 'POST /f1/complete'])
+		})
+
+		it('desiste depois de repetir duas vezes, e na hora quando o servidor recusa', async () => {
+			fetchMock.mockReset().mockResolvedValueOnce(answer({ upload })).mockRejectedValue(new TypeError('x'))
+			const sending = expect(uploadFile(file)).rejects.toMatchObject({ code: 'NETWORK' })
+			await jest.advanceTimersByTimeAsync(7_000)
+			await sending
+			expect(steps().filter((step) => step.endsWith('/complete'))).toHaveLength(3)
+
+			const refused = { status: 400, ok: false, json: async () => ({ success: false, code: 'UPLOAD_REJECTED' }) }
+			fetchMock.mockReset().mockResolvedValueOnce(answer({ upload })).mockResolvedValue(refused)
+			await expect(uploadFile(file)).rejects.toMatchObject({ code: 'UPLOAD_REJECTED' })
+			expect(steps()).toEqual(['POST ', 'POST /f1/complete', 'DELETE /f1'])
+		})
+	})
+
+	describe('limite do servidor', () => {
+		const limited = (seconds: string | null) => ({ status: 429, headers: { get: () => seconds } })
+		const denied = { success: false, code: 'RATE_LIMITED', message: 'x' }
+		beforeEach(() => jest.useFakeTimers())
+		afterEach(() => jest.useRealTimers())
+
+		it('espera o Retry-After e repete só o passo recusado', async () => {
+			fetchMock.mockReset().mockResolvedValueOnce(answer({ upload })).mockResolvedValueOnce(limited('5'))
+			fetchMock.mockResolvedValueOnce(answer({ file: { id: 'f1' } }))
+			const sending = uploadFile(file)
+
+			await jest.advanceTimersByTimeAsync(4_900)
+			expect(fetchMock).toHaveBeenCalledTimes(2)
+			await jest.advanceTimersByTimeAsync(200)
+			await expect(sending).resolves.toEqual({ id: 'f1' })
+		})
+
+		it('cancelar interrompe a espera', async () => {
+			fetchMock.mockReset().mockResolvedValue(limited('30'))
+			const controller = new AbortController()
+			const sending = expect(uploadFile(file, { signal: controller.signal })).rejects.toMatchObject({
+				code: 'ABORTED',
+			})
+			await jest.advanceTimersByTimeAsync(1_000)
+			controller.abort()
+			await sending
+			expect(jest.getTimerCount()).toBe(0)
+		})
+
+		it('sem prazo, ou depois de três esperas, devolve o erro', async () => {
+			const last = { ...limited('5'), ok: false, json: async () => denied }
+			fetchMock.mockReset().mockResolvedValue(last)
+			const sending = expect(uploadFile(file)).rejects.toMatchObject({ code: 'RATE_LIMITED' })
+			await jest.advanceTimersByTimeAsync(15_000)
+			await sending
+			expect(fetchMock).toHaveBeenCalledTimes(4)
+
+			fetchMock.mockReset().mockResolvedValue({ ...limited(null), ok: false, json: async () => denied })
+			await expect(uploadFile(file)).rejects.toMatchObject({ code: 'RATE_LIMITED' })
+			expect(fetchMock).toHaveBeenCalledTimes(1)
+		})
 	})
 
 	it('cancelar interrompe o envio', async () => {
@@ -77,7 +152,7 @@ describe('uploadFile', () => {
 		controller.abort()
 
 		await expect(sending).rejects.toMatchObject({ code: 'ABORTED' })
-		expect(fetchMock).toHaveBeenCalledTimes(1)
+		expect(steps()).toEqual(['POST ', 'DELETE /f1'])
 	})
 
 	it('cancelar durante a confirmação também vira ABORTED', async () => {
@@ -87,6 +162,8 @@ describe('uploadFile', () => {
 			controller.abort()
 			throw new DOMException('Aborted', 'AbortError')
 		})
+		fetchMock.mockResolvedValue({ status: 204 })
 		await expect(uploadFile(file, { signal: controller.signal })).rejects.toMatchObject({ code: 'ABORTED' })
+		expect(steps()).toEqual(['POST ', 'POST /f1/complete', 'DELETE /f1'])
 	})
 })

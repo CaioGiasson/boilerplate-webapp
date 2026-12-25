@@ -285,6 +285,14 @@ export const DS_CATALOG: DsCatalogEntry[] = [
 		keywords: ['crop', 'avatar', 'photo', 'zoom', 'upload'],
 	},
 	{
+		id: 'UploadList',
+		name: 'UploadList',
+		category: 'feedback',
+		description: 'Upload queue with progress, cancel and retry. Feed it with useUploadQueue.',
+		importLine: "import { UploadList } from '@/design-system'",
+		keywords: ['queue', 'batch', 'progress', 'files'],
+	},
+	{
 		id: 'StorageProgressBar',
 		name: 'StorageProgressBar',
 		category: 'feedback',

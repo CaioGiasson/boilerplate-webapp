@@ -21,6 +21,7 @@ import ForgotPassword from '@/useCases/forgotPassword.usecase'
 import ResetPassword from '@/useCases/resetPassword.usecase'
 import ListUserSessions from '@/useCases/listUserSessions.usecase'
 import CompleteFileUpload from '@/useCases/completeFileUpload.usecase'
+import DiscardFileUpload from '@/useCases/discardFileUpload.usecase'
 import RequestFileUpload from '@/useCases/requestFileUpload.usecase'
 import GetUserStorageStats from '@/useCases/getUserStorageStats.usecase'
 import RevokeUserSession from '@/useCases/revokeUserSession.usecase'
@@ -79,6 +80,7 @@ export type AppDependencies = {
 	getUserStorageStatsUseCase: GetUserStorageStats
 	requestFileUploadUseCase: RequestFileUpload
 	completeFileUploadUseCase: CompleteFileUpload
+	discardFileUploadUseCase: DiscardFileUpload
 	revokeUserSessionUseCase: RevokeUserSession
 	revokeOtherUserSessionsUseCase: RevokeOtherUserSessions
 	startGoogleOAuthUseCase: StartGoogleOAuth
@@ -140,6 +142,7 @@ export function getDependencies(): AppDependencies {
 	const getUserStorageStatsUseCase = new GetUserStorageStats()
 	const requestFileUploadUseCase = new RequestFileUpload()
 	const completeFileUploadUseCase = new CompleteFileUpload()
+	const discardFileUploadUseCase = new DiscardFileUpload()
 	const revokeUserSessionUseCase = new RevokeUserSession()
 	const revokeOtherUserSessionsUseCase = new RevokeOtherUserSessions()
 	const startGoogleOAuthUseCase = new StartGoogleOAuth()
@@ -194,6 +197,7 @@ export function getDependencies(): AppDependencies {
 		getUserStorageStatsUseCase,
 		requestFileUploadUseCase,
 		completeFileUploadUseCase,
+		discardFileUploadUseCase,
 		revokeUserSessionUseCase,
 		revokeOtherUserSessionsUseCase,
 		startGoogleOAuthUseCase,

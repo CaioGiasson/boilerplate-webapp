@@ -321,6 +321,17 @@ const es: AppMessages = {
 		network: 'No se pudo conectar. Comprueba tu internet e inténtalo de nuevo.',
 		generic: 'No se pudo completar la operación.',
 	},
+	files: {
+		choose: 'Elige o arrastra los archivos',
+		hint: 'PDF de hasta 50 MB o MP4 de hasta 200 MB.',
+		list: 'Envíos',
+		waiting: 'En cola',
+		done: 'Enviado',
+		remove: 'Quitar {name} de la lista',
+		retry: 'Reintentar: {name}',
+		quotaExceeded: 'No hay espacio para este archivo en tu cuota.',
+		rejected: 'Tipo, tamaño o contenido no aceptado.',
+	},
 	home: {
 		title: 'Bienvenido',
 		description: 'Webapp inicial con autenticación, configuración, almacenamiento de archivos y correo.',

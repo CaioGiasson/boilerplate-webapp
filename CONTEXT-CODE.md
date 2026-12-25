@@ -9,16 +9,16 @@ Snapshot: **2026-12-25**. Os nomes saem do código; método, service ou use case
 ```
 src/
   app/                 App Router: [locale]/ (páginas), api/ (rotas finas), manifest.ts, global-error.tsx
-  components/          admin/ auth/ ds-catalog/ errors/ home/ layout/ legal/ notifications/ pwa/ settings/ ui/ (Radix)
+  components/          admin/ auth/ ds-catalog/ errors/ files/ (`FileUploader`) home/ layout/ legal/ notifications/ pwa/ settings/ ui/ (Radix)
   config/              env.ts (getters e validação), securityHeaders.ts
   constants/           app.ts (APP_NAME, APP_VERSION), texts/{pt,en,es,types}.ts, storageQuota.ts, userRole.ts, ...
   container/           dependencies.ts (composition root)
   controllers/         Admin Auth Example Notification Push User  (X.controller.ts + routes/*.route.ts)
   design-system/       componentes reutilizáveis (ver CONTEXT-DS.md)
   errors/              AppError e subclasses
-  hooks/               useMediaQuery, useUnreadNotificationCount
+  hooks/               useMediaQuery, useUnreadNotificationCount, useUploadQueue
   i18n/                routing, navigation, request
-  lib/                 clientes de API do browser (auth-client, push-client, notifications-client), readEventStream (SSE), turnstile (script do captcha), pwa/, image/, errors/
+  lib/                 clientes de API do browser (auth-client, push-client, notifications-client, files-client), uploadQueue, readEventStream (SSE), turnstile (script do captcha), pwa/, image/, errors/
   managers/            Cookies Db Error FeatureFlag Log Settings
   masterPorts/         UseCase.masterport.ts
   middleware/          auth.middleware.ts, rateLimit.middleware.ts, captcha.middleware.ts (`assertCaptcha`), uploadLimit.middleware.ts (`withUploadSlot`)
@@ -60,7 +60,7 @@ Todos recebem `Prisma.TransactionClient` e lançam `RepositoryError` em falha de
 | Service                           | Papel                                                                                                                                                                                                                                    |
 | --------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `Storage/Storage.service`         | S3/Spaces: `upload`, `deleteObject`, `getPresignedGetUrl`, `getPresignedPutUrl`, `readObjectStart`, `copyIfUnchanged`, `buildPublicUrl`, `keyFromCanonicalUrl` (`storage.port.ts`)                                                       |
-| `Storage/File.manager`            | `storeAvatar`, `storeImage` (normaliza + thumbnail), `requestDirectUpload`, `completeDirectUpload`, `orphanByUrl`, `deletePublishedByFileId`, `deleteAllOwnedObjectsByOwner`, `thumbnailKeyFor`                                          |
+| `Storage/File.manager`            | `storeAvatar`, `storeImage` (normaliza + thumbnail), `requestDirectUpload`, `completeDirectUpload`, `discardDirectUpload`, `orphanByUrl`, `deletePublishedByFileId`, `deleteAllOwnedObjectsByOwner`, `thumbnailKeyFor`                   |
 | `Storage/imageProcessor`          | `SharpImageProcessor` (`ImageProcessorPort`), `normalizeToWebp`, `resizeThumbnailWebp`, `isWebpBuffer`                                                                                                                                   |
 | `Storage/StorageUrl.service`      | URL assinada com cache; `withSignedPublicUser` (foto e thumbnail)                                                                                                                                                                        |
 | `Storage/RemoteFetch.service`     | `fetchImage` seguro contra SSRF                                                                                                                                                                                                          |
@@ -84,7 +84,7 @@ Todos recebem `Prisma.TransactionClient` e lançam `RepositoryError` em falha de
 | Google           | `startGoogleOAuth`, `handleGoogleOAuthCallback`, `completeGoogleRegistration`, `linkGoogleAccount`                                                                                      |
 | E-mail e senha   | `sendEmailVerification`, `confirmEmailChallenge`, `requestEmailChange`, `forgotPassword`, `resetPassword`, `changeUserPassword`                                                         |
 | Perfil           | `updateUserProfile`, `uploadUserPhoto`, `setUserSetting`, `getUserStorageStats`, `exportUserData`                                                                                       |
-| Arquivos         | `requestFileUpload`, `completeFileUpload` (envio direto ao Spaces)                                                                                                                      |
+| Arquivos         | `requestFileUpload`, `completeFileUpload`, `discardFileUpload` (envio direto ao Spaces)                                                                                                 |
 | Sessões          | `listUserSessions`, `revokeUserSession`, `revokeOtherUserSessions`                                                                                                                      |
 | Exclusão         | `deleteUserAccount`, `getAccountDeletionStatus`, `cancelAccountDeletion`, `keepAccountDeletion`                                                                                         |
 | 2FA              | `getTwoFactorStatus`, `beginTwoFactorSetup`, `enableTwoFactor`, `disableTwoFactor`, `regenerateRecoveryCodes`, `verifyTwoFactorLogin` (+ `shared/completeLogin`, `shared/secondFactor`) |

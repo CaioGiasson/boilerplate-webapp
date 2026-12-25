@@ -37,6 +37,8 @@ export type { ColorPalettePickerProps } from '@/design-system/ColorPalettePicker
 export { AppMultiSelect } from '@/design-system/MultiSelect'
 export type { AppMultiSelectProps } from '@/design-system/MultiSelect'
 export { StorageProgressBar } from '@/design-system/StorageProgressBar'
+export { UploadList } from '@/design-system/UploadList'
+export type { UploadListItem, UploadListProps } from '@/design-system/UploadList'
 export { ImageCropModal } from '@/design-system/ImageCropModal'
 export type { ImageCropModalProps } from '@/design-system/ImageCropModal'
 export { Badge } from '@/design-system/Badge'

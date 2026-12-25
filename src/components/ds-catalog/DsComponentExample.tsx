@@ -50,8 +50,11 @@ import {
 	TooltipContent,
 	TooltipProvider,
 	TooltipTrigger,
+	UploadList,
 	useToast,
 } from '@/design-system'
+import { useUploadQueue } from '@/hooks/useUploadQueue'
+import type { UploadFn } from '@/lib/uploadQueue'
 
 type DsComponentExampleProps = {
 	componentId: string
@@ -161,6 +164,8 @@ export function DsComponentExample({ componentId }: DsComponentExampleProps) {
 			return <MultiSelectDemo />
 		case 'ImageCropModal':
 			return <ImageCropModalDemo />
+		case 'UploadList':
+			return <UploadListDemo />
 		case 'StorageProgressBar':
 			return (
 				<div className="flex w-full max-w-xs flex-col gap-3">
@@ -266,6 +271,49 @@ function TagsInputDemo() {
 function FileDropzoneDemo() {
 	const [files, setFiles] = React.useState<File[]>([])
 	return <FileDropzone files={files} onFilesChange={setFiles} emptyLabel="Drop files here" accept="image/*" />
+}
+
+const NO_FILES: File[] = []
+
+/** Finge o envio: nada sai do navegador. Arquivo com "fail" no nome falha. */
+const simulateUpload: UploadFn<void> = async (file, { onProgress, signal }) => {
+	for (let step = 1; step <= 10; step += 1) {
+		await new Promise((resolve) => setTimeout(resolve, 200))
+		if (signal.aborted) throw new Error('Cancelled')
+		if (step === 5 && file.name.includes('fail')) throw new Error('Simulated failure')
+		onProgress(step / 10)
+	}
+}
+
+function UploadListDemo() {
+	const { items, add, remove, retry } = useUploadQueue(simulateUpload)
+	return (
+		<div className="flex w-full flex-col gap-3">
+			<FileDropzone
+				files={NO_FILES}
+				onFilesChange={add}
+				emptyLabel="Drop several files here"
+				hint='Simulated. A file with "fail" in the name fails.'
+				data-testid="upload-list-demo"
+			/>
+			<UploadList
+				items={items.map(({ id, file, status, progress }) => ({
+					id,
+					name: file.name,
+					status,
+					progress,
+					errorMessage: 'Upload failed',
+				}))}
+				label="Uploads"
+				waitingLabel="Queued"
+				doneLabel="Uploaded"
+				removeLabel={(name) => `Remove ${name}`}
+				retryLabel={(name) => `Retry ${name}`}
+				onRemove={remove}
+				onRetry={retry}
+			/>
+		</div>
+	)
 }
 
 function SearchBarDemo() {

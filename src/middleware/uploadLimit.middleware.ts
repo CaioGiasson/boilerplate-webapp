@@ -1,8 +1,10 @@
+import { UPLOADS_PER_USER } from '@/constants/uploadLimits'
 import { TooManyRequestsError } from '@/errors'
 
-/** Enviar e decodificar uma imagem segura o arquivo na memória: até ~160 MB para uma de 40 milhões de pixels. */
-export const UPLOADS_PER_USER = 2
-/** Teto do processo inteiro. Numa máquina com mais memória, pode subir. */
+/**
+ * Teto do processo inteiro. Enviar e decodificar uma imagem segura o arquivo na memória: até ~160 MB para uma de 40
+ * milhões de pixels. Numa máquina com mais memória, pode subir.
+ */
 export const UPLOADS_PER_PROCESS = 4
 const RETRY_AFTER_SECONDS = 5
 

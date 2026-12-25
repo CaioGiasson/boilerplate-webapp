@@ -21,7 +21,7 @@ O que muda para quem usa ou opera o app, por versão. Processo: [`docs/operators
 
 ### Alterado
 
-- No celular, a navegação passa para uma barra de abas no fim da tela, no lugar do cabeçalho com o botão de menu, e os modais abrem como folha inferior, que sobe com o teclado. No computador nada muda. **Ao atualizar**, se o seu projeto tem mais de um destino `main` em `src/constants/navigation.ts`, confira se a barra ainda cabe (até 5 itens).
+- No celular, a navegação passa para uma barra de abas no fim da tela, no lugar do cabeçalho com o botão de menu, e os modais abrem como folha inferior, que sobe com o teclado. No computador nada muda. **Ao atualizar**, se o seu projeto tem mais de dois destinos `main` em `src/constants/navigation.ts`, escolha quais vão para a barra: ela comporta 5 itens, e Notificações, Perfil e Menu já ocupam 3.
 - O app instalado ocupa a tela inteira do celular. Elemento seu preso à borda precisa desviar com `env(safe-area-inset-*)` ([`CONTEXT-DS.md`](CONTEXT-DS.md#celular)).
 - Jobs de tipos diferentes rodam ao mesmo tempo, um de cada tipo por instância; antes, era um por vez no total.
 - Conta criada pelo Google começa no idioma da tela do cadastro; antes, começava sempre em português.
@@ -38,7 +38,7 @@ O que muda para quem usa ou opera o app, por versão. Processo: [`docs/operators
 
 ### Corrigido
 
-- Fechar um modal devolve o foco ao botão que o abriu; antes, quem usa teclado ou leitor de tela voltava para o começo da página. O recorte de foto passa a prender o foco e a ser anunciado como diálogo.
+- Fechar um modal pelo teclado devolve o foco ao botão que o abriu; antes, o foco voltava para o começo da página. O recorte de foto passa a receber e a prender o foco.
 - Se só a foto do perfil falhar, a mensagem diz isso, em vez de "Nickname inválido". Armazenamento que não responde é abandonado em 15 s por tentativa, em vez de prender o envio para sempre.
 - No celular: o fim da tela não some mais atrás da barra do navegador, tocar num campo não dá zoom no iPhone, e botões e campos têm área de toque de 44 px. Notificações e admin não passam mais da borda da tela.
 - As datas saem no fuso do app (`APP_TIME_ZONE` em `src/constants/app.ts`, padrão `America/Sao_Paulo`), iguais no servidor e no navegador; com o servidor em UTC apareciam 3 h adiantadas. `init-project` aceita `--time-zone`.

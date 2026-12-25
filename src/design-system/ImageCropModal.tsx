@@ -52,7 +52,7 @@ export function ImageCropModal({
 			<DialogPrimitive.Title className="border-b border-border px-4 py-3 text-sm font-medium">
 				{title}
 			</DialogPrimitive.Title>
-			<div className="relative h-[min(50dvh,20rem)] w-full shrink-0 bg-muted">
+			<div className="relative h-[min(50dvh,20rem)] w-full bg-muted">
 				<Cropper
 					image={imageSrc}
 					crop={crop}

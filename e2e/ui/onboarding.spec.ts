@@ -68,7 +68,15 @@ test('foto de perfil é gravada no armazenamento e volta na tela', async ({ page
 
 	await page.goto('/pt/profile')
 	await page.getByTestId('profile-photo-input').setInputFiles({ name: 'f.png', mimeType: 'image/png', buffer: photo })
-	await page.getByRole('button', { name: t.profile.cropPhotoConfirm }).click()
+	const crop = page.getByRole('dialog')
+	const confirmCrop = crop.getByRole('button', { name: t.profile.cropPhotoConfirm })
+	await expect(confirmCrop).toBeEnabled()
+	expect(await crop.evaluate((element) => element.contains(document.activeElement))).toBe(true)
+	// Celular deitado: os botões continuam à vista.
+	await page.setViewportSize({ width: 740, height: 300 })
+	await expect(confirmCrop).toBeInViewport({ ratio: 1 })
+	await page.setViewportSize({ width: 1280, height: 720 })
+	await confirmCrop.click()
 
 	const save = page.getByRole('button', { name: t.profile.saveProfile })
 	await page.route('**/photo', (route) =>

@@ -52,12 +52,18 @@ export function ImpersonationBanner() {
 
 	React.useEffect(() => {
 		const root = document.documentElement
-		if (!expiresAt || !ref.current) {
+		const banner = ref.current
+		if (!expiresAt || !banner) {
 			root.style.removeProperty(APP_BANNER_HEIGHT_VAR)
 			return
 		}
-		root.style.setProperty(APP_BANNER_HEIGHT_VAR, `${ref.current.offsetHeight}px`)
+		const publish = () => root.style.setProperty(APP_BANNER_HEIGHT_VAR, `${banner.offsetHeight}px`)
+		publish()
+		// Girar o aparelho muda a quebra de linha e a área segura, que é só `padding`.
+		const observer = new ResizeObserver(publish)
+		observer.observe(banner, { box: 'border-box' })
 		return () => {
+			observer.disconnect()
 			root.style.removeProperty(APP_BANNER_HEIGHT_VAR)
 		}
 	}, [expiresAt])

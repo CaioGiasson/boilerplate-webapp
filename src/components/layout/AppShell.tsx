@@ -39,7 +39,7 @@ function ShellLayout({ children }: AppShellProps) {
 
 	return (
 		<div
-			className="flex h-[calc(100dvh-var(--app-banner-h,0px))] overflow-hidden bg-background pt-[max(0px,calc(env(safe-area-inset-top)-var(--app-banner-h,0px)))] pr-[env(safe-area-inset-right)] pl-[env(safe-area-inset-left)] text-foreground"
+			className="flex h-[calc(100dvh-var(--app-banner-h,0px))] overflow-hidden bg-background pt-[max(0px,calc(env(safe-area-inset-top)-var(--app-banner-h,0px)))] pr-[env(safe-area-inset-right)] pl-[env(safe-area-inset-left)] text-foreground md:pb-[env(safe-area-inset-bottom)]"
 			data-testid="app-shell"
 		>
 			<div className="hidden h-full shrink-0 md:flex">

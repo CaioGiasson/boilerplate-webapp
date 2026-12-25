@@ -15,7 +15,7 @@ import { NAV_ITEMS } from '@/constants/navigation'
 export function MobileTabBar({ unreadCount }: { unreadCount: number }) {
 	const t = useTranslations('nav')
 	const pathname = usePathname()
-	const { user } = useAuth()
+	const { user, loading } = useAuth()
 	const [menuOpen, setMenuOpen] = React.useState(false)
 
 	const tab = (href: React.ComponentProps<typeof Link>['href'] & string, label: string, icon: React.ReactNode) => (
@@ -41,7 +41,7 @@ export function MobileTabBar({ unreadCount }: { unreadCount: number }) {
 					)}
 					{tab('/profile', t('profile'), <Icon icon={User} />)}
 				</>
-			) : (
+			) : loading ? null : (
 				tab('/login', t('signIn'), <Icon icon={LogIn} />)
 			)}
 			<Sheet open={menuOpen} onOpenChange={setMenuOpen}>

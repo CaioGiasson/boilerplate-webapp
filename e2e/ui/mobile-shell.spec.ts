@@ -38,18 +38,39 @@ test.describe('celular', () => {
 		await expect(modal).toHaveAccessibleDescription('This action cannot be undone.')
 		expect(await modal.evaluate((element) => element.contains(document.activeElement))).toBe(true)
 
-		await setKeyboard(page, 500)
+		// Sobram 200 px, menos que a altura do modal: ele sobe, encolhe e o campo com foco continua à vista.
+		const field = modal.getByRole('combobox', { name: 'Reason' })
+		await field.focus()
+		expect((await modal.boundingBox())?.height).toBeGreaterThan(200)
+		await setKeyboard(page, HEIGHT - 200)
 		await expect
 			.poll(async () => {
 				const box = await modal.boundingBox()
 				return box && [box.y >= 0, Math.round(box.y + box.height)]
 			})
-			.toEqual([true, HEIGHT - 500])
+			.toEqual([true, 200])
+		await expect(field).toBeInViewport()
 
 		await setKeyboard(page, 0)
 		await page.keyboard.press('Escape')
 		await expect(modal).toBeHidden()
 		await expect(trigger).toBeFocused()
+	})
+
+	test('barra de abas não oferece Entrar enquanto não se sabe se há sessão', async ({ page }) => {
+		let answer = () => {}
+		const answered = new Promise<void>((resolve) => (answer = resolve))
+		await page.route('**/api/v1/auth/me', async (route) => {
+			await answered
+			await route.continue()
+		})
+		await page.goto('/pt')
+		const signIn = page.getByTestId('tab-login')
+
+		await expect(page.getByTestId('mobile-menu-trigger')).toBeVisible()
+		await expect(signIn).toHaveCount(0)
+		answer()
+		await expect(signIn).toBeVisible()
 	})
 
 	test('barra de abas leva às páginas, marca a atual e o menu devolve o foco', async ({ page }) => {

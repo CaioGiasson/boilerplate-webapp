@@ -48,7 +48,7 @@ Snapshot: **2026-12-25**.
 
 ## Camadas (`z-index`)
 
-Escala única em `src/app/globals.css`: `z-overlay` (modal, menu lateral) < `z-menu` (select, dropdown) < `z-tooltip` < `z-toast` < `z-app-update` < `z-app-error`. O conteúdo da página usa até `z-40`. Entre dois da mesma camada vence o que abriu por último (menos o `ImageCropModal`, que não usa portal). Camada nova entra também em `src/lib/utils.ts`, para o `cn` resolver o conflito. Os pacotes `@radix-ui/*` compartilham uma só cópia de `react-dismissable-layer`: atualize todos juntos, senão a página fica sem responder ao toque depois de fechar um menu. `tests/conventions/layers.test.ts` confere os dois.
+Escala única em `src/app/globals.css`: `z-overlay` (modal, menu lateral) < `z-menu` (select, dropdown) < `z-tooltip` < `z-toast` < `z-app-update` < `z-app-error`. O conteúdo da página usa até `z-40`. Entre dois da mesma camada vence o que abriu por último. Camada nova entra também em `src/lib/utils.ts`, para o `cn` resolver o conflito. Os pacotes `@radix-ui/*` compartilham uma só cópia de `react-dismissable-layer`: atualize todos juntos, senão a página fica sem responder ao toque depois de fechar um menu. `tests/conventions/layers.test.ts` confere os dois.
 
 ## Celular
 
@@ -61,7 +61,7 @@ Escala única em `src/app/globals.css`: `z-overlay` (modal, menu lateral) < `z-m
 
 ## Layout
 
-`AppShell` (`src/components/layout/`): `Sidebar` à esquerda (64 px) no computador; abaixo de 768 px, `MobileTabBar` no fim da tela: destinos `main` de `navigation.ts`, notificações e perfil (ou Entrar) e o botão Menu, que abre a `Sidebar` em `Sheet`. Depois vêm, `PageTransition`, faixa de impersonamento no topo (altura publicada em `--app-banner-h`; o shell usa `h-[calc(100dvh-var(--app-banner-h,0px))]`), `PwaInstallBanner` e `CookieNotice` no rodapé do `main`. Itens de navegação em `src/constants/navigation.ts`; sino de notificações e atalho de admin são montados na `Sidebar` conforme sessão/papel; a contagem de não lidas é consultada uma vez, no `AppShell`.
+`AppShell` (`src/components/layout/`): `Sidebar` à esquerda (64 px) no computador; abaixo de 768 px, `MobileTabBar` no fim da tela: destinos `main` de `navigation.ts`, notificações e perfil (ou Entrar) e o botão Menu, que abre a `Sidebar` em `Sheet`. Completam a moldura `PageTransition`, faixa de impersonamento no topo (altura publicada em `--app-banner-h`; o shell usa `h-[calc(100dvh-var(--app-banner-h,0px))]`), `PwaInstallBanner` e `CookieNotice` no rodapé do `main`. Itens de navegação em `src/constants/navigation.ts`; sino de notificações e atalho de admin são montados na `Sidebar` conforme sessão/papel; a contagem de não lidas é consultada uma vez, no `AppShell`.
 
 ## Hooks de UI
 

@@ -22,6 +22,8 @@ export type CircuitBreakerOptions = {
 	failureThreshold?: number
 	resetTimeoutMs?: number
 	now?: () => number
+	/** Erros que não dizem nada sobre a saúde do serviço (ex.: pedido inválido) devolvem `false`. Padrão: todos contam. */
+	isFailure?: (error: unknown) => boolean
 }
 
 const DEFAULT_FAILURE_THRESHOLD = 5
@@ -34,6 +36,7 @@ export class CircuitBreaker {
 	private readonly failureThreshold: number
 	private readonly resetTimeoutMs: number
 	private readonly now: () => number
+	private readonly isFailure: (error: unknown) => boolean
 
 	constructor(
 		readonly name: string,
@@ -42,6 +45,7 @@ export class CircuitBreaker {
 		this.failureThreshold = options.failureThreshold ?? DEFAULT_FAILURE_THRESHOLD
 		this.resetTimeoutMs = options.resetTimeoutMs ?? DEFAULT_RESET_TIMEOUT_MS
 		this.now = options.now ?? Date.now
+		this.isFailure = options.isFailure ?? (() => true)
 	}
 
 	getState(): CircuitState {
@@ -55,10 +59,8 @@ export class CircuitBreaker {
 	}
 
 	async execute<T>(fn: () => Promise<T>): Promise<T> {
-		const now = this.now()
-
 		if (this.state === CircuitState.Open) {
-			if (now - this.openedAt < this.resetTimeoutMs) {
+			if (this.now() - this.openedAt < this.resetTimeoutMs) {
 				throw new CircuitOpenError(this.name)
 			}
 			this.state = CircuitState.HalfOpen
@@ -69,7 +71,8 @@ export class CircuitBreaker {
 			this.onSuccess()
 			return result
 		} catch (error: unknown) {
-			this.onFailure(now)
+			if (this.isFailure(error)) this.onFailure()
+			else this.onSuccess()
 			throw error
 		}
 	}
@@ -79,11 +82,12 @@ export class CircuitBreaker {
 		this.state = CircuitState.Closed
 	}
 
-	private onFailure(now: number): void {
+	private onFailure(): void {
 		this.consecutiveFailures += 1
 		if (this.consecutiveFailures >= this.failureThreshold) {
 			this.state = CircuitState.Open
-			this.openedAt = now
+			// A hora da falha, não a do início: um prazo estourado já teria consumido a espera inteira.
+			this.openedAt = this.now()
 			LogManager.info(`Circuit breaker opened: ${this.name}`, {
 				consecutiveFailures: this.consecutiveFailures,
 				resetTimeoutMs: this.resetTimeoutMs,

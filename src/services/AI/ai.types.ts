@@ -23,6 +23,8 @@ export type AiTextResult = {
 	vendor: AiVendorName
 	model: string
 	tokenCost: number
+	/** O modelo parou no teto de saída: o texto está incompleto. */
+	truncated: boolean
 }
 
 export type AiLogEntry = {

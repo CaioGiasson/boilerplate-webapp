@@ -2,6 +2,7 @@ import type { AiVendorName } from '@/config/env'
 import type {
 	AiCallContext,
 	AiLogEntry,
+	AiPrompt,
 	AiTextRequest,
 	AiTextResult,
 	ClassifyInput,
@@ -29,7 +30,8 @@ export interface AiGatePort {
 
 /** Fachada usada pelos use cases. Nunca importar o SDK do fornecedor fora de `vendors/`. */
 export interface AiPort {
-	generateText(prompt: string, context?: AiCallContext): Promise<string>
+	/** Regras em `instructions`; texto do usuário só em `input`, de preferência com `fenceUserText`. */
+	generateText(prompt: AiPrompt, context?: AiCallContext): Promise<string>
 	summarize(text: string, options?: SummarizeOptions): Promise<string>
 	generateTitle(messages: string[], context?: AiCallContext): Promise<string>
 	/** Nota de 0 a 100 de o texto atender ao critério. */

@@ -1,6 +1,5 @@
 import Anthropic from '@anthropic-ai/sdk'
 import type { AiVendorConfig } from '@/config/env'
-import { AiVendorError } from '@/services/AI/AiVendorError'
 import type { AiVendorPort } from '@/services/AI/ai.port'
 import type { AiTextRequest, AiTextResult } from '@/services/AI/ai.types'
 import { callVendor } from '@/services/AI/vendors/callVendor'
@@ -26,38 +25,41 @@ export default class AnthropicService implements AiVendorPort {
 		private readonly config: AiVendorConfig,
 		client?: Anthropic
 	) {
-		// `maxRetries: 0`: as tentativas são controladas em `callVendor`, junto do circuit breaker.
-		this.client = client ?? new Anthropic({ apiKey: config.apiKey, timeout: config.timeoutMs, maxRetries: 0 })
+		// Tentativas e prazo ficam em `callVendor`. `logLevel` fixo: em debug, o SDK escreve a conversa no console.
+		this.client =
+			client ??
+			new Anthropic({ apiKey: config.apiKey, timeout: config.timeoutMs, maxRetries: 0, logLevel: 'warn' })
 	}
 
 	async generateText(request: AiTextRequest): Promise<AiTextResult> {
 		const model = this.config.models[request.operation]
-		const response = await callVendor({
+		return callVendor({
 			vendor: this.name,
+			model,
+			timeoutMs: this.config.timeoutMs,
 			breaker: anthropicCircuitBreaker,
 			isConnectionError: (error) => error instanceof Anthropic.APIConnectionError,
-			call: () =>
-				this.client.messages.create({
-					model,
-					max_tokens: MAX_OUTPUT_TOKENS,
-					// Resumo, título e nota são tarefas curtas: pouco raciocínio responde antes e custa menos.
-					output_config: { effort: 'low' },
-					...(request.instructions ? { system: request.instructions } : {}),
-					messages: [{ role: 'user', content: request.input }],
-				}),
+			call: (signal) =>
+				this.client.messages.create(
+					{
+						model,
+						max_tokens: MAX_OUTPUT_TOKENS,
+						// Resumo, título e nota são tarefas curtas: pouco raciocínio responde antes e custa menos.
+						output_config: { effort: 'low' },
+						...(request.instructions ? { system: request.instructions } : {}),
+						messages: [{ role: 'user', content: request.input }],
+					},
+					{ signal }
+				),
+			readAnswer: ({ content, stop_reason, usage }) => ({
+				text: content
+					.map((block) => (block.type === 'text' ? block.text : ''))
+					.join('')
+					.trim(),
+				tokenCost: sumTokens(usage),
+				refused: stop_reason === 'refusal',
+				truncated: stop_reason === 'max_tokens',
+			}),
 		})
-
-		if (response.stop_reason === 'refusal') {
-			throw new AiVendorError(this.name, 'refused')
-		}
-		const text = response.content
-			.map((block) => (block.type === 'text' ? block.text : ''))
-			.join('')
-			.trim()
-		if (!text) {
-			throw new AiVendorError(this.name, 'empty')
-		}
-
-		return { text, vendor: this.name, model, tokenCost: sumTokens(response.usage) }
 	}
 }

@@ -2,7 +2,7 @@
 
 Modelagem de dados para agentes de IA. **Leia antes de alterar Prisma, relações ou invariantes de persistência.** Regras de produto: [`CONTEXT.md`](CONTEXT.md). Camadas e transações: [`CONTEXT-ARCHITECTURE.md`](CONTEXT-ARCHITECTURE.md).
 
-Snapshot: **2026-10-26**.
+Snapshot: **2026-12-25**.
 
 Fonte única do shape: `prisma/models/*.prisma`. `npm run prisma-merge` gera `prisma/schema.prisma` — **não editar o gerado**. Banco: MongoDB com replica set (ADR-006). Campo novo se documenta no `///` do model, sem copiar o schema aqui.
 

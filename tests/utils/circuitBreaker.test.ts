@@ -34,4 +34,25 @@ describe('CircuitBreaker', () => {
 		await expect(breaker.execute(async () => 'recovered')).resolves.toBe('recovered')
 		expect(breaker.getState()).toBe(CircuitState.Closed)
 	})
+
+	it('conta a espera a partir da falha, não do início de uma chamada lenta', async () => {
+		let t = 0
+		const breaker = new CircuitBreaker('test-dep', { failureThreshold: 1, resetTimeoutMs: 1000, now: () => t })
+
+		const slowFailure = breaker.execute(async () => {
+			t = 5000
+			throw new Error('timeout')
+		})
+		await expect(slowFailure).rejects.toThrow('timeout')
+
+		t = 5999
+		await expect(breaker.execute(async () => 'ok')).rejects.toBeInstanceOf(CircuitOpenError)
+	})
+
+	it('erro que não é falha do serviço não abre o circuito', async () => {
+		const breaker = new CircuitBreaker('test-dep', { failureThreshold: 1, isFailure: () => false })
+
+		await expect(breaker.execute(async () => Promise.reject(new Error('400')))).rejects.toThrow('400')
+		expect(breaker.getState()).toBe(CircuitState.Closed)
+	})
 })

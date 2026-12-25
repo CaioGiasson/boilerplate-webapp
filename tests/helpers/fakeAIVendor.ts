@@ -12,6 +12,7 @@ export class FakeAIVendor implements AiVendorPort {
 			vendor: 'openai',
 			model: 'fake-model',
 			tokenCost: 7,
+			truncated: false,
 		})
 	) {}
 

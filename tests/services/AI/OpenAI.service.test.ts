@@ -24,14 +24,23 @@ describe('OpenAIService.generateText', () => {
 
 		const result = await build(create).generateText(REQUEST)
 
-		expect(create).toHaveBeenCalledWith({
+		expect(create).toHaveBeenCalledWith(
+			{
+				model: 'modelo-do-resumo',
+				messages: [
+					{ role: 'system', content: 'regras' },
+					{ role: 'user', content: 'oi' },
+				],
+			},
+			{ signal: expect.any(AbortSignal) }
+		)
+		expect(result).toEqual({
+			text: 'olá',
+			vendor: 'openai',
 			model: 'modelo-do-resumo',
-			messages: [
-				{ role: 'system', content: 'regras' },
-				{ role: 'user', content: 'oi' },
-			],
+			tokenCost: 11,
+			truncated: false,
 		})
-		expect(result).toEqual({ text: 'olá', vendor: 'openai', model: 'modelo-do-resumo', tokenCost: 11 })
 	})
 
 	it('recusa do modelo não passa ao próximo fornecedor', async () => {

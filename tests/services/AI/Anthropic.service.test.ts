@@ -33,14 +33,23 @@ describe('AnthropicService.generateText', () => {
 
 		const result = await build(create).generateText(REQUEST)
 
-		expect(create).toHaveBeenCalledWith({
+		expect(create).toHaveBeenCalledWith(
+			{
+				model: 'modelo-do-resumo',
+				max_tokens: 16_000,
+				output_config: { effort: 'low' },
+				system: 'regras',
+				messages: [{ role: 'user', content: 'oi' }],
+			},
+			{ signal: expect.any(AbortSignal) }
+		)
+		expect(result).toEqual({
+			text: 'olá',
+			vendor: 'anthropic',
 			model: 'modelo-do-resumo',
-			max_tokens: 16_000,
-			output_config: { effort: 'low' },
-			system: 'regras',
-			messages: [{ role: 'user', content: 'oi' }],
+			tokenCost: 10,
+			truncated: false,
 		})
-		expect(result).toEqual({ text: 'olá', vendor: 'anthropic', model: 'modelo-do-resumo', tokenCost: 10 })
 	})
 
 	it('sem instruções, não manda system', async () => {
@@ -58,6 +67,22 @@ describe('AnthropicService.generateText', () => {
 			failure: 'refused',
 			canFallback: false,
 		})
+	})
+
+	it('avisa quando o texto foi cortado no teto de saída', async () => {
+		const create = jest.fn(async () => message({ stop_reason: 'max_tokens' }))
+
+		await expect(build(create).generateText(REQUEST)).resolves.toMatchObject({ text: 'olá', truncated: true })
+	})
+
+	it('pedidos inválidos não abrem o circuito para as outras pessoas', async () => {
+		const create = jest.fn().mockRejectedValue(Object.assign(new Error('x'), { status: 400 }))
+		const service = build(create)
+
+		for (let call = 0; call < 6; call += 1) {
+			await expect(service.generateText(REQUEST)).rejects.toMatchObject({ failure: 'rejected' })
+		}
+		expect(create).toHaveBeenCalledTimes(6)
 	})
 
 	it('resposta sem texto passa ao próximo fornecedor', async () => {

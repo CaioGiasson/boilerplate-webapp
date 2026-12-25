@@ -62,7 +62,7 @@ Script CLI (`scripts/healthcheck.mjs`) — **não** envia e-mail de produção; 
 | `spaces`      | `HeadBucket` no bucket DigitalOcean Spaces                                                                                            |
 | `jwt`         | Assina e verifica JWT de teste (segredo válido)                                                                                       |
 | `webPush`     | `VAPID_*` ausentes: **skipped** (ok). Parciais ou `VAPID_SUBJECT` inválido: falha.                                                    |
-| `ai`          | Se `AI_PROVIDER=openai`: exige `OPENAI_API_KEY` (sem chamada remota). Se `none`: **skipped** (ok).                                    |
+| `ai`          | Exige a chave de cada fornecedor em `AI_PROVIDER` (sem chamada remota). Se `none`: **skipped** (ok).                                  |
 | `brevo`       | Se `EMAIL_PROVIDER=brevo`: `GET /v3/account` na API Brevo (API key + `EMAIL_FROM` presentes). Se `none`/`disabled`: **skipped** (ok). |
 
 ### `npm run test-environment`

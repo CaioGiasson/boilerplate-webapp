@@ -24,6 +24,7 @@ export async function generateWithFallback(
 				model: result.model,
 				tokenCost: result.tokenCost,
 				latencyMs,
+				truncated: result.truncated,
 			})
 			return { ...result, latencyMs }
 		} catch (error: unknown) {
@@ -32,8 +33,10 @@ export async function generateWithFallback(
 			LogManager.warn('AI call failed', {
 				operation: request.operation,
 				vendor: vendor.name,
+				model: failure?.model,
 				failure: failure?.failure ?? 'unexpected',
 				status: failure?.status,
+				tokenCost: failure?.tokenCost,
 				latencyMs: Date.now() - startedAt,
 				fallbackTo: failure?.canFallback ? next?.name : undefined,
 			})

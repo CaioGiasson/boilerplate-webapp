@@ -18,7 +18,7 @@ describe('AIService', () => {
 	it('responde 503 quando a flag ai_enabled está desligada, sem chamar o fornecedor', async () => {
 		const { service, vendor, recorder } = build({ enabled: false })
 
-		await expect(service.generateText('oi')).rejects.toBeInstanceOf(ServiceUnavailableError)
+		await expect(service.generateText({ input: 'oi' })).rejects.toBeInstanceOf(ServiceUnavailableError)
 		expect(vendor?.requests).toHaveLength(0)
 		expect(recorder.entries).toHaveLength(0)
 	})
@@ -26,13 +26,15 @@ describe('AIService', () => {
 	it('responde 503 quando não há fornecedor configurado (AI_PROVIDER=none)', async () => {
 		const { service } = build({ vendor: null })
 
-		await expect(service.generateText('oi')).rejects.toBeInstanceOf(ServiceUnavailableError)
+		await expect(service.generateText({ input: 'oi' })).rejects.toBeInstanceOf(ServiceUnavailableError)
 	})
 
 	it('grava o AiLog com operação, modelo, prompt, resposta, tokens e contexto', async () => {
 		const { service, recorder } = build()
 
-		await expect(service.generateText('ola', { userId: 'u1', contextId: 'ctx' })).resolves.toBe('resposta')
+		await expect(service.generateText({ input: 'ola' }, { userId: 'u1', contextId: 'ctx' })).resolves.toBe(
+			'resposta'
+		)
 
 		expect(recorder.entries).toEqual([
 			{
@@ -55,20 +57,20 @@ describe('AIService', () => {
 		})
 		const { service, recorder } = build({ vendor: failing })
 
-		await expect(service.generateText('oi')).rejects.toThrow('boom')
+		await expect(service.generateText({ input: 'oi' })).rejects.toThrow('boom')
 		expect(recorder.entries).toHaveLength(0)
 	})
 
 	it('devolve a resposta mesmo se a gravação do AiLog falhar', async () => {
 		const { service } = build({ recorder: new FakeAiLogRecorder(new Error('db down')) })
 
-		await expect(service.generateText('oi')).resolves.toBe('resposta')
+		await expect(service.generateText({ input: 'oi' })).resolves.toBe('resposta')
 	})
 
 	it.each(['', '   '])('recusa entrada vazia (%p)', async (input) => {
 		const { service } = build()
 
-		await expect(service.generateText(input)).rejects.toBeInstanceOf(ValidationError)
+		await expect(service.generateText({ instructions: 'regras', input })).rejects.toBeInstanceOf(ValidationError)
 	})
 
 	it('recusa entrada acima do teto de caracteres', async () => {
@@ -104,6 +106,7 @@ describe('AIService', () => {
 				vendor: 'openai',
 				model: 'm',
 				tokenCost: 1,
+				truncated: false,
 			}))
 			const { service } = build({ vendor })
 
@@ -121,6 +124,7 @@ describe('AIService', () => {
 				vendor: 'openai',
 				model: 'm',
 				tokenCost: 1,
+				truncated: false,
 			}))
 			const { service } = build({ vendor })
 
@@ -145,7 +149,13 @@ describe('AIService', () => {
 			['Nota: 140', 100],
 			['sem número', 0],
 		])('converte a resposta %p em nota %p', async (text, expected) => {
-			const vendor = new FakeAIVendor(() => ({ text, vendor: 'openai', model: 'm', tokenCost: 1 }))
+			const vendor = new FakeAIVendor(() => ({
+				text,
+				vendor: 'openai',
+				model: 'm',
+				tokenCost: 1,
+				truncated: false,
+			}))
 			const { service } = build({ vendor })
 
 			await expect(service.classify({ text: 'mensagem', criteria: 'pede suporte' })).resolves.toBe(expected)

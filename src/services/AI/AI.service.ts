@@ -52,9 +52,9 @@ export default class AIService implements AiPort {
 		this.gate = dependencies.gate
 	}
 
-	async generateText(prompt: string, context: AiCallContext = {}): Promise<string> {
-		this.assertInputSize(prompt)
-		return this.run(AI_OPERATIONS.GENERATE_TEXT, { input: prompt }, context)
+	async generateText(prompt: AiPrompt, context: AiCallContext = {}): Promise<string> {
+		this.assertInputSize(prompt.input)
+		return this.run(AI_OPERATIONS.GENERATE_TEXT, prompt, context)
 	}
 
 	async summarize(text: string, options: SummarizeOptions = {}): Promise<string> {

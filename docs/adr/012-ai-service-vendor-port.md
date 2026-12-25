@@ -1,6 +1,6 @@
 # ADR-012 — AI Service com porta de fornecedor
 
-- **Status:** Aceito
+- **Status:** Aceito, com a [atualização para dois fornecedores](#atualização-dois-fornecedores)
 - **Data:** 2026-10-26
 
 ## Contexto
@@ -38,6 +38,7 @@ O `tribalRPGBot` integra a OpenAI por um `AIService` que monta prompts, chama um
 - As regras do prompt vão como mensagem de sistema, separadas do texto do usuário.
 - `AiVendorError` não guarda o erro original, porque a mensagem do fornecedor pode repetir o prompt e a causa de um erro vai para o log.
 - `AiLog` ganhou `vendor` e `latencyMs`, nulos nos registros antigos. Não há migração.
+- Cada fornecedor tem um prazo só, que cobre as tentativas e a leitura da resposta. Pedido inválido não conta para o circuit breaker: a entrada ruim de uma pessoa não desvia as outras.
 
 ## Referências
 

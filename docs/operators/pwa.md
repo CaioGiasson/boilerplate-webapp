@@ -20,7 +20,7 @@ Sobrescreva os quatro PNGs de `public/` com a arte da marca (192×192, 512×512,
 
 ## Publicar uma versão e forçar a atualização
 
-1. Altere `version` em `package.json`.
+1. Abra a PR de versão ([`release.md`](release.md)): é o único lugar em que `version` muda.
 2. Faça o deploy. Os clientes abertos detectam a diferença em até 5 min (ou ao voltar para a aba), mostram "Nova versão disponível" e recarregam depois de 1,8 s — a menos que haja um campo em foco; nesse caso tentam no check seguinte.
 3. Mudou o `public/sw.js`? Suba também `SW_VERSION` (comentário no topo do arquivo) e, se renomeou caches, o prefixo/nome em `CURRENT_CACHES`: o `activate` apaga os caches `app-*` que não estiverem na lista.
 

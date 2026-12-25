@@ -15,7 +15,7 @@ Instrumentação de boot: [`src/instrumentation.ts`](../../src/instrumentation.t
 
 - **Framework** — Jest; espelho `tests/` ↔ `src/`.
 - **Prioridade** — use cases, middleware (rate limit), policies de visibilidade, DTOs públicos.
-- **Convenções** — [`tests/conventions/`](../../tests/conventions/): lições e regras do repositório conferidas por código (ordem dos scripts, fim de linha, spread antes dos handlers, transação nos use cases, formato das lições).
+- **Convenções** — [`tests/conventions/`](../../tests/conventions/): lições e regras do repositório conferidas por código (ordem dos scripts, fim de linha, spread antes dos handlers, transação nos use cases, versão e changelog, formato das lições).
 - **Factories** — [`tests/factories/`](../../tests/factories/) para User/Image.
 - **Carga** — [`tests/load/list-and-auth.k6.js`](../../tests/load/list-and-auth.k6.js) (opcional local).
 - **E2E Playwright** — backlog QA-05; hoje cobertura crítica via Jest (authz, signed URL).

@@ -56,7 +56,7 @@ BASE_URL_A=http://127.0.0.1:3000 BASE_URL_B=http://127.0.0.1:3001 npm run smoke:
 
 ## Connection pool
 
-When running 2+ instances, set `connection_limit` per [database-pool.md](./database-pool.md) so total connections stay under Mongo tier cap.
+When running 2+ instances, set `maxPoolSize` per [database-pool.md](./database-pool.md) so total connections stay under Mongo tier cap.
 
 ## Graceful shutdown (REL-03)
 

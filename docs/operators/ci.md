@@ -12,6 +12,10 @@ O workflow roda `npm run check:lockfile-native` **antes** do `npm ci`: ele falha
 
 O workflow separado `E2E` (`.github/workflows/e2e.yml`) roda os testes Playwright com um Mongo em replica set. Não é o check exigido (`CI / verify`), mas falha vermelha na PR: ver [`e2e.md`](e2e.md).
 
+## Imagem Docker
+
+O workflow separado `Image` (`.github/workflows/image.yml`) constrói a imagem de produção, sobe com o Mongo pelo compose e roda `npm run smoke:image`. Pega o que o `verify` não vê: dependência de desenvolvimento usada em runtime, arquivo que faltou copiar no `Dockerfile` e URL do banco recusada pelo Prisma. Não é o check exigido (`CI / verify`), mas não faça o merge com ele vermelho: a imagem não iniciaria. Guia: [`docker.md`](docker.md).
+
 ## Estado atual
 
 O lockfile do boilerplate **já lista** os binários necessários (verificado). Por isso o workaround do `tribalRPGBot` — `scripts/ci-install-linux-native.sh` instalando os pacotes à mão, `.npmrc` com `supportedArchitectures` e `optionalDependencies` fixas — **não foi portado**. Portar só se a checagem acima passar e o `npm ci` ainda assim não instalar o binário.

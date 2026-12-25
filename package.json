@@ -6,7 +6,7 @@
 		"node": "24.24.0"
 	},
 	"scripts": {
-		"analyze": "ANALYZE=true next build --webpack",
+		"analyze": "next analyze",
 		"build": "npm run prisma-merge && prisma generate && next build",
 		"change-user-password": "node scripts/change-user-password.mjs",
 		"change-user-role": "node scripts/change-user-role.mjs",
@@ -34,6 +34,7 @@
 		"prisma:push": "npm run prisma-merge && prisma db push",
 		"pwa:icons": "node scripts/generate-pwa-icons.mjs",
 		"seed:dev": "node scripts/seed-dev.mjs",
+		"smoke:image": "node scripts/smoke-image.mjs",
 		"smoke:multi-instance": "node scripts/multi-instance-smoke.mjs",
 		"spaces:make-private": "node scripts/migrate-spaces-private.mjs",
 		"spaces:migrate-keys": "node scripts/migrate-spaces-keys.mjs",
@@ -85,7 +86,6 @@
 		"zod": "3.25.76"
 	},
 	"devDependencies": {
-		"@next/bundle-analyzer": "^16.5.3",
 		"@playwright/test": "1.64.1",
 		"@tailwindcss/postcss": "^4",
 		"@types/argon2": "^0.14.1",

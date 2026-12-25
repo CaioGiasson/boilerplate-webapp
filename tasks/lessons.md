@@ -186,6 +186,16 @@ Atualize este arquivo após correções que um agente poderia repetir. Processo:
 
 ---
 
+## Imagem Docker que constrói e não inicia
+
+**Sintoma:** `docker build` terminava bem, mas o container caía ao iniciar; corrigido isso, toda consulta ao banco falhava.
+
+**Causa:** o `next.config.ts` é carregado também em produção e importava um pacote de `devDependencies`. Depois, a `DATABASE_URL` do compose usava `connection_limit`, opção dos conectores SQL do Prisma, que o MongoDB recusa.
+
+**Prevenção:** `tests/conventions/productionRuntime.test.ts` recusa os dois casos, e o workflow `Image` sobe a imagem com o Mongo em toda PR. `/api/ping` não toca no banco: healthcheck verde não prova que o app funciona.
+
+---
+
 ## Heredoc do shell apaga a contrabarra em `'\\'` ao anexar JS a um arquivo
 
 **Sintoma:** `public/sw.js` quebrou com `SyntaxError: missing ) after argument list`; o lint apontou `Parsing error` numa linha com `link.includes('\')`.

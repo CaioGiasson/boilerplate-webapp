@@ -93,9 +93,11 @@ describe('ToastProvider', () => {
 		expect(document.querySelector('[data-testid="toast-error"]')).not.toBeNull()
 	})
 
-	it('a região anunciada existe antes do toast; erro interrompe a leitura', () => {
-		expect(document.querySelector('[data-toast-viewport]')?.getAttribute('aria-live')).toBe('polite')
+	it('a região anunciada existe antes do toast e é uma só', () => {
+		const viewport = document.querySelector('[data-toast-viewport]')!
+		expect(viewport.getAttribute('aria-live')).toBe('polite')
 		fire()
-		expect(document.querySelector('[role="alert"]')?.textContent).toContain('Falhou')
+		expect(viewport.textContent).toContain('Falhou')
+		expect(viewport.querySelector('[role="alert"], [role="status"], [aria-live]')).toBeNull()
 	})
 })

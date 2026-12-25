@@ -73,7 +73,6 @@ export function Toast({ title, description, variant = 'success', durationMs, onD
 				className
 			)}
 			data-testid={`toast-${variant}`}
-			role={variant === 'error' ? 'alert' : undefined}
 			onClick={onDismiss}
 		>
 			<span className={cn('flex size-8 shrink-0 items-center justify-center rounded-full', iconClass)}>
@@ -86,7 +85,7 @@ export function Toast({ title, description, variant = 'success', durationMs, onD
 			{onDismiss ? (
 				<button
 					type="button"
-					className="shrink-0 cursor-pointer rounded-md p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+					className="shrink-0 cursor-pointer rounded-md p-1.5 text-muted-foreground hover:bg-foreground/10 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
 					aria-label={t('close')}
 					data-testid="toast-dismiss"
 					onClick={(event) => {
@@ -157,6 +156,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
 				? createPortal(
 						<div
 							data-toast-viewport
+							// Anuncia sucesso e erro uma vez só; `role="alert"` no item repetiria a leitura.
 							// Fica na página antes do primeiro toast, senão o leitor de tela não o anuncia; e com
 							// um modal aberto o Radix esconde tudo fora dele, menos `aria-live`.
 							aria-live="polite"

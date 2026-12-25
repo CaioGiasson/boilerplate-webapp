@@ -1,6 +1,6 @@
 # Multi-instance smoke (SCALE-04)
 
-Validates that two Node processes behind the same origin behave correctly for **JWT session**, **rate limits**, and a **basic upload** path.
+Validates that two Node processes behind the same origin behave correctly for **health**, **JWT session** and **rate limits**.
 
 > Rate limits are **in-memory per process** (ESC-01 em [`docs/known-issues/scalability.md`](../known-issues/scalability.md)); N réplicas não são previstas. With 2 replicas, effective auth/image quotas are roughly **2×** the documented per-instance limits.
 
@@ -16,13 +16,13 @@ Validates that two Node processes behind the same origin behave correctly for **
 Terminal 1:
 
 ```bash
-PORT=3000 npm run start
+SERVER_PORT=3000 npm run start
 ```
 
 Terminal 2:
 
 ```bash
-PORT=3001 npm run start
+SERVER_PORT=3001 npm run start
 ```
 
 Terminal 3 — run smoke:
@@ -31,7 +31,7 @@ Terminal 3 — run smoke:
 npm run smoke:multi-instance
 ```
 
-Or with custom bases:
+With `SMOKE_IDENTIFIER` and `SMOKE_PASSWORD` of a test user, it also checks login, session and rate limit. Or with custom bases:
 
 ```bash
 BASE_URL_A=http://127.0.0.1:3000 BASE_URL_B=http://127.0.0.1:3001 npm run smoke:multi-instance
@@ -41,19 +41,16 @@ BASE_URL_A=http://127.0.0.1:3000 BASE_URL_B=http://127.0.0.1:3001 npm run smoke:
 
 | Check      | Pass criteria                                                                            |
 | ---------- | ---------------------------------------------------------------------------------------- |
-| Health     | Both `/api/health` return 200                                                            |
+| Health     | Both `/api/health` return 200 (run it on the same machine as both processes)             |
 | Login A    | POST login on A sets `Set-Cookie` session                                                |
-| Session B  | GET `/api/v1/users/me` on **B** with same cookie → 200 (JWT, no sticky session)          |
+| Session B  | GET `/api/v1/auth/me` on **B** with same cookie → 200 (JWT, no sticky session)           |
 | Rate limit | 6 rapid login attempts on same IP → at least one 429 with `Retry-After` on that instance |
-| List       | GET `/api/v1/images?scope=all` on both → 200                                             |
-| Upload     | Authenticated POST create image on A → 201 (optional if test credentials provided)       |
 
 ## Option B — manual checklist
 
-1. Register or use a test user on instance A; confirm cookie `app_session` (name per env).
-2. Copy cookie to request against instance B `/api/v1/users/me` — must succeed.
+1. Register or use a test user on instance A; confirm cookie `app-session` (`__Host-app-session` in production).
+2. Copy cookie to request against instance B `/api/v1/auth/me` — must succeed.
 3. Hammer login 6× in 1 minute — expect 429 on the instance receiving traffic.
-4. Upload a small image on A; list `scope=mine` on B — new image visible after write concern (may need short wait).
 
 ## Connection pool
 

@@ -16,6 +16,7 @@ O que muda para quem usa ou opera o app, por versão. Processo: [`docs/operators
 ### Corrigido
 
 - Falha de rede ou do servidor não mostra mais a pessoa como deslogada: só 401 e 403 encerram a sessão na tela, e a consulta se repete até o servidor responder. Ao voltar para a aba, a sessão é conferida de novo.
+- `/api/health` e `/api/health/database` voltam a responder a quem chama da própria máquina; davam 404 sem o token.
 - Se não for possível sair da conta, a tela avisa.
 - Toda rota que grava recusa pedido de outro site (403), inclusive trocar senha, editar perfil, excluir conta e encerrar sessões. Quem chama a API sem navegador precisa enviar `Origin` igual a `APP_BASE_URL`.
 - Trocar a senha não derruba mais a sessão que acabou de ser aberta, e entrar logo depois de redefinir a senha funciona.

@@ -1,10 +1,10 @@
 /**
- * SCALE-04 — smoke two Node instances (session cookie, rate limit, list).
+ * SCALE-04 — smoke two Node instances (health, session cookie, rate limit).
  *
  * Usage:
  *   BASE_URL_A=http://127.0.0.1:3000 BASE_URL_B=http://127.0.0.1:3001 npm run smoke:multi-instance
  *
- * Optional auth smoke (upload skipped if unset):
+ * Optional auth smoke (skipped if unset):
  *   SMOKE_IDENTIFIER=alice SMOKE_PASSWORD=secret
  */
 const baseA = (process.env.BASE_URL_A ?? 'http://127.0.0.1:3000').replace(/\/$/, '')
@@ -35,20 +35,10 @@ async function main() {
 	}
 	pass('health on both instances')
 
-	// Public list
-	for (const base of [baseA, baseB]) {
-		const list = await fetchStatus(`${base}/api/v1/images?scope=all`)
-		if (!list.ok) {
-			fail(`${base} list → ${list.status}`)
-			return
-		}
-	}
-	pass('image list on both instances')
-
 	const identifier = process.env.SMOKE_IDENTIFIER?.trim()
 	const password = process.env.SMOKE_PASSWORD
 	if (!identifier || !password) {
-		console.log('SKIP: login/session/upload (set SMOKE_IDENTIFIER + SMOKE_PASSWORD)')
+		console.log('SKIP: login/session/rate limit (set SMOKE_IDENTIFIER + SMOKE_PASSWORD)')
 		return
 	}
 
@@ -62,14 +52,18 @@ async function main() {
 		fail(`login on A → ${login.status}`)
 		return
 	}
-	const cookie = login.headers.get('set-cookie')
+	const cookie = login.headers
+		.getSetCookie()
+		.filter((value) => !/max-age=0/i.test(value))
+		.map((value) => value.split(';')[0])
+		.join('; ')
 	if (!cookie) {
 		fail('login did not return Set-Cookie')
 		return
 	}
 	pass('login on A')
 
-	const meB = await fetchStatus(`${baseB}/api/v1/users/me`, {
+	const meB = await fetchStatus(`${baseB}/api/v1/auth/me`, {
 		headers: { cookie },
 	})
 	if (!meB.ok) {

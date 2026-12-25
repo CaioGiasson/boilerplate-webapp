@@ -47,7 +47,7 @@ Sem relações Prisma declaradas: o vínculo é por `ObjectId` guardado (`userId
 - **Campo novo é opcional.** No MongoDB, campo obrigatório ausente em documento antigo quebra a leitura. Padrão: opcional + normalização no código + script de backfill (`role UserRole?` + `normalizeUserRole` + `npm run user-role:backfill`).
 - `role`: `USER` | `ADMIN`; ausente conta como `USER`.
 - `photoUrl` e `photoThumbnailUrl` guardam a URL **canônica** (não assinada). `photoThumbnailUrl` é ausente em avatares anteriores ao pipeline de imagem; a UI cai para `photoUrl`. Assinatura acontece na saída (`withSignedPublicUser`).
-- `sessionsRevokedAt`: sessões emitidas antes são recusadas (compara em milissegundos, pela claim `iatMs` do JWT).
+- `sessionsRevokedAt`: sessões emitidas antes são recusadas (compara em milissegundos, pela claim `iatMs` do JWT), e o desafio de 2FA só vale enquanto o campo não mudar.
 - `emailTokenHash` guarda o SHA-256 do código; o código cru nunca é gravado. `emailTokenPurpose`: `verify` | `change_old` | `change_new` | `password_reset`.
 - `dateOfBirth` e `ageVerifiedAt` não saem em DTO público. `settings` é uma lista `{ key, value }` (só `darkMode` e `language`).
 - DTO público: `PublicUser` via `toPublicUser` (allowlist; teste em `tests/repositories/publicUser.dto.test.ts`). Checklist: [`docs/dto-checklist.md`](docs/dto-checklist.md).

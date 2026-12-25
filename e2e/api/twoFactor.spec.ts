@@ -109,6 +109,33 @@ test.describe('2FA (API)', () => {
 		expect(reused.status()).toBe(401)
 	})
 
+	test('trocar a senha derruba o login que já passou da senha antiga', async ({ request, playwright, baseURL }) => {
+		const user = newUser()
+		const { recoveryCodes } = await enableTwoFactor(request, user)
+		const account = (await json<{ data: { user: { id: string } } }>(await me(request, user))).data.user
+		const other = await playwright.request.newContext({ baseURL })
+		const verify = async (password: string) => {
+			const { data } = await json<{ data: { challengeToken: string } }>(await login(other, user, password))
+			return () =>
+				post(other, user, '/api/v1/auth/2fa/verify', {
+					challengeToken: data.challengeToken,
+					recoveryCode: recoveryCodes[0],
+				})
+		}
+		const withOldPassword = await verify(user.password)
+
+		const newPassword = 'Outra#Senha456'
+		const changed = await request.patch(`/api/v1/users/${account.id}/password`, {
+			headers: headersFor(user),
+			data: { currentPassword: user.password, newPassword, newPasswordConfirmation: newPassword },
+		})
+		expect(changed.status()).toBe(200)
+
+		expect((await withOldPassword()).status()).toBe(401)
+		expect((await (await verify(newPassword))()).status()).toBe(200)
+		await other.dispose()
+	})
+
 	test('desativar exige senha e segundo fator; depois o login volta a ser só senha', async ({ request }) => {
 		const user = newUser()
 		const { recoveryCodes } = await enableTwoFactor(request, user)

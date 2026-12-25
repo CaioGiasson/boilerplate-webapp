@@ -12,7 +12,7 @@ import {
 	verifyAndConsumeSecondFactor,
 	type SecondFactorInput,
 } from '@/useCases/shared/secondFactor'
-import { verifyTwoFactorChallenge } from '@/utils/twoFactorChallenge'
+import { revocationStamp, verifyTwoFactorChallenge } from '@/utils/twoFactorChallenge'
 
 type Input = SecondFactorInput & {
 	/** `challengeToken` devolvido por `POST /auth/login` quando a conta tem 2FA. */
@@ -35,11 +35,16 @@ export default class VerifyTwoFactorLogin extends UseCaseMasterPort<Input, Compl
 
 	async execute(input: Input, injectables: Injectables): Promise<CompletedLogin> {
 		requireTwoFactorKey()
-		const userId = await verifyTwoFactorChallenge(input.challengeToken.trim())
+		const challenge = await verifyTwoFactorChallenge(input.challengeToken.trim())
 
-		const user = await new UserRepository(injectables.prisma).findByIdIncludingDeleted(userId)
+		const user = await new UserRepository(injectables.prisma).findByIdIncludingDeleted(challenge.userId)
 		if (!user?.twoFactorEnabledAt) throw new UnauthorizedError(INVALID_CHALLENGE_MESSAGE)
 		if (user.deletedAt && !isWithinAccountDeletionQuarantine(user.deletedAt)) {
+			throw new UnauthorizedError(INVALID_CHALLENGE_MESSAGE)
+		}
+
+		// A senha que gerou o desafio não vale mais.
+		if (challenge.revokedAtMs !== revocationStamp(user)) {
 			throw new UnauthorizedError(INVALID_CHALLENGE_MESSAGE)
 		}
 

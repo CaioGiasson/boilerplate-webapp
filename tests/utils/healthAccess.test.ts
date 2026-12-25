@@ -1,133 +1,84 @@
-import { hasForwardingHeaders, isAllowedHealthRequest, isLoopbackIp } from '@/utils/healthAccess'
-import { normalizeIp } from '@/utils/clientIp'
+import { channel } from 'node:diagnostics_channel'
+import { isAllowedHealthRequest, markLocalRequests } from '@/utils/healthAccess'
 import { isExampleEndpointEnabled } from '@/utils/exampleEndpoint'
 
-function healthRequest(init: {
-	headers?: Record<string, string>
-	ip?: string | null
-	tokenQuery?: string
-}): Parameters<typeof isAllowedHealthRequest>[0] {
-	const headers = new Headers(init.headers)
-	const searchParams = new URLSearchParams()
-	if (init.tokenQuery !== undefined) {
-		searchParams.set('token', init.tokenQuery)
-	}
-
-	return {
-		headers,
-		ip: init.ip,
-		nextUrl: { searchParams },
-	}
+/** Passa a requisição pelo mesmo canal que o servidor HTTP do Node usa. */
+function arrive(
+	remoteAddress: string,
+	headers: Record<string, string> = {},
+	url = '/api/health'
+): { headers: Headers } {
+	const request = { url, headers: { host: 'localhost:3000', ...headers }, socket: { remoteAddress } }
+	channel('http.server.request.start').publish({ request })
+	return { headers: new Headers(request.headers) }
 }
 
 describe('healthAccess', () => {
 	const originalEnv = { ...process.env }
 
-	afterEach(() => {
-		process.env = { ...originalEnv }
+	beforeAll(() => {
+		expect(isAllowedHealthRequest(arrive('127.0.0.1'))).toBe(false)
+		markLocalRequests()
+	})
+	beforeEach(() => {
 		delete process.env.HEALTHCHECK_TOKEN
 		delete process.env.HEALTH_TOKEN
 	})
-
-	it('normaliza IPv4-mapped IPv6 e porta', () => {
-		expect(normalizeIp('::ffff:127.0.0.1')).toBe('127.0.0.1')
-		expect(normalizeIp('127.0.0.1:3000')).toBe('127.0.0.1')
-		expect(normalizeIp('[::1]:3000')).toBe('::1')
-		expect(isLoopbackIp('::ffff:127.0.0.1')).toBe(true)
-		expect(isLoopbackIp('::1')).toBe(true)
-		expect(isLoopbackIp('10.0.0.1')).toBe(false)
+	afterAll(() => {
+		process.env = { ...originalEnv }
 	})
 
-	it('permite peer loopback sem token', () => {
-		expect(isAllowedHealthRequest(healthRequest({ ip: '127.0.0.1' }))).toBe(true)
-		expect(isAllowedHealthRequest(healthRequest({ ip: '::1' }))).toBe(true)
-		expect(isAllowedHealthRequest(healthRequest({ ip: '::ffff:127.0.0.1' }))).toBe(true)
+	it.each(['127.0.0.1', '127.0.1.1', '::1', '::ffff:127.0.0.1'])('aceita conexão direta de %s', (ip) => {
+		expect(isAllowedHealthRequest(arrive(ip))).toBe(true)
 	})
 
-	it('não autoriza via X-Forwarded-For spoof quando o peer não é local', () => {
-		expect(
-			isAllowedHealthRequest(
-				healthRequest({
-					ip: '203.0.113.10',
-					headers: { 'x-forwarded-for': '127.0.0.1' },
-				})
-			)
-		).toBe(false)
-		expect(
-			isAllowedHealthRequest(
-				healthRequest({
-					ip: '203.0.113.10',
-					headers: { 'x-real-ip': '127.0.0.1' },
-				})
-			)
-		).toBe(false)
-		expect(hasForwardingHeaders(new Headers({ 'x-forwarded-for': '127.0.0.1' }))).toBe(true)
+	it.each(['203.0.113.10', '10.0.0.1', '::ffff:172.17.0.1', '127.example'])('recusa conexão de %s', (ip) => {
+		expect(isAllowedHealthRequest(arrive(ip))).toBe(false)
 	})
 
-	it('não autoriza Host localhost quando há X-Forwarded-For e o peer não é local', () => {
-		expect(
-			isAllowedHealthRequest(
-				healthRequest({
-					headers: {
-						host: 'localhost:3000',
-						'x-forwarded-for': '127.0.0.1',
-					},
-				})
-			)
-		).toBe(false)
+	it.each([
+		'x-forwarded-for',
+		'x-forwarded-proto',
+		'x-real-ip',
+		'cf-connecting-ip',
+		'do-connecting-ip',
+		'forwarded',
+		'via',
+	])('recusa conexão local que traz %s: quem está na máquina é o proxy', (name) => {
+		expect(isAllowedHealthRequest(arrive('127.0.0.1', { [name]: '127.0.0.1' }))).toBe(false)
 	})
 
-	it('permite Host loopback só em conexão direta fora de production', () => {
-		process.env.NODE_ENV = 'test'
-		expect(isAllowedHealthRequest(healthRequest({ headers: { host: 'localhost:3000' } }))).toBe(true)
-		expect(isAllowedHealthRequest(healthRequest({ headers: { host: '127.0.0.1:3000' } }))).toBe(true)
-		expect(isAllowedHealthRequest(healthRequest({ headers: { host: 'example.com' } }))).toBe(false)
+	it.each(['127.0.0.1:3000', '[::1]:3000', 'localhost'])('aceita o Host %s', (host) => {
+		expect(isAllowedHealthRequest(arrive('127.0.0.1', { host }))).toBe(true)
 	})
 
-	it('não autoriza Host loopback em production sem peer loopback nem token', () => {
-		process.env.NODE_ENV = 'production'
-		expect(isAllowedHealthRequest(healthRequest({ headers: { host: 'localhost:3000' } }))).toBe(false)
+	it.each(['evil.example', 'localhost.evil.example', '127.0.0.1.evil.example:3000', ''])(
+		'recusa conexão local com o Host "%s" (DNS rebinding)',
+		(host) => {
+			expect(isAllowedHealthRequest(arrive('127.0.0.1', { host }))).toBe(false)
+		}
+	)
+
+	it('a marca só entra nas rotas de healthcheck', () => {
+		expect(arrive('127.0.0.1', {}, '/api/v1/auth/me').headers.has('x-app-local-request')).toBe(false)
 	})
 
-	it('aceita HEALTHCHECK_TOKEN opcional para peers remotos', () => {
+	it('a marca enviada de fora não vale', () => {
+		expect(isAllowedHealthRequest(arrive('203.0.113.10', { 'x-app-local-request': 'true' }))).toBe(false)
+	})
+
+	it('aceita o token de qualquer lugar, só pelos cabeçalhos', () => {
 		process.env.HEALTHCHECK_TOKEN = 'probe-secret'
-		expect(
-			isAllowedHealthRequest(
-				healthRequest({
-					ip: '203.0.113.10',
-					headers: { 'x-healthcheck-token': 'probe-secret' },
-				})
-			)
-		).toBe(true)
-		expect(
-			isAllowedHealthRequest(
-				healthRequest({
-					ip: '203.0.113.10',
-					headers: { authorization: 'Bearer probe-secret' },
-				})
-			)
-		).toBe(true)
-		expect(
-			isAllowedHealthRequest(
-				healthRequest({
-					ip: '203.0.113.10',
-					tokenQuery: 'probe-secret',
-				})
-			)
-		).toBe(false)
-		expect(
-			isAllowedHealthRequest(
-				healthRequest({
-					ip: '203.0.113.10',
-					headers: { 'x-healthcheck-token': 'wrong' },
-				})
-			)
-		).toBe(false)
+		const from = (headers: Record<string, string>) => isAllowedHealthRequest(arrive('203.0.113.10', headers))
+		expect(from({ 'x-healthcheck-token': 'probe-secret' })).toBe(true)
+		expect(from({ authorization: 'Bearer probe-secret' })).toBe(true)
+		expect(from({ 'x-healthcheck-token': 'wrong' })).toBe(false)
+		expect(from({})).toBe(false)
 	})
 
-	it('token vazio não abre health remoto', () => {
+	it('token vazio não abre o acesso remoto', () => {
 		process.env.HEALTHCHECK_TOKEN = '   '
-		expect(isAllowedHealthRequest(healthRequest({ ip: '203.0.113.10' }))).toBe(false)
+		expect(isAllowedHealthRequest(arrive('203.0.113.10', { 'x-healthcheck-token': '   ' }))).toBe(false)
 	})
 })
 

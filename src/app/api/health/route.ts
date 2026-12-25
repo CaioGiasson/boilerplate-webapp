@@ -1,9 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { isGoogleOAuthReady } from '@/config/env'
-import { healthNotFoundResponse, isAllowedHealthHttpRequest } from '@/utils/healthAccess'
+import { healthNotFoundResponse, isAllowedHealthRequest } from '@/utils/healthAccess'
 
 export async function GET(request: NextRequest) {
-	if (!isAllowedHealthHttpRequest(request)) {
+	if (!isAllowedHealthRequest(request)) {
 		return healthNotFoundResponse()
 	}
 

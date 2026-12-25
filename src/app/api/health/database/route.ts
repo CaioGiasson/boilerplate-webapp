@@ -1,10 +1,10 @@
 import { getPrismaClient } from '@/managers/Db.manager'
 import { NextRequest, NextResponse } from 'next/server'
 import LogManager from '@/managers/Log.manager'
-import { healthNotFoundResponse, isAllowedHealthHttpRequest } from '@/utils/healthAccess'
+import { healthNotFoundResponse, isAllowedHealthRequest } from '@/utils/healthAccess'
 
 export async function GET(request: NextRequest) {
-	if (!isAllowedHealthHttpRequest(request)) {
+	if (!isAllowedHealthRequest(request)) {
 		return healthNotFoundResponse()
 	}
 

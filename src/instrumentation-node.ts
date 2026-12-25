@@ -3,11 +3,13 @@ import { registerGracefulShutdown, registerShutdownHook } from '@/lib/gracefulSh
 import { isJobWorkerEnabled, startJobWorker } from '@/jobs/worker'
 import ErrorManager from '@/managers/Error.manager'
 import LogManager from '@/managers/Log.manager'
+import { markLocalRequests } from '@/utils/healthAccess'
 
 /** Inicialização que só roda no runtime Node (Prisma e handlers de processo não existem na Edge). */
 export function registerNodeInstrumentation(): void {
 	// Antes da validação: com env inválida o processo continua de pé e ainda precisa obedecer ao SIGTERM.
 	registerGracefulShutdown()
+	markLocalRequests()
 	validateEnv()
 	startJobWorkerOnce()
 	// Para ligar Sentry/OpenTelemetry: registerErrorReporter(...) aqui (docs/operators/observability.md).

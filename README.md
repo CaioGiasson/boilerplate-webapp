@@ -149,7 +149,7 @@ Recomendações:
 
 - Process manager (systemd, PM2) reiniciando `node scripts/next-port.mjs start` na falha ([por que não `npm start`](docs/operators/graceful-shutdown.md))
 - Proxy HTTPS na frente, que sobrescreve o `X-Forwarded-For` ([`docs/operators/reverse-proxy.md`](docs/operators/reverse-proxy.md), com exemplo de nginx); cookie `__Host-app-session` exige TLS em production
-- Probes de `/api/health*` via `127.0.0.1` ou header `x-healthcheck-token`
+- Probes de `/api/health*` feitas na própria máquina, sem passar pelo proxy, ou com o header `x-healthcheck-token`
 - **Não** rode `npm run list-users` nem scripts de operador no host de produção
 - Sincronize schema após mudanças: `npm run prisma:push` (ou pipeline equivalente)
 
@@ -204,7 +204,7 @@ Contrato completo: [`docs/openapi.yaml`](docs/openapi.yaml). Inventário + smoke
 | PATCH     | `/api/v1/users/[id]/photo`     | Upload de foto                                   |
 | PATCH     | `/api/v1/users/[id]/settings`  | Setting key/value                                |
 
-Probes HTTP de `/api/health*` devem ir a `127.0.0.1`/`::1`, ou enviar `HEALTHCHECK_TOKEN` (`x-healthcheck-token` / `Authorization: Bearer`). Query `?token=` não autoriza. `X-Forwarded-For` e `Host: localhost` em production não autorizam. `GET /api/v1/examples` responde 404 quando `NODE_ENV=production`.
+`/api/health*` responde a quem chama direto da própria máquina (`curl http://127.0.0.1:3000/api/health`) ou envia `HEALTHCHECK_TOKEN` (`x-healthcheck-token` / `Authorization: Bearer`); o resto recebe 404. Local é a conexão vinda de `127.0.0.1`/`::1`, com `Host` local e sem cabeçalho de proxy. Se houver um proxy na mesma máquina, ele precisa enviar `X-Forwarded-For`, como em [`reverse-proxy.md`](docs/operators/reverse-proxy.md): sem isso, inclusive em repasse TCP, um visitante pode contar como local. Com o app em container, a chamada feita no host vem da rede do Docker: use o token. Nos primeiros instantes da partida a resposta pode ser 404; repita a sonda. `?token=` não autoriza. `GET /api/v1/examples` responde 404 quando `NODE_ENV=production`.
 
 Arquivos REST Client em `requests/`. Lista completa de rotas v1 (images, sessions, export, etc.) no OpenAPI e em `requests/README.md`.
 

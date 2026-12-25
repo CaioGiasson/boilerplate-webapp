@@ -30,6 +30,7 @@ npx playwright show-report          # relatório HTML da última execução
 | `ui`    | `e2e/ui/login.spec.ts`      | login pelo formulário → home → perfil com a conta; senha errada; servidor fora do ar não desloga; rota protegida sem sessão                                                                                                                                                 |
 | `ui`    | `e2e/ui/csp.spec.ts`        | login, troca de foto, service worker, página offline e Swagger sem violação de CSP; origem fora da lista bloqueada                                                                                                                                                          |
 | `api`   | `e2e/api/headers.spec.ts`   | uma CSP só por página, com o domínio de imagens lido ao iniciar; HSTS; exceção do Swagger                                                                                                                                                                                   |
+| `api`   | `e2e/api/health.spec.ts`    | `/api/health*` responde a quem está na máquina; 404 através de proxy, de outro endereço e com cabeçalho forjado                                                                                                                                                             |
 
 O `data.spec.ts` importa o `JobRepository` de `src/` e o roda no banco `e2e`: é a verificação real das consultas que no Jest só são conferidas por mock.
 

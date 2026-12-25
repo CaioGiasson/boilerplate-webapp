@@ -2,7 +2,7 @@
 
 Inventário para agentes de IA: pastas, repositories e métodos, services, managers, controllers, use cases e scripts. **Leia antes de criar ou alterar** repository, service ou use case, para reaproveitar o que existe. Camadas e regras: [`CONTEXT-ARCHITECTURE.md`](CONTEXT-ARCHITECTURE.md).
 
-Snapshot: **2026-12-25**. Os nomes são os do código: `tests/conventions/contextFiles.test.ts` acusa o que falta e o que não existe mais.
+Snapshot: **2026-12-25**. Os nomes são os do código: `tests/conventions/contextFiles.test.ts` acusa repository, método, service e use case que falta ou que não existe mais. Observação vai entre parênteses ([formato](docs/guidelines/CONTEXT_FILES.md#limites)).
 
 ## Pastas
 
@@ -62,7 +62,7 @@ Todos recebem `Prisma.TransactionClient` e lançam `RepositoryError` em falha de
 - **`Storage/RemoteFetch.service`**: `fetchImage` seguro contra SSRF
 - **`Email/Email.service`**: Fachada `getEmailService()` → `Brevo.service` ou noop (`email.port.ts`)
 - **`GoogleOAuth/GoogleOAuth.service`**: Authorization Code (`googleOAuth.port.ts`)
-- **`AI/AI.service`**: `AIService` (`AiPort`): `generateText`, `summarize`, `generateTitle`, `classify`, os dois primeiros também em partes (`AiStream`); `getAIService()`; `AiLog.recorder`; `AiQuota`; `generateWithFallback`; `vendors/` (Anthropic, OpenAI)
+- **`AI/AI.service`**: `AIService` (`AiPort`): `generateText`, `summarize`, `generateTitle`, `classify`, os dois primeiros também em partes (`AiStream`); `getAIService()`; `AiLog.recorder`; `AiQuota`; `generateWithFallback`; `vendors/Anthropic.service`, `vendors/OpenAI.service`
 - **`Captcha/Turnstile.service`**: `isEnabled`, `verify` (`captcha.port.ts`); na tela, o hook `useCaptcha` (`src/components/auth`)
 - **`WebPush/WebPush.service`**: `sendToUser`, `isEnabled`, `getPublicKey`, `buildPushBody` (`webPush.port.ts`)
 - **`resilience/externalBreakers`**: Circuit breakers: brevo, spaces, anthropic, openai

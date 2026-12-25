@@ -33,13 +33,19 @@ describe('slugify', () => {
 
 describe('arquivos de contexto', () => {
 	it('saem com o nome do projeto e o aviso para descrever o produto', () => {
+		const files: Record<string, string> = {
+			'AGENTS.md': '# AGENTS.md — Boilerplate Webapp\n',
+			'CONTEXT.md':
+				'# Contexto do produto — Boilerplate Webapp\n\n## O que o produto é\n\nUm **starter** de app.\n',
+			'CONTEXT-CODE.md': '# Código — Boilerplate Webapp\n',
+		}
 		const { changed } = applyRules(
-			(file: string) => readFileSync(file, 'utf8'),
+			(file: string) => files[file] ?? null,
 			buildRules({ name: 'Loja', slug: 'loja' })
 		)
 
-		expect(changed.get('CONTEXT-CODE.md')).toMatch(/^# Código — Loja\n/)
-		expect(changed.get('AGENTS.md')).toMatch(/^# AGENTS.md — Loja\n/)
+		expect(changed.get('CONTEXT-CODE.md')).toBe('# Código — Loja\n')
+		expect(changed.get('AGENTS.md')).toBe('# AGENTS.md — Loja\n')
 		expect(changed.get('CONTEXT.md')).toContain('## O que o produto é\n\n> **Pendente:**')
 	})
 })
@@ -131,7 +137,7 @@ describe('generateEnvFromExample', () => {
 				(file: string) => (file === '.env.example' ? example : null),
 				buildRules({ name: slug, slug })
 			)
-			return generateEnvFromExample(changed.get('.env.example'), { slug, ...portsFor(slug) })
+			return generateEnvFromExample(changed.get('.env.example') ?? example, { slug, ...portsFor(slug) })
 		}
 		const loja = envFor('loja')
 		const blog = envFor('blog')

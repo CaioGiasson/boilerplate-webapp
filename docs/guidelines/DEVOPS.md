@@ -12,13 +12,13 @@
 | ------------------------------------------------------------ | -------------------------- | ------------------------------- |
 | [`.github/workflows/ci.yml`](../../.github/workflows/ci.yml) | **Somente** `pull_request` | lint → typecheck → test → build |
 
-Não há CI em push direto a `main`/`homolog` — o gate é a PR (job `CI / verify`).
+Não há CI em push direto a `main`/`homolog` — o gate é a PR (checks `verify`, `e2e` e `image`).
 
 Branch **`homolog`** agrupa features para QA manual antes de merge em `main`. Não há branch `develop`.
 
 Branch protection obrigatória (CI-04) **não está disponível** em repo privado no plano Free.
 
-**Política humana (mitigação aceita):** todo merge em `main`/`homolog` via PR com check **`CI / verify`** verde; não fazer push direto que contorne a CI. Upgrade Pro ou repo público só se quiser enforce na plataforma.
+**Política humana (mitigação aceita):** todo merge em `main`/`homolog` via PR com `verify`, `e2e` e `image` verdes; não fazer push direto que contorne a CI. Upgrade Pro ou repo público só se quiser enforce na plataforma.
 
 ## 3. Branches
 

@@ -55,7 +55,7 @@ Os textos vêm dos catálogos (`messagesByLocale.pt`), não de strings soltas: m
 
 `.github/workflows/e2e.yml` (em `pull_request` e manual): Mongo 7 como replica set (as transações do Prisma exigem), `prisma generate`, `e2e:prepare`, build, Chromium com `--with-deps`, `npm run e2e`. No fim, `npm run demo:screenshots` prova que a [demo](demo.md) sobe num clone sem `.env`. Em falha, envia `playwright-report/` e `test-results/` como artefato (traces incluídos).
 
-O job **não** é `continue-on-error`: falha vermelha na PR. Para bloquear o merge, inclua `E2E / e2e` nos checks exigidos (hoje o único exigido é `CI / verify`, ver `AGENTS.md`).
+O job **não** é `continue-on-error`: falha vermelha na PR. O merge só acontece com `verify`, `e2e` e `image` verdes (regra do `AGENTS.md`, seguida por quem faz o merge). Para o GitHub impedir o merge, inclua os três nos checks exigidos da branch.
 
 ## Escrever um teste novo
 

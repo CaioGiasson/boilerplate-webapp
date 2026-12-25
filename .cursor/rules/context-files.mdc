@@ -10,5 +10,5 @@ alwaysApply: true
 - Escreva o que vale hoje, sem histórico, número de PR nem "em breve". Cada fato em um lugar só; nos outros, um link.
 - Texto longo vai em lista, nunca em célula de tabela.
 - Passou do limite de tamanho: corte, mova para `docs/` ou divida por assunto. Não aumente o limite.
-- A PR diz, em **Arquivos de contexto**, quais mudaram e por que os outros não.
+- A PR diz, em **Arquivos de contexto**, quais mudaram e, dos que pareciam afetados, por que não mudaram.
 - `tests/conventions/contextFiles.test.ts` confere índice, tamanho, caminhos, inventário, models e variáveis. Guia: `docs/guidelines/CONTEXT_FILES.md`.

@@ -42,6 +42,13 @@ O limite serve para obrigar a escolher, não para ser aumentado. Quando o teste 
 
 Ao dividir, tire o assunto do arquivo antigo e ponha o novo no índice do `CONTEXT.md`, com uma linha que diga **quando** lê-lo.
 
+O inventário pode ir junto. O teste soma as seções de mesmo título de todos os `CONTEXT*.md`, então mantenha os títulos e o formato:
+
+- `## Repositories`: um item por repository, ``- **`Nome`**: `metodo`, `metodo` (observação)``. Nome entre crases fora dos parênteses conta como método.
+- `## Services`: ``- **`Pasta/Arquivo`**: o que faz``, com o caminho dentro de `src/services` e sem o `.ts`.
+- `## Use cases`: ``- **Assunto**: `useCase`, `useCase` (observação)``.
+- `## Coleções`: tabela com o model entre crases na primeira coluna.
+
 ## Quando criar um arquivo novo
 
 | Arquivo             | Crie quando                                                                                  | O que leva                                                                          |
@@ -79,4 +86,6 @@ A cada módulo novo do domínio, o arquivo de contexto nasce na mesma PR do cód
 
 ### Projeto que já existe
 
-Se o projeto nasceu antes destas regras, traga este guia, o teste e a regra `.cursor/rules/context-files.mdc`. Se os arquivos passam do limite, reduza um por PR, começando pelo mais lido. Enquanto isso, registre os que faltam em `OVERSIZED` no teste: a exceção trava o tamanho atual, então o arquivo só pode diminuir.
+Se o projeto nasceu antes destas regras, a PR de adoção traz este guia, o teste e a regra `.cursor/rules/context-files.mdc`, e já corrige o que não tem exceção: índice, caminhos citados e inventário no formato [acima](#limites).
+
+Tamanho e linha longa podem esperar. Registre em `OVERSIZED`, no teste, cada arquivo que passa do limite e o tamanho atual dele: ele só pode diminuir. Depois reduza um por PR, começando pelo mais lido, e tire da lista.

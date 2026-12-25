@@ -1,7 +1,7 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { basename, join } from 'node:path'
 
-/** Regras em `docs/guidelines/CONTEXT_FILES.md`. O limite é para cortar, mover ou dividir, não para aumentar. */
+const GUIDE = 'docs/guidelines/CONTEXT_FILES.md'
 const CONTEXT_MAX_BYTES = 20 * 1024
 const AGENTS_MAX_BYTES = 16 * 1024
 const LINE_MAX_CHARS = 800
@@ -9,28 +9,58 @@ const LINE_MAX_CHARS = 800
 /** Só para projeto que adotou a regra depois: arquivo e tamanho atual em bytes. Ele só pode diminuir. */
 const OVERSIZED: Record<string, number> = {}
 
+/** Citados nos arquivos, mas fora do Git. */
+const GENERATED = ['prisma/schema.prisma']
+
 const root = process.cwd()
-const read = (file: string) => readFileSync(join(root, file), 'utf8')
+const read = (file: string) => readFileSync(join(root, file), 'utf8').replace(/\r\n/g, '\n')
 const list = (dir: string, suffix: string) =>
 	(readdirSync(join(root, dir), { recursive: true }) as string[]).filter((file) => file.endsWith(suffix))
 
 const contextFiles = readdirSync(root).filter((file) => /^CONTEXT.*\.md$/.test(file))
-const files = [...contextFiles, 'AGENTS.md']
+const everything = contextFiles.map(read).join('\n')
 
-describe.each(files)('%s', (file) => {
+/** Itens das seções com esse título, em qualquer CONTEXT*.md: um módulo pode levar os dele para o próprio arquivo. */
+const sectionLines = (title: string) =>
+	everything
+		.split(/^## /m)
+		.filter((section) => section.startsWith(title))
+		.flatMap((section) => section.split('\n').slice(1))
+const withoutNotes = (line: string) => line.replace(/\([^)]*\)/g, '')
+const codeNames = (text: string) => [...text.matchAll(/`(\w+)`/g)].map(([, name]) => name)
+
+/** Compara o código com o que os arquivos dizem; cada divergência já vem com o que fazer. */
+function inventoryProblems(inCode: string[], described: string[], where: string): string[] {
+	return [
+		...inCode.filter((name) => !described.includes(name)).map((name) => `${name}: acrescente em ${where}`),
+		...described
+			.filter((name) => !inCode.includes(name))
+			.map((name) => `${name}: não existe mais, tire de ${where}`),
+	]
+}
+
+describe.each([...contextFiles, 'AGENTS.md'])('%s', (file) => {
 	const content = read(file)
 
 	it('cabe no limite de tamanho', () => {
 		const max = OVERSIZED[file] ?? (file === 'AGENTS.md' ? AGENTS_MAX_BYTES : CONTEXT_MAX_BYTES)
-		expect(Buffer.byteLength(content)).toBeLessThanOrEqual(max)
+		const size = Buffer.byteLength(content)
+		const problems =
+			size > max
+				? [
+						`${size} de ${max} bytes: corte, mova para docs/ ou divida por assunto, sem aumentar o limite (${GUIDE})`,
+					]
+				: []
+		expect(problems).toEqual([])
 	})
 
-	it('não tem linha longa demais (vire lista)', () => {
-		const long = content
+	it('não tem linha longa demais', () => {
+		const problems = content
 			.split('\n')
-			.map((line, index) => ({ line: index + 1, chars: line.length }))
-			.filter(({ chars }) => chars > LINE_MAX_CHARS)
-		expect(long).toEqual([])
+			.map((line, index) => ({ number: index + 1, chars: line.length }))
+			.filter(({ chars }) => chars > LINE_MAX_CHARS && !(file in OVERSIZED))
+			.map(({ number, chars }) => `linha ${number} com ${chars} caracteres: quebre em lista (${GUIDE})`)
+		expect(problems).toEqual([])
 	})
 
 	it('só cita caminhos que existem', () => {
@@ -42,56 +72,82 @@ describe.each(files)('%s', (file) => {
 					text
 				)
 			)
-		const paths = [...links, ...inline].filter((path) => !/^(https?|mailto):/.test(path))
-		expect(paths.filter((path) => !existsSync(join(root, path)))).toEqual([])
+		const problems = [...links, ...inline]
+			.filter((path) => !/^(https?|mailto):/.test(path) && !GENERATED.includes(path))
+			.filter((path) => !existsSync(join(root, path)))
+			.map((path) => `${path}: não existe, corrija ou tire a citação`)
+		expect(problems).toEqual([])
 	})
 })
 
 it('todo CONTEXT*.md está no índice do CONTEXT.md', () => {
 	const index = read('CONTEXT.md')
-	expect(contextFiles.filter((file) => !index.includes(`](${file})`))).toEqual([])
+	const problems = contextFiles
+		.filter((file) => !index.includes(`](${file})`))
+		.map((file) => `${file}: acrescente uma linha com o link no índice do CONTEXT.md`)
+	expect(problems).toEqual([])
 })
 
-describe('CONTEXT-CODE.md', () => {
-	const inventory = read('CONTEXT-CODE.md')
-	const names = new Set([...inventory.matchAll(/`([^`\n]+)`/g)].map(([, name]) => name))
-
-	it('lista todos os use cases', () => {
-		const useCases = list('src/useCases', '.usecase.ts').map((file) => basename(file, '.usecase.ts'))
-		expect(useCases.filter((name) => !names.has(name))).toEqual([])
+describe('inventário igual ao código', () => {
+	it('use cases', () => {
+		const inCode = list('src/useCases', '.usecase.ts').map((file) => basename(file, '.usecase.ts'))
+		const described = sectionLines('Use cases').flatMap((line) => codeNames(withoutNotes(line)))
+		expect(inventoryProblems(inCode, described, '"## Use cases" (CONTEXT-CODE.md)')).toEqual([])
 	})
 
-	it.each(list('src/repositories', '.repository.ts'))('%s: métodos iguais aos do código', (file) => {
-		const name = basename(file, '.repository.ts')
-		const row = inventory.split('\n').find((line) => line.startsWith(`- **\`${name}\`**`)) ?? ''
-		const methods = [...read(join('src/repositories', file)).matchAll(/^\t(?:async )?(\w+)[(<]/gm)]
-			.map(([, method]) => method)
-			.filter((method) => method !== 'constructor')
-		const listed = [...row.split('(+')[0].matchAll(/`(\w+)`/g)].map(([, method]) => method).slice(1)
-		expect(listed.sort()).toEqual(methods.sort())
+	it('repositories e métodos', () => {
+		const described = new Map(
+			sectionLines('Repositories').flatMap((line) => {
+				const name = /^- \*\*`(\w+)`\*\*/.exec(line)?.[1]
+				return name ? [[name, codeNames(withoutNotes(line)).slice(1)] as const] : []
+			})
+		)
+		const files = list('src/repositories', '.repository.ts')
+		const names = files.map((file) => basename(file, '.repository.ts'))
+		const methodProblems = files.flatMap((file, index) => {
+			const body =
+				read(join('src/repositories', file))
+					.split(/^(?:export )?(?:default )?class /m)[1]
+					?.split(/^}/m)[0] ?? ''
+			const methods = [...body.matchAll(/^\t(?:async )?(\w+)[(<]/gm)]
+				.map(([, method]) => method)
+				.filter((method) => method !== 'constructor')
+			const row = described.get(names[index])
+			return row ? inventoryProblems(methods, row, `${names[index]} em "## Repositories"`) : []
+		})
+		expect([
+			...inventoryProblems(names, [...described.keys()], '"## Repositories" (CONTEXT-CODE.md)'),
+			...methodProblems,
+		]).toEqual([])
 	})
 
-	it('lista todos os services', () => {
-		const services = list('src/services', '.service.ts').map((file) => basename(file, '.service.ts'))
-		expect(services.filter((name) => !inventory.includes(name))).toEqual([])
+	it('services', () => {
+		const missing = list('src/services', '.service.ts')
+			.map((file) => basename(file, '.ts'))
+			.filter((name) => !new RegExp(`[\`/]${name}\``).test(everything))
+			.map((name) => `${name}: acrescente em "## Services" (CONTEXT-CODE.md)`)
+		const gone = sectionLines('Services')
+			.flatMap((line) => /^- \*\*`([\w./]+)`\*\*/.exec(line)?.[1] ?? [])
+			.filter((path) => !existsSync(join(root, 'src/services', `${path}.ts`)))
+			.map((path) => `${path}: não existe mais, tire de "## Services"`)
+		expect([...missing, ...gone]).toEqual([])
 	})
-})
 
-it('CONTEXT-ENTITIES.md descreve exatamente os models do Prisma', () => {
-	const models = list('prisma/models', '.prisma').flatMap((file) =>
-		[...read(join('prisma/models', file)).matchAll(/^model (\w+)/gm)].map(([, model]) => model)
-	)
-	const section = read('CONTEXT-ENTITIES.md').split('## Coleções')[1].split('\n## ')[0]
-	const described = [...section.matchAll(/^\| `(\w+)`/gm)].map(([, model]) => model)
-	expect(described.sort()).toEqual(models.sort())
-})
+	it('models do Prisma', () => {
+		const inCode = list('prisma/models', '.prisma').flatMap((file) =>
+			[...read(join('prisma/models', file)).matchAll(/^model (\w+)/gm)].map(([, model]) => model)
+		)
+		const described = sectionLines('Coleções').flatMap((line) => /^\| `(\w+)`/.exec(line)?.[1] ?? [])
+		expect(inventoryProblems(inCode, described, '"## Coleções" (CONTEXT-ENTITIES.md)')).toEqual([])
+	})
 
-it('CONTEXT-ARCHITECTURE.md cita toda variável do .env.example (`PREFIXO_*` vale por um grupo)', () => {
-	const content = read('CONTEXT-ARCHITECTURE.md')
-	const exact = new Set([...content.matchAll(/`([A-Z][A-Z0-9_]+)`/g)].map(([, name]) => name))
-	const prefixes = [...content.matchAll(/`([A-Z][A-Z0-9_]+_)\*`/g)].map(([, prefix]) => prefix)
-	const variables = [...read('.env.example').matchAll(/^#?\s?([A-Z][A-Z0-9_]{3,})=/gm)].map(([, name]) => name)
-	expect(variables.filter((name) => !exact.has(name) && !prefixes.some((prefix) => name.startsWith(prefix)))).toEqual(
-		[]
-	)
+	it('variáveis do .env.example (`PREFIXO_*` vale por um grupo)', () => {
+		const exact = new Set([...everything.matchAll(/`([A-Z][A-Z0-9_]+)`/g)].map(([, name]) => name))
+		const prefixes = [...everything.matchAll(/`([A-Z][A-Z0-9_]+_)\*`/g)].map(([, prefix]) => prefix)
+		const problems = [...read('.env.example').matchAll(/^#?\s?([A-Z][A-Z0-9_]{3,})=/gm)]
+			.map(([, name]) => name)
+			.filter((name) => !exact.has(name) && !prefixes.some((prefix) => name.startsWith(prefix)))
+			.map((name) => `${name}: acrescente em "## Variáveis de ambiente" (CONTEXT-ARCHITECTURE.md)`)
+		expect(problems).toEqual([])
+	})
 })

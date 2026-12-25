@@ -40,7 +40,7 @@ Detalhes (Mongo auth, Spaces, produção): [`README.md`](README.md).
 - Branch a partir de `main`: `feat/…`, `fix/…`, `docs/…` (vinculada à issue do board).
 - **`homolog`** — branch de QA integrado.
 - **CI** — lint/typecheck/test/build rodam **apenas em pull requests** (`.github/workflows/ci.yml`).
-- **Merge (CI-04):** política humana — só mergear PR com **`CI / verify`** verde; push direto a `main`/`homolog` não roda CI.
+- **Merge (CI-04):** política humana — só mergear PR com `verify`, `e2e` e `image` verdes; push direto a `main`/`homolog` não roda CI.
 - **Mensagens de commit em português (pt-BR)** — descreva o _porquê_, não só o _o quê_.
 - **Commit + push obrigatórios** — toda implementação deve terminar (ou avançar em marcos lógicos) com commit e push na branch remota da issue, **sem esperar pedido explícito** de commit. Objetivo: continuidade em outra máquina.
 - **Código-fonte em inglês** (identificadores, tipos, nomes de arquivo executável).
@@ -69,6 +69,7 @@ Use o template em [`.github/pull_request_template.md`](.github/pull_request_temp
 
 - **Summary** — o que mudou e por quê
 - **Test plan** — passos verificáveis
+- **Arquivos de contexto** — quais mudaram ([`AGENTS.md`](AGENTS.md#arquivos-de-contexto))
 - Link à issue do board
 
 ### Review e label `Reviewed`
@@ -101,7 +102,3 @@ Mudança que o usuário ou operador percebe entra em `## [Não lançado]` do [`C
 ## Lições aprendidas
 
 Bug não óbvio corrigido? Registre em [`tasks/lessons.md`](tasks/lessons.md) e, se der para conferir por código, acrescente um teste na mesma PR (regra do repositório em `tests/conventions/`, comportamento junto do módulo).
-
-## Governança
-
-Assessments e reports na raiz do repo — ver seção **Governança / assessments** do [`README.md`](README.md).

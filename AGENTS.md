@@ -160,7 +160,7 @@ Pedidos como **“Faça uma tela…”**, **“Coloque uma seção…”**, **�
 3. Branch a partir de `main`; commits em **pt-BR**; **push** na branch remota ao concluir (sem esperar pedido de commit); atualizar os [arquivos de contexto](#arquivos-de-contexto)
 4. PR com summary + test plan; vincular issue; documentação no repo quando couber
 5. **`homolog`** — branch de QA integrado (sem CI em push; o gate é a PR)
-6. **CI** — `.github/workflows/ci.yml` roda **somente em `pull_request`** (lint, typecheck, test, build). Merge só com os checks verdes, incluindo o E2E e a imagem.
+6. **CI** — `.github/workflows/ci.yml` roda **somente em `pull_request`** (lint, typecheck, test, build). Merge só com `verify`, `e2e` e `image` verdes.
 7. Após abrir PR: review conforme [`.cursor/rules/pr-review.mdc`](.cursor/rules/pr-review.mdc) e [`docs/issue-workflow.md`](docs/issue-workflow.md) (seção Review de PRs); corrigir bloqueantes/importantes; comentar resultado; label **`Reviewed`**. Bugbot **não** substitui este fluxo.
 
 Contribuição humana: [`CONTRIBUTING.md`](CONTRIBUTING.md).

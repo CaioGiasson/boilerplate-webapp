@@ -38,8 +38,8 @@ Validadas no boot por `validateEnv()` (`src/config/env.ts`, chamada em `instrume
 
 - **Obrigatórias**: `DATABASE_URL`, `JWT_SECRET` (≥ 32, não o placeholder), `CACHE_LIFETIME_SECONDS`, `SPACES_*`, `ENVIRONMENT`
 - **Sessão**: `JWT_ISSUER`, `JWT_AUDIENCE`, `JWT_TTL_SECONDS`
-- **E-mail**: `EMAIL_PROVIDER`, `EMAIL_FROM`, `EMAIL_FROM_NAME`, `EMAIL_TIMEOUT_MS`, `BREVO_API_KEY`, `BREVO_SANDBOX`, `BREVO_API_BASE_URL` (só E2E)
-- **Google**: `GOOGLE_OAUTH_CLIENT_ID`, `GOOGLE_OAUTH_CLIENT_SECRET`, `GOOGLE_OAUTH_REDIRECT_URI`, `GOOGLE_OAUTH_TIMEOUT_MS`, `GOOGLE_OAUTH_FAKE_URL` (só E2E)
+- **E-mail**: `EMAIL_PROVIDER`, `EMAIL_FROM`, `EMAIL_FROM_NAME`, `EMAIL_TIMEOUT_MS`, `BREVO_API_KEY`, `BREVO_SANDBOX`, `BREVO_API_BASE_URL` (demo e E2E)
+- **Google**: `GOOGLE_OAUTH_CLIENT_ID`, `GOOGLE_OAUTH_CLIENT_SECRET`, `GOOGLE_OAUTH_REDIRECT_URI`, `GOOGLE_OAUTH_TIMEOUT_MS`, `GOOGLE_OAUTH_FAKE_URL` (demo e E2E)
 - **IA**: `AI_PROVIDER` (`none` ou lista ordenada de `anthropic`, `openai`), `ANTHROPIC_*` e `OPENAI_*` (`_API_KEY`, `_TEXT_MODEL`, `_MODEL_<FUNÇÃO>`, `_BASE_URL`), `AI_TIMEOUT_MS`, `AI_USER_DAILY_TOKENS`, `AI_LOG_RETENTION_DAYS`
 - **Web Push**: `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` (as três ou nenhuma), `WEB_PUSH_ALLOWED_HOSTS` (extra), `NOTIFICATION_RETENTION_DAYS`
 - **2FA**: `TWO_FACTOR_ENCRYPTION_KEY` (32 bytes em base64; opcional, mas **inválida recusa o boot**)
@@ -47,8 +47,8 @@ Validadas no boot por `validateEnv()` (`src/config/env.ts`, chamada em `instrume
 - **Jobs**: `JOBS_WORKER` (`off` desliga), `JOBS_POLL_INTERVAL_MS`, `JOBS_SUCCEEDED_RETENTION_DAYS`, `JOBS_FAILED_RETENTION_DAYS`
 - **Retenção**: `AUDIT_LOG_RETENTION_DAYS` (365), `AI_LOG_RETENTION_DAYS`, `NOTIFICATION_RETENTION_DAYS`
 - **E2E**: `E2E_DATABASE_URL`, `E2E_PORT`
-- **Compose**: `COMPOSE_PROJECT_NAME`, `MONGO_PORT`, `MONGO_DATABASE`, `MONGO_ROOT_*`, `STORAGE_PORT` (lidas pelo Docker, não pelo app; o `init-project` preenche por projeto)
-- **Operação**: `HEALTHCHECK_TOKEN` (ou `HEALTH_TOKEN`), `SWAGGER_*`, `APP_BASE_URL`, `TRUSTED_PROXY`, `HSTS_INCLUDE_SUBDOMAINS`, `SERVER_PORT`, `LOG_LEVEL`, `LOG_FORMAT`
+- **Compose**: `COMPOSE_PROJECT_NAME`, `MONGO_PORT`, `MONGO_DATABASE`, `MONGO_ROOT_*` (o `init-project` preenche por projeto) e `STORAGE_PORT` (perfil `storage`; troque à mão se dois projetos usarem). Lidas pelo Docker, não pelo app
+- **Operação**: `HEALTHCHECK_TOKEN` (ou `HEALTH_TOKEN`), `SWAGGER_*`, `APP_BASE_URL`, `TRUSTED_PROXY`, `HSTS_INCLUDE_SUBDOMAINS`, `SERVER_PORT`, `SHUTDOWN_TIMEOUT_SECONDS`, `LOG_LEVEL`, `LOG_FORMAT`
 
 ## Rotas HTTP
 
@@ -56,7 +56,8 @@ Inventário completo por arquivo em [`requests/README.md`](requests/README.md); 
 
 - **Auth**: `auth/{register,login,logout,me,impersonate}`, `auth/password/{forgot,reset}`, `auth/email/{verify/send,confirm}`, `auth/google/{ready,start,callback,complete-registration,link}`
 - **Usuário**: `users/[id]` (+ `password`, `photo`, `settings`), `users/me` (+ `deletion`, `deletion/cancel`, `deletion/keep`, `email/change`, `export`, `sessions`, `sessions/[sessionId]`, `stats`), `nickname/[nickname]`
-- **Admin**: `admin/users`, `admin/users/[id]/impersonation-token`
+- **Arquivos**: `files/uploads`, `files/uploads/[id]`, `files/uploads/[id]/complete`
+- **Admin**: `admin/users`, `admin/users/[id]/impersonation-token`, `admin/audit-events`
 - **IA**: `ai/summaries` (SSE)
 - **Notificações**: `notifications`, `notifications/read-all`, `notifications/[id]/read`
 - **Push**: `push/vapid-public-key`, `push/subscriptions` (POST/DELETE), `push/test`
@@ -146,4 +147,4 @@ Ver `CONTEXT.md` (produto) e [`docs/operators/pwa.md`](docs/operators/pwa.md). `
 
 ## Como manter este arquivo
 
-Mude camada, biblioteca, pipeline de upload, env, rota ou mecanismo de PWA/push/IA → ajuste a seção afetada, a tabela de rotas **e** `docs/openapi.yaml`, e a data do snapshot.
+Mude camada, biblioteca, pipeline de upload, env, rota ou mecanismo de PWA/push/IA → ajuste a seção afetada, a lista de rotas **e** `docs/openapi.yaml`, e a data do snapshot.

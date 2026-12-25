@@ -12,6 +12,10 @@ export const JOB_DEFAULT_MAX_ATTEMPTS = 5
 export const JOB_DEFAULT_LOCK_SECONDS = 60
 /** Depois disso a trava deixa de ser renovada: um handler preso não segura o job para sempre. */
 export const JOB_MAX_RUN_SECONDS = 60 * 60
+/** Execuções simultâneas de um mesmo tipo, por instância, para os tipos fora de `JOB_LIMITS`. */
+export const JOB_DEFAULT_TYPE_LIMIT = 1
+/** De quanto em quanto tempo o worker confere se as tarefas periódicas estão na fila. */
+export const JOB_PERIODIC_CHECK_MS = 60_000
 export const JOB_DEFAULT_POLL_INTERVAL_MS = 5_000
 
 /** Backoff exponencial: 30 s, 1 min, 2 min, 4 min… até 1 h (com variação para não sincronizar tentativas). */

@@ -1,5 +1,10 @@
 import { getEmailService } from '@/services/Email/Email.service'
+import type { PeriodicJobs } from '@/jobs/periodic'
 import type { JobHandlers } from '@/jobs/processNextJob'
+import type { JobType } from '@/jobs/types'
+
+/** Execuções simultâneas por tipo, **em cada instância**. Fora daqui vale 1. Um tipo no limite não segura os outros. */
+export const JOB_LIMITS: Partial<Record<JobType, number>> = {}
 
 /**
  * Handlers por tipo de job. Quem registra aqui decide o que o worker sabe fazer.
@@ -13,4 +18,9 @@ export function buildJobHandlers(): JobHandlers {
 			await getEmailService().send(payload)
 		},
 	}
+}
+
+/** Tarefas que se repetem. O boilerplate não traz nenhuma; exemplo em docs/operators/jobs.md. */
+export function buildPeriodicJobs(): PeriodicJobs {
+	return {}
 }

@@ -1,4 +1,6 @@
 import { backoffSeconds, processNextJob, type JobHandlers } from '@/jobs/processNextJob'
+import { periodicJobId } from '@/jobs/periodic'
+import { PostponeJob } from '@/jobs/postponeJob'
 import { JOB_MAX_RUN_SECONDS } from '@/constants/jobs'
 import LogManager from '@/managers/Log.manager'
 import type JobRepository from '@/repositories/Job.repository'
@@ -36,13 +38,15 @@ function fakeRepository(claimed: JobRecord | null) {
 		markSucceeded: jest.fn(async () => true),
 		scheduleRetry: jest.fn(async () => true),
 		markFailed: jest.fn(async () => true),
+		postpone: jest.fn(async () => true),
+		scheduleNextRun: jest.fn(async () => true),
 	}
 }
 
 async function run(
 	repository: ReturnType<typeof fakeRepository>,
 	handlers: JobHandlers,
-	extra: { random?: () => number } = {}
+	extra: Partial<Parameters<typeof processNextJob>[0]> = {}
 ) {
 	return processNextJob({
 		repository: repository as unknown as JobRepository,
@@ -165,6 +169,89 @@ describe('processNextJob', () => {
 
 		await expect(run(repository, { 'email.send': handler })).resolves.toMatchObject({ outcome: 'failed' })
 		expect(handler).not.toHaveBeenCalled()
+	})
+})
+
+describe('adiar', () => {
+	it('volta para a fila no prazo pedido, sem contar como falha nem na última tentativa', async () => {
+		const repository = fakeRepository(job({ attempts: 5, maxAttempts: 5 }))
+
+		const result = await run(repository, {
+			'email.send': async () => {
+				throw new PostponeJob(90, 'limite do provedor')
+			},
+		})
+
+		expect(result).toMatchObject({ outcome: 'postponed' })
+		expect(repository.postpone).toHaveBeenCalledWith('job-1', {
+			runAt: new Date(NOW.getTime() + 90_000),
+			workerId: 'worker-1',
+		})
+		expect(repository.scheduleRetry).not.toHaveBeenCalled()
+		expect(repository.markFailed).not.toHaveBeenCalled()
+	})
+})
+
+it.each([0, -5, NaN])('adiar por %p segundos espera 30 s em vez de girar sem pausa', (seconds) => {
+	expect(new PostponeJob(seconds, 'x').delaySeconds).toBe(30)
+})
+
+describe('tarefa periódica', () => {
+	const id = periodicJobId('cache.refresh')
+	const claimed = (overrides: Partial<JobRecord> = {}) =>
+		fakeRepository(job({ id, type: 'cache.refresh', payload: { everySeconds: 300 }, ...overrides }))
+	const periodic = (handler: () => Promise<void>, everySeconds = 300) => ({
+		periodicJobs: { 'cache.refresh': { everySeconds, run: handler } },
+		random: () => 0.5,
+	})
+	const next = new Date(NOW.getTime() + 300_000)
+
+	it('com sucesso, agenda a próxima em vez de terminar', async () => {
+		const repository = claimed()
+		const handler = jest.fn(async () => undefined)
+
+		await expect(run(repository, {}, periodic(handler))).resolves.toMatchObject({ outcome: 'succeeded' })
+		expect(handler).toHaveBeenCalledWith({ jobId: id, attempt: 1 })
+		expect(repository.scheduleNextRun).toHaveBeenCalledWith(id, {
+			runAt: next,
+			everySeconds: 300,
+			workerId: 'worker-1',
+		})
+		expect(repository.markSucceeded).not.toHaveBeenCalled()
+	})
+
+	it('sem tentativas, guarda o erro e espera o próximo intervalo', async () => {
+		const repository = claimed({ attempts: 5 })
+
+		const result = await run(
+			repository,
+			{},
+			periodic(async () => Promise.reject(new Error('fora do ar')))
+		)
+
+		expect(result).toMatchObject({ outcome: 'failed' })
+		expect(repository.scheduleNextRun).toHaveBeenCalledWith(id, {
+			runAt: next,
+			everySeconds: 300,
+			error: 'Error: fora do ar',
+			workerId: 'worker-1',
+		})
+		expect(repository.markFailed).not.toHaveBeenCalled()
+	})
+
+	it('a nova tentativa nunca espera mais que o intervalo', async () => {
+		const repository = claimed({ attempts: 4 })
+
+		await run(
+			repository,
+			{},
+			periodic(async () => Promise.reject(new Error('x')), 60)
+		)
+
+		expect(repository.scheduleRetry).toHaveBeenCalledWith(
+			id,
+			expect.objectContaining({ runAt: new Date(NOW.getTime() + 60_000) })
+		)
 	})
 })
 

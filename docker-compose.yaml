@@ -33,6 +33,23 @@ services:
             - ./secrets/mongo-keyfile:/etc/mongo-keyfile:ro
             - ./scripts/mongo-docker-entrypoint.sh:/scripts/mongo-docker-entrypoint.sh:ro
 
+    # Armazenamento de imagens local, opcional: `docker compose --profile storage up -d` (docs/operators/demo.md).
+    storage:
+        image: versity/versitygw:v1.12.0
+        profiles: ['storage']
+        # Cada pasta da raiz é um bucket.
+        entrypoint: ['sh', '-c', 'mkdir -p "/data/$$BUCKET" && exec versitygw posix /data']
+        environment:
+            BUCKET: ${SPACES_BUCKET:-app}
+            ROOT_ACCESS_KEY: ${SPACES_ACCESS_KEY_ID:-}
+            ROOT_SECRET_KEY: ${SPACES_SECRET_ACCESS_KEY:-}
+            VGW_PORT: ':7070'
+        ports:
+            - '127.0.0.1:${STORAGE_PORT:-7070}:7070'
+        volumes:
+            - storage_data:/data
+
 volumes:
+    storage_data:
     mongo1_data:
     mongo1_config:

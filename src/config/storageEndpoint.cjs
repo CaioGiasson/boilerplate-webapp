@@ -1,6 +1,6 @@
 /**
  * Endereço do armazenamento de imagens. `SPACES_ENDPOINT` é um host (`nyc3.digitaloceanspaces.com`) ou, no
- * armazenamento local (MinIO, `npm run demo`), uma origem `http://`.
+ * armazenamento local (Compose, `npm run demo`), uma origem `http://`.
  * CommonJS para o app e os scripts usarem o mesmo arquivo (a imagem de produção leva `src/config`).
  */
 

@@ -6,6 +6,8 @@
 node_modules
 coverage
 exports
+backups
+demo-screenshots
 secrets
 
 # Segredos e resíduos locais: nunca entram na imagem

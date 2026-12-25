@@ -195,7 +195,7 @@ export function getStorageConfig(): StorageConfig {
 	}
 }
 
-/** Storage por `http://` (MinIO, `npm run demo`) manda as fotos e as URLs assinadas sem cifra: nunca em produção. */
+/** Storage por `http://` (Compose, `npm run demo`) manda as fotos e as URLs assinadas sem cifra: nunca em produção. */
 export function assertStorageEndpoint(env: NodeJS.ProcessEnv = process.env): void {
 	const endpoint = env.SPACES_ENDPOINT ?? ''
 	if (!endpoint.includes('://')) return

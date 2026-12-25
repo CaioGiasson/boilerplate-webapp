@@ -211,6 +211,7 @@ Arquivos REST Client em `requests/`. Lista completa de rotas v1 (images, session
 ## Scripts
 
 - `npm run dev` — desenvolvimento
+- `npm run db:backup` / `npm run db:restore` — cópia e restauração do banco ([`docs/operators/backup.md`](docs/operators/backup.md))
 - `npm run demo` — app com dados de exemplo, sem `.env` nem Docker ([`docs/operators/demo.md`](docs/operators/demo.md))
 - `npm run demo:screenshots` — prints das telas em `demo-screenshots/`
 - `npm run build` — build de produção

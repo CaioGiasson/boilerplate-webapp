@@ -45,6 +45,24 @@ Sobe a demo, fotografa cada tela em desktop e celular, claro e escuro, grava em 
 | `--locale`    | `--locale=en` (`pt`, `en`, `es`); os dados de exemplo continuam em português |
 | `--out`       | `--out=/tmp/prints`                                                          |
 
+## Armazenamento S3 local no `npm run dev`
+
+Para desenvolver com um S3 de verdade, com assinatura conferida e arquivos que ficam entre uma execução e outra, o Compose traz o [Versity Gateway](https://github.com/versity/versitygw):
+
+1. No `.env`:
+
+    ```bash
+    SPACES_ENDPOINT="http://127.0.0.1:7070"
+    SPACES_BUCKET="app"
+    SPACES_ACCESS_KEY_ID="local"
+    SPACES_SECRET_ACCESS_KEY="uma-senha-local"
+    SPACES_PUBLIC_BASE_URL=""
+    ```
+
+2. `docker compose --profile storage up -d`
+
+O bucket é criado na subida. Se a porta 7070 estiver em uso, defina `STORAGE_PORT` e use a mesma em `SPACES_ENDPOINT`. É só para desenvolvimento: com `ENVIRONMENT=prod` o app recusa armazenamento por `http://`, e dentro do container do app `127.0.0.1` seria o próprio container.
+
 ## Acrescentar dados e telas
 
 - **Dados:** `seedDemo`, em `scripts/lib/demoData.mjs`. Crie os registros com o Prisma e use só nomes fictícios e e-mails `@example.test`.

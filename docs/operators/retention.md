@@ -32,7 +32,7 @@ Ver `docs/operators/cron.md` (npm, crontab, exemplo Kubernetes CronJob). Sem o s
 ## Follow-ups opcionais (fora do aceite mínimo)
 
 1. Rotação / retenção de logs no host ou agregador (90d) — checklist de ops.
-2. Inventário de backups com TTL e procedimento pós-exclusão de conta.
+2. Inventário de backups com TTL. Contas excluídas que voltam numa restauração: [`backup.md`](backup.md#depois-de-restaurar).
 3. Reavaliação de `JWT_TTL_SECONDS` após refresh token / sessão curta.
 
 ## Referências

@@ -50,6 +50,7 @@ yarn-error.log*
 
 # Exportações locais de operador
 /exports/
+/backups/
 
 # vercel
 .vercel

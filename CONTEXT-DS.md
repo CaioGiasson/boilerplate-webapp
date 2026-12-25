@@ -33,6 +33,7 @@ Snapshot: **2026-10-26**.
 ### Detalhes que costumam importar
 
 - **`StorageProgressBar`** (`percentUsed`): verde < 60 %, âmbar ≥ 60 %, vermelha > 90 % (`storageProgressTone` em `constants/storageQuota.ts`). Calcule o percentual com `storagePercentUsed(bytes, quota)`.
+- **`Avatar`**: `src`, `name` (até 2 iniciais, sem foto ou quando ela falha), `colorSeed` (o `id` da pessoa, para a cor não mudar com o nome), `fallback` (sem iniciais). O texto acompanha o tamanho dado em `className`. Todo ponto que mostra uma pessoa usa este componente. Cores e iniciais em `src/utils/initials.ts`.
 - **`ImageCropModal`**: `open`, `imageSrc`, `aspect`, `title`, `confirmLabel`, `cancelLabel`, `zoomLabel`, `onCancel`, `onConfirm(areaEmPixels)`. Fecha com Escape. O recorte em si é `lib/image/cropToWebp.ts` (`cropToWebpBlob`, lado de saída ≤ 512 px).
 - **`HelperBar`** (`children`, `dismissLabel`, `onDismiss`, `testId`): altura fixa `HELPER_BAR_BLOCK_REM`.
 - **`AppMultiSelect`** (`options`, `values`, `onValuesChange`, `label`, `placeholder`): resume as escolhidas separadas por vírgula.

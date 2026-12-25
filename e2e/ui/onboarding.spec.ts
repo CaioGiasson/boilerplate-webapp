@@ -68,6 +68,13 @@ test('foto de perfil é gravada no armazenamento e volta na tela', async ({ page
 	const stored = page.getByTestId('profile-page').locator(`img[src^="${E2E_FAKES_URL}/"]`)
 	await expect(stored).toBeVisible()
 	expect(await stored.evaluate((image: HTMLImageElement) => image.naturalWidth)).toBeGreaterThan(0)
+
+	// Foto fora do ar: as iniciais entram no lugar, no perfil e no menu.
+	await page.route(`${E2E_FAKES_URL}/**`, (route) => route.abort())
+	await page.reload()
+	const initials = user.nickname[0].toUpperCase()
+	await expect(page.getByTestId('profile-photo-button')).toContainText(initials)
+	await expect(page.getByTestId('nav-account')).toContainText(initials)
 })
 
 test('entrar com Google com e-mail novo leva a concluir o cadastro', async ({ page }) => {

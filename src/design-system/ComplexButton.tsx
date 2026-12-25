@@ -9,8 +9,8 @@ export type ComplexButtonIcon = LucideIcon | React.ComponentType<{ className?: s
 
 type CommonProps = {
 	icon: ComplexButtonIcon
-	/** When set, replaces the icon with a round photo. */
-	imageSrc?: string | null
+	/** Quando presente, ocupa o lugar do ícone (ex.: `Avatar` com `className="h-14 w-14"`). */
+	media?: React.ReactNode
 	title: string
 	subtitle: string
 	className?: string
@@ -32,7 +32,7 @@ export type ComplexButtonProps = LinkProps | ButtonProps
 
 export function ComplexButton({
 	icon: IconComponent,
-	imageSrc,
+	media,
 	title,
 	subtitle,
 	className,
@@ -40,18 +40,8 @@ export function ComplexButton({
 }: ComplexButtonProps) {
 	const body = (
 		<>
-			<span
-				className={cn(
-					'flex h-14 w-14 shrink-0 items-center justify-center text-foreground',
-					imageSrc && 'overflow-hidden rounded-full'
-				)}
-			>
-				{imageSrc ? (
-					// eslint-disable-next-line @next/next/no-img-element -- remote / blob preview
-					<img src={imageSrc} alt="" className="h-14 w-14 object-cover" />
-				) : (
-					<IconComponent className="h-14 w-14" aria-hidden />
-				)}
+			<span className="flex h-14 w-14 shrink-0 items-center justify-center text-foreground">
+				{media ?? <IconComponent className="h-14 w-14" aria-hidden />}
 			</span>
 			<span className="min-w-0 flex-1">
 				<span className="block text-base font-semibold text-foreground">{title}</span>

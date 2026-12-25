@@ -170,14 +170,7 @@ export function DsComponentExample({ componentId }: DsComponentExampleProps) {
 		case 'GoogleIcon':
 			return <GoogleIcon className="size-6" />
 		case 'Avatar':
-			return (
-				<Avatar
-					src={null}
-					alt="Demo user"
-					className="size-10"
-					fallback={<span className="text-xs font-medium">DU</span>}
-				/>
-			)
+			return <Avatar src={null} alt="Demo user" name="Demo user" className="size-10" />
 		case 'Title':
 			return <Title as="h2">Section title</Title>
 		case 'SettingsSection':

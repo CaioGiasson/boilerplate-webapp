@@ -12,6 +12,8 @@ O que muda para quem usa ou opera o app, por versão. Processo: [`docs/operators
 
 ### Alterado
 
+- Quem não tem foto aparece com as iniciais do nome, numa cor que não muda, no menu e no perfil. O mesmo vale quando a foto não carrega.
+- `ComplexButton`: `imageSrc` deu lugar a `media`, que recebe um componente, como o `Avatar`.
 - No máximo 2 envios de imagem ao mesmo tempo por pessoa e 4 no servidor; o excedente recebe 429 com `Retry-After`. Envio parado por 60 s é cancelado.
 - Avisos (toast) com visual novo: o de sucesso fecha sozinho em 6 s, com barra de progresso que pausa com o ponteiro ou o foco em cima; o de erro fica até ser fechado.
 - A CSP completa passa a **bloquear**, antes só relatava. Se o seu projeto carrega script, fonte, imagem ou API de outro domínio, acrescente a origem em `src/config/securityHeaders.ts` antes de atualizar.

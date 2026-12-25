@@ -19,7 +19,7 @@ Quando o usuário **aprova** uma tarefa (ex.: “aprovado”, “pode mergear”
 
 ## Fluxo após aprovação (PR já revisada)
 
-1. Confirmar check **`CI / verify` verde** (política CI-04). Se vermelho ou pendente, **não** mergear; informar o status.
+1. Confirmar os checks `verify`, `e2e` e `image` **verdes** (política CI-04). Se algum estiver vermelho ou pendente, **não** mergear; informar o status.
 2. **Merge** da PR na `main` (`gh pr merge`; preferir `--squash` se for o padrão do repo, e `--delete-branch` quando disponível para a remota).
 3. **Atualizar `main` local** — `git checkout main` e `git pull`.
 4. **Deletar a branch local** — `git branch -d <branch>` (usar `-D` só se `-d` falhar por já estar mergeada no remoto, no contexto de limpeza pós-merge). Se `--delete-branch` não tiver sido usado no merge, deletar também a remota (`git push origin --delete <branch>`).

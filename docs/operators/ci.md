@@ -10,11 +10,11 @@ O workflow roda `npm run check:lockfile-native` **antes** do `npm ci`: ele falha
 
 ## E2E
 
-O workflow separado `E2E` (`.github/workflows/e2e.yml`) roda os testes Playwright com um Mongo em replica set. Não é o check exigido (`CI / verify`), mas falha vermelha na PR: ver [`e2e.md`](e2e.md).
+O workflow separado `E2E` (`.github/workflows/e2e.yml`) roda os testes Playwright com um Mongo em replica set. O merge também depende dele: ver [`e2e.md`](e2e.md).
 
 ## Imagem Docker
 
-O workflow separado `Image` (`.github/workflows/image.yml`) constrói a imagem de produção, sobe com o Mongo pelo compose e roda `npm run smoke:image`. Pega o que o `verify` não vê: dependência de desenvolvimento usada em runtime, arquivo que faltou copiar no `Dockerfile` e URL do banco recusada pelo Prisma. Não é o check exigido (`CI / verify`), mas não faça o merge com ele vermelho: a imagem não iniciaria. Guia: [`docker.md`](docker.md).
+O workflow separado `Image` (`.github/workflows/image.yml`) constrói a imagem de produção, sobe com o Mongo pelo compose e roda `npm run smoke:image`. Pega o que o `verify` não vê: dependência de desenvolvimento usada em runtime, arquivo que faltou copiar no `Dockerfile` e URL do banco recusada pelo Prisma. Não faça o merge com ele vermelho: a imagem não iniciaria. Guia: [`docker.md`](docker.md).
 
 O mesmo workflow ensaia o deploy na VM (`npm run smoke:vm`, [`vm.md`](vm.md)). Depois do merge, o workflow `Publish` (`.github/workflows/publish.yml`) repete o ensaio e publica a imagem no GHCR.
 

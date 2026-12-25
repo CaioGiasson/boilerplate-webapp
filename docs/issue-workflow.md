@@ -58,7 +58,7 @@ Pedido urgente encurta refinamento; **não** elimina issue, branch nem PR vincul
    Ao concluir a implementação (ou em marcos lógicos), fazer **commit** (mensagem em pt-BR) e **push** para a branch remota **sem esperar pedido explícito**. Isso garante continuidade em outra máquina se houver problema no computador local.
 
 5. **Contexto do produto**  
-   Atualize o `CONTEXT*.md` da área (índice em [`CONTEXT.md`](../CONTEXT.md)) na mesma entrega quando a mudança alterar comportamento, modelo, contrato, premissa ou arquitetura.
+   Atualize os arquivos de contexto na mesma PR, conforme o checklist do [`AGENTS.md`](../AGENTS.md#arquivos-de-contexto).
 
 6. **Changelog**  
    Mudança percebida pelo usuário ou operador entra em `## [Não lançado]` do [`CHANGELOG.md`](../CHANGELOG.md). A versão muda só na PR de versão ([`release.md`](operators/release.md)).
@@ -102,8 +102,8 @@ Sempre que uma **pull request for aberta**, o agente deve:
 
 **Bugbot e ferramentas externas não substituem este fluxo** — podem ser consulta opcional; a review mandatória é a descrita acima.
 
-- **Bloqueante:** bug, regressão, falha de segurança, violação de camadas, aceite quebrado, teste crítico ausente, endpoint novo/alterado sem `requests/*.http` + `docs/openapi.yaml`.
-- **Importante:** edge case real, inconsistência de API/UI, gap de docs do aceite, `CONTEXT*.md` da área não atualizado, efeito visível sem linha no `CHANGELOG.md`, `version` alterada fora da PR de versão — corrigir na mesma PR.
+- **Bloqueante:** bug, regressão, falha de segurança, violação de camadas, aceite quebrado, teste crítico ausente, endpoint novo/alterado sem `requests/*.http` + `docs/openapi.yaml`, `CONTEXT*.md` que ficou errado ou PR sem a seção Arquivos de contexto.
+- **Importante:** edge case real, inconsistência de API/UI, gap de docs do aceite, efeito visível sem linha no `CHANGELOG.md`, `version` alterada fora da PR de versão — corrigir na mesma PR.
 - **Opcional / nit:** listar no comentário; não bloqueia merge nem a label.
 
 Se a label `Reviewed` não existir, criá-la no repositório e só então aplicá-la.
@@ -116,7 +116,7 @@ Quando o usuário **aprova** uma tarefa (ex.: “aprovado”, “pode mergear”
 
 1. Verificar se a PR tem a label **`Reviewed`**.
 2. **Sem** `Reviewed` — **não** mergear; informar que falta a review e oferecer rodá-la antes.
-3. **Com** `Reviewed` — confirmar **`CI / verify` verde** (CI-04); se ok, mergear na `main`, atualizar `main` local (`checkout` + `pull`) e deletar a branch da feature (**remota** e **local**).
+3. **Com** `Reviewed` — confirmar `verify`, `e2e` e `image` **verdes** (CI-04); se ok, mergear na `main`, atualizar `main` local (`checkout` + `pull`) e deletar a branch da feature (**remota** e **local**).
 
 Não deletar `main`/`master`/`homolog`. Não usar `push --force` em `main`. Aprovação ≠ pedido genérico de “revisar” ou “abrir PR”.
 

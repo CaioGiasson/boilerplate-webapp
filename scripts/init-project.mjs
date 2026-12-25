@@ -136,7 +136,8 @@ function main() {
 		return
 	}
 	console.log(
-		'\nPróximos passos: npm run mongo:keyfile · docker compose up -d · npm run prisma:push · npm run seed:dev · npm run pwa:icons'
+		'\nPróximos passos: npm run mongo:keyfile · docker compose up -d · npm run prisma:push · npm run seed:dev · npm run pwa:icons' +
+			'\nContexto para agentes: descreva o seu produto no CONTEXT.md (docs/guidelines/CONTEXT_FILES.md, "Projeto novo").'
 	)
 }
 

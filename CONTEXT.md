@@ -1,6 +1,6 @@
 # Contexto do produto — Boilerplate Webapp
 
-Fatos do produto para agentes de IA. **Leia o arquivo da área antes de refinar uma issue** e **atualize-o na mesma entrega** (regra em [`AGENTS.md`](AGENTS.md#contexto-do-produto-context)). Este arquivo diz **o que o app é e faz hoje**; o **processo** está em `AGENTS.md` e as **decisões** em `docs/adr/`.
+Fatos do produto para agentes de IA. **Leia o arquivo da área antes de refinar uma issue** e **atualize-o na mesma entrega** (regra em [`AGENTS.md`](AGENTS.md#arquivos-de-contexto)). Este arquivo diz **o que o app é e faz hoje**; o **processo** está em `AGENTS.md` e as **decisões** em `docs/adr/`.
 
 | Arquivo                                              | Assunto                                                                                    |
 | ---------------------------------------------------- | ------------------------------------------------------------------------------------------ |
@@ -30,7 +30,7 @@ Um **starter** Next.js 16 (App Router) com autenticação completa, perfil, conf
 - **Senha:** 8–128 caracteres e ao menos 3 entre minúscula, maiúscula, dígito e símbolo (`passwordPolicy.ts`). Hash `argon2`. Operador: `npm run change-user-password`.
 - **Nickname:** normalizado e único (`canonicalizeNickname`/`normalizeNickname`, `utils/nickname.ts`).
 - **E-mail:** desafios `verify`, `change_old`, `change_new` e `password_reset` (código de 8 caracteres, TTL de 1 h, guardado como SHA-256). O DTO expõe `emailChallenge: none | verify | change_old | change_new`. Todo e-mail sai em HTML e texto, no idioma da pessoa, com a marca de `src/constants/emailBrand.ts`.
-- **Google OAuth (opcional):** Authorization Code; acha a conta pelo e-mail e só abre se o identificador da conta Google (`googleSub`) é o do vínculo; vínculo automático quando a conta e o Google confirmaram o mesmo endereço; nos outros casos, com 2FA ou com troca de e-mail em andamento, `pending_link` exige a senha. O vínculo avisa por e-mail quando a conta tem o endereço confirmado. Desvincular fica no perfil e pede a senha; depois disso o vínculo não volta sozinho. Conta em exclusão, ou sem senha, que o Google não abriria vai para o login com senha (ADR-010). Só aparece com `GOOGLE_OAUTH_*` completos.
+- **Google OAuth (opcional):** Authorization Code; acha a conta pelo e-mail e só abre se o identificador da conta Google (`googleSub`) é o do vínculo; vínculo automático quando a conta e o Google confirmaram o mesmo endereço; nos outros casos, com 2FA ou com troca de e-mail em andamento, `pending_link` exige a senha (e o segundo fator, se ligado). O vínculo avisa por e-mail quando a conta tem o endereço confirmado. Desvincular fica no perfil e pede a senha; depois disso o vínculo não volta sozinho. Conta em exclusão, ou sem senha, que o Google não abriria vai para o login com senha (ADR-010). Só aparece com `GOOGLE_OAUTH_*` completos.
 - **Sessão:** JWT em cookie `HttpOnly` (`app-session`, `__Host-app-session` em HTTPS), TTL padrão 7 dias, `jti` registrado em `ActiveSession`; logout/revogação grava `SessionEvent`. Trocar ou redefinir a senha e pedir a exclusão da conta gravam `User.sessionsRevokedAt`, que derruba as sessões e os desafios de 2FA emitidos antes; "sair das outras" revoga cada sessão pelo `jti`. Na tela, só 401 e 403 de `/auth/me` encerram a sessão (`AuthProvider`): em outra falha a pessoa continua e a consulta se repete; ao voltar para a aba, a sessão é conferida de novo. Dispositivos listados no perfil com navegador e sistema (`describeDevice`); novo dispositivo dispara e-mail de aviso. ADR-001.
 - **2FA (TOTP, opcional):** só liga com `TWO_FACTOR_ENCRYPTION_KEY`. A conta com senha ativa no perfil (segredo cifrado, 10 códigos de recuperação mostrados uma vez); no login, a senha certa devolve um `challengeToken` (5 min, sem sessão) e `POST /auth/2fa/verify` abre a sessão. Não cobre o login com Google. Celular perdido: `npm run two-factor:reset`. [`docs/operators/two-factor.md`](docs/operators/two-factor.md).
 - **Captcha (Turnstile, opcional):** com as chaves, cadastro, login e recuperação de senha exigem `captchaToken`; sem resposta da Cloudflare, 503. [`docs/operators/captcha.md`](docs/operators/captcha.md).
@@ -45,7 +45,11 @@ Aceitas em `PATCH /api/v1/users/{id}/settings`, **uma chave por vez**: `darkMode
 
 ## Armazenamento e cota
 
-Bucket DigitalOcean Spaces **privado**; leitura por URL assinada (ADR-002). Toda imagem passa pelo `SharpImageProcessor`: WebP, avatar quadrado de 512 px, galeria até 1600 px, **thumbnail de 200 px**; recusa SVG e imagens com mais de 40 milhões de pixels. Cota por usuário: **1 GiB** de `File.sizeBytes` (principal + thumbnail) com `status = published`, mais as reservas de envio direto da última hora. Foto de perfil: recorte no cliente (`ImageCropModal`) e envio de até 3 MB. [`docs/operators/images.md`](docs/operators/images.md). PDF (50 MB) e MP4 (200 MB) vão direto do navegador ao bucket, um a um (`uploadFile`) ou em fila (`FileUploader`); nenhuma tela usa ainda. [`docs/operators/direct-upload.md`](docs/operators/direct-upload.md).
+Bucket DigitalOcean Spaces **privado**; leitura por URL assinada (ADR-002).
+
+- **Imagens:** WebP, avatar quadrado de 512 px, galeria até 1600 px, thumbnail de 200 px. Recusa SVG e imagens com mais de 40 milhões de pixels. Foto de perfil: recorte no navegador e envio de até 3 MB. [`docs/operators/images.md`](docs/operators/images.md).
+- **PDF (50 MB) e MP4 (200 MB):** vão direto do navegador ao bucket, um a um (`uploadFile`) ou em fila (`FileUploader`). Prontos para uso; nenhuma tela do boilerplate os usa. [`docs/operators/direct-upload.md`](docs/operators/direct-upload.md).
+- **Cota por usuário:** 1 GiB, somando arquivos publicados, thumbnails e as reservas de envio direto da última hora.
 
 ## Integrações opcionais (todas desligadas por padrão)
 
@@ -71,15 +75,15 @@ Tudo que fala com a API. Não há modo offline de dados. Sem rede o app mostra `
 
 ## O que está em aberto
 
-Itens avaliados e **não** implementados — não implementar por inferência: [`docs/issues/porte-tribal-backlog.md`](docs/issues/porte-tribal-backlog.md) (níveis/cotas de plano, `UserRequest`, offline-first, realtime, páginas de produto, scripts de deploy/restore). Pendências do `ROADMAP.md` são do projeto de origem. Limitações aceitas de escala (o boilerplate **não** prevê N réplicas): [`docs/known-issues/scalability.md`](docs/known-issues/scalability.md).
+O boilerplate **não** tem, e não deve ganhar por inferência: planos e cobrança, moderação de conteúdo, canal de suporte, uso offline com dados, tempo real (WebSocket), páginas de produto (landing, sobre). A avaliação antiga de alguns deles está em [`docs/issues/porte-tribal-backlog.md`](docs/issues/porte-tribal-backlog.md); o `ROADMAP.md` é do projeto de origem. O app roda bem em **uma** instância; o que muda com várias: [`docs/known-issues/scalability.md`](docs/known-issues/scalability.md).
 
 ## Como manter estes arquivos
 
-Na mesma entrega de qualquer evolução, atualize **o arquivo da área** e a data do snapshot:
+Checklist no [`AGENTS.md`](AGENTS.md#arquivos-de-contexto); como escrever, dividir e criar um arquivo novo em [`docs/guidelines/CONTEXT_FILES.md`](docs/guidelines/CONTEXT_FILES.md). O que vai em cada um:
 
 1. Regra de negócio, papel, conta, settings, integração opcional → `CONTEXT.md`.
 2. Camada, biblioteca, upload, rota, env, PWA/push/IA → `CONTEXT-ARCHITECTURE.md`.
-3. Repository, método público, service, manager, use case, controller ou script novo → `CONTEXT-CODE.md`.
-4. Model ou invariante de persistência → `CONTEXT-ENTITIES.md` (campo novo se documenta no `///` do model, sem copiar o schema).
-5. Componente, prop ou detalhe visual → `CONTEXT-DS.md`.
-6. Rota nova ou alterada também atualiza `docs/openapi.yaml` e `requests/`.
+3. Repository, método público, service, manager, use case, controller ou script → `CONTEXT-CODE.md`.
+4. Model ou invariante de persistência → `CONTEXT-ENTITIES.md`.
+5. Componente, prop ou regra visual → `CONTEXT-DS.md`.
+6. Módulo do domínio com regras próprias → `CONTEXT-<ÁREA>.md`, com linha no índice acima.

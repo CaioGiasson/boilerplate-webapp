@@ -15,6 +15,7 @@ import { verifyGoogleOAuthPendingToken, type GoogleOAuthPendingClaims } from '@/
 import { toPublicUserWithSignedPhoto } from '@/utils/publicUserAccess'
 import { validateAdultBirthDate } from '@/utils/ageGate'
 import { resolveSessionDeviceId, signSessionToken } from '@/utils/session'
+import { assertCanSignIn } from '@/useCases/shared/loginRestriction'
 import { safeReturnUrl } from '@/utils/safeReturnUrl'
 import { runTransactionThenStorage, type RootPrismaClient } from '@/utils/workUnitPhases'
 
@@ -114,6 +115,7 @@ export default class CompleteGoogleRegistration extends UseCaseMasterPort<Input,
 
 		const userRepository = new UserRepository(injectables.prisma)
 		const existing = await userRepository.findByEmail(pending.email)
+		await assertCanSignIn(existing, injectables.prisma)
 		if (existing) {
 			// Outra requisição criou a conta: entra nela só se já tem o Google. O vínculo fica com o callback e a tela de senha.
 			if (!existing.googleLinkedAt) {

@@ -9,6 +9,7 @@ import { UnauthorizedError, ValidationError } from '@/errors'
 import { getJwtTtlSeconds } from '@/config/env'
 import { getEmailService } from '@/services/Email/Email.service'
 import type { EmailPort } from '@/services/Email/email.port'
+import { assertCanSignIn } from '@/useCases/shared/loginRestriction'
 import { linkGoogle } from '@/useCases/shared/linkGoogle'
 import { buildGoogleLinkedMail, buildNewLoginMail } from '@/utils/emailMessages'
 import { verifyGoogleOAuthPendingToken } from '@/utils/googleOAuthCookies'
@@ -77,6 +78,8 @@ export default class LinkGoogleAccount extends UseCaseMasterPort<Input, Output> 
 		if (!valid) {
 			throw new UnauthorizedError('Invalid credentials')
 		}
+
+		await assertCanSignIn(user, injectables.prisma)
 
 		let working = user
 

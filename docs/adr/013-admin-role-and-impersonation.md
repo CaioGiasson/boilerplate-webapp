@@ -10,7 +10,7 @@ Suporte e operação precisam listar contas e reproduzir o que um usuário vê. 
 ## Decisão
 
 - **Papel em `User.role`** (`USER` | `ADMIN`), separado de qualquer futuro nível de plano. O campo é **opcional** no schema: no MongoDB, campo obrigatório ausente em documento antigo quebra a leitura. Ausente conta como `USER` (`normalizeUserRole`); `npm run user-role:backfill` uniformiza o dado.
-- **Único caminho para criar admin:** `npm run change-user-role -- <email> ADMIN` (exige `--confirm` em produção). Não há rota que promova usuários.
+- **Admin só nasce por comando:** `npm run promote-admin -- <email>` ou `npm run change-user-role -- <email> ADMIN` (exigem `--confirm` em produção). Não há rota que promova usuários.
 - **Controle de acesso no use case** (`assertAdmin`), em todo caso de uso admin; o `if` do cliente em `/admin` é só UX.
 - **Impersonamento:**
     - O admin gera um token em `POST /api/v1/admin/users/{id}/impersonation-token`; o painel monta o link `/?impersonate=<token>`.

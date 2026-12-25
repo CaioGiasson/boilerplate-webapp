@@ -1,5 +1,5 @@
 /**
- * Define o papel (USER ou ADMIN) de uma conta ativa. É a única forma de criar um admin.
+ * Define o papel (USER ou ADMIN) de uma conta ativa. Para criar a conta do admin, use `npm run promote-admin`.
  *
  * Uso:
  *   npm run change-user-role -- <email> <USER|ADMIN> [--confirm]
@@ -13,6 +13,7 @@ import { fileURLToPath } from 'node:url'
 import { PrismaClient } from '@prisma/client'
 import { isProductionEnv, maskEmail } from './lib/operator.mjs'
 import { recordOperatorAudit } from './lib/audit.mjs'
+import { LoginAccessError, assertCanDemote, endSessionsAfterDemotion } from './lib/loginAccess.mjs'
 
 const __dirname = dirname(fileURLToPath(import.meta.url))
 loadEnv({ path: resolve(__dirname, '../.env') })
@@ -38,7 +39,8 @@ async function main() {
 	const prisma = new PrismaClient()
 	try {
 		const user = await prisma.user.findFirst({
-			where: { email, OR: [{ deletedAt: null }, { deletedAt: { isSet: false } }] },
+			// Rebaixar vale também para conta no prazo de exclusão, que ainda pode voltar.
+			where: { email, ...(role === 'ADMIN' && { OR: [{ deletedAt: null }, { deletedAt: { isSet: false } }] }) },
 			select: { id: true, nickname: true, email: true, role: true },
 		})
 		if (!user) {
@@ -47,7 +49,9 @@ async function main() {
 		}
 
 		const previous = user.role ?? 'USER'
+		if (role === 'USER') await assertCanDemote(prisma, user)
 		await prisma.user.update({ where: { id: user.id }, data: { role } })
+		if (role === 'USER') await endSessionsAfterDemotion(prisma, user.id)
 		await recordOperatorAudit(prisma, {
 			action: 'operator.role_changed',
 			targetUserId: user.id,
@@ -60,6 +64,6 @@ async function main() {
 }
 
 main().catch((error) => {
-	console.error(error)
+	console.error(error instanceof LoginAccessError ? error.message : error)
 	process.exit(1)
 })

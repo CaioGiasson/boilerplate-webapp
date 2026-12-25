@@ -12,13 +12,13 @@ Decisão: [ADR-013](../adr/013-admin-role-and-impersonation.md).
 ## Criar ou remover um admin
 
 ```bash
-npm run change-user-role -- pessoa@example.com ADMIN
+npm run promote-admin -- pessoa@example.com
 # produção
-npm run change-user-role -- pessoa@example.com ADMIN --confirm
+npm run promote-admin -- pessoa@example.com --confirm
 npm run change-user-role -- pessoa@example.com USER --confirm
 ```
 
-Confirme a identidade de quem pediu antes de promover. Não existe rota que faça isso. Rebaixar um admin invalida na hora os links de impersonamento que ele emitiu e ainda não expiraram.
+`promote-admin` cria a conta se ela não existe ([primeiro acesso](login-access.md#primeiro-acesso)). Confirme a identidade de quem pediu antes de promover. Não existe rota que faça isso. Rebaixar um admin invalida na hora os links de impersonamento que ele emitiu e ainda não expiraram.
 
 ## Backfill do campo `role`
 

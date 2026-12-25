@@ -44,7 +44,7 @@ export default async function googleCallbackRoute(
 			return response
 		}
 
-		if (result.kind === 'password_login') return response
+		if (result.kind === 'back_to_login') return response
 
 		applyGoogleOAuthPendingCookie(response.cookies, result.pendingToken, request)
 		return response

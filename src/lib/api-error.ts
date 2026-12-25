@@ -63,6 +63,10 @@ export function resolveApiErrorMessage(error: unknown, messages: ApiErrorMessage
 	return fallback ?? messages.generic
 }
 
+/** 403 do login restrito (`npm run restrict-login`): a tela explica o motivo, em vez de culpar a senha ou o código. */
+export const isLoginRestrictedError = (error: unknown): boolean =>
+	error instanceof ApiClientError && error.code === 'LOGIN_RESTRICTED'
+
 export type ApiErrorToastFn = (options: { variant: 'error'; title: string }) => void
 
 export function notifyApiError(

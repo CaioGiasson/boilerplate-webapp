@@ -105,6 +105,7 @@ export type AppMessages = {
 		googleLinkMessage: string
 		googleLinkSubmit: string
 		googleLinkSuccess: string
+		loginRestricted: string
 		googlePasswordRequiredMessage: string
 		emailChangeCancelledMessage: string
 		googleEmailUnverifiedMessage: string
@@ -393,6 +394,11 @@ export type AppMessages = {
 			user_two_factor_disabled: string
 			user_two_factor_recovery_regenerated: string
 			user_two_factor_recovery_used: string
+			operator_account_created: string
+			operator_credentials_discarded: string
+			operator_login_allowed: string
+			operator_login_revoked: string
+			operator_login_restriction_changed: string
 			operator_role_changed: string
 			operator_two_factor_reset: string
 			operator_password_changed: string

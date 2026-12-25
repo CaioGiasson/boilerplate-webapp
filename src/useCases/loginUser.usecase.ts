@@ -10,6 +10,7 @@ import type { EmailPort } from '@/services/Email/email.port'
 import { verifyPasswordOrDummy } from '@/utils/password'
 import { PASSWORD_MAX_LENGTH } from '@/utils/passwordPolicy'
 import { signTwoFactorChallenge } from '@/utils/twoFactorChallenge'
+import { assertCanSignIn } from '@/useCases/shared/loginRestriction'
 import { completeLogin, type CompletedLogin } from '@/useCases/shared/completeLogin'
 
 type Input = {
@@ -75,6 +76,8 @@ export default class LoginUser extends UseCaseMasterPort<Input, Output> {
 		}
 
 		if (user.twoFactorEnabledAt) {
+			// Antes do código: quem não pode entrar não precisa gastar um.
+			await assertCanSignIn(user, injectables.prisma)
 			// Falha fechada: sem a chave não dá para validar o código, e pular o 2FA seria rebaixar a segurança da conta.
 			if (!isTwoFactorAvailable()) {
 				LogManager.error('Two-factor login blocked: TWO_FACTOR_ENCRYPTION_KEY is not configured', {

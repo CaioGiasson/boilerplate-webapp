@@ -14,6 +14,7 @@ import { buildEmailChallengeMail } from '@/utils/emailMessages'
 import { createEmailToken, emailTokenExpiresAt } from '@/utils/emailToken'
 import { assertPasswordPolicy, hashPassword } from '@/utils/password'
 import { createSessionDeviceId, signSessionToken } from '@/utils/session'
+import { assertCanSignIn } from '@/useCases/shared/loginRestriction'
 import { toPublicUserWithSignedPhoto } from '@/utils/publicUserAccess'
 import { validateAdultBirthDate } from '@/utils/ageGate'
 import { normalizeNickname } from '@/utils/nickname'
@@ -73,6 +74,7 @@ export default class RegisterUser extends UseCaseMasterPort<Input, Output> {
 	}
 
 	async execute(input: Input, injectables: Injectables): Promise<Output> {
+		await assertCanSignIn(null, injectables.prisma)
 		const userRepository = new UserRepository(injectables.prisma)
 		const nickname = normalizeNickname(input.nickname)
 

@@ -131,11 +131,7 @@ paths:
                 '400':
                     $ref: '#/components/responses/ValidationError'
                 '403':
-                    description: CSRF / origin
-                    content:
-                        application/json:
-                            schema:
-                                $ref: '#/components/schemas/ApiError'
+                    $ref: '#/components/responses/SignInForbidden'
                 '409':
                     description: Nickname ou e-mail em uso
                     content:
@@ -193,7 +189,7 @@ paths:
                 '401':
                     $ref: '#/components/responses/Unauthorized'
                 '403':
-                    $ref: '#/components/responses/InvalidOrigin'
+                    $ref: '#/components/responses/SignInForbidden'
                 '429':
                     $ref: '#/components/responses/RateLimited'
                 '503':
@@ -230,7 +226,7 @@ paths:
                 '401':
                     $ref: '#/components/responses/Unauthorized'
                 '403':
-                    $ref: '#/components/responses/InvalidOrigin'
+                    $ref: '#/components/responses/SignInForbidden'
                 '429':
                     $ref: '#/components/responses/RateLimited'
                 '503':
@@ -902,6 +898,11 @@ paths:
                           - user.two_factor_recovery_regenerated
                           - user.two_factor_recovery_used
                           - operator.role_changed
+                          - operator.account_created
+                          - operator.credentials_discarded
+                          - operator.login_allowed
+                          - operator.login_revoked
+                          - operator.login_restriction_changed
                           - operator.two_factor_reset
                           - operator.password_changed
                           - operator.feature_flag_toggled
@@ -1256,7 +1257,8 @@ paths:
                     description: >-
                         Sessão (cookie) ou pending register/link + redirect UI. Conta com o e-mail confirmado dos dois
                         lados vincula o Google na hora; as demais com senha vão para a tela de vínculo, ou para o login se
-                        estão em exclusão
+                        estão em exclusão. Com o login restrito, quem não está liberado volta para
+                        `/login?loginRestricted=1`
                 '400':
                     $ref: '#/components/responses/ValidationError'
                 '401':
@@ -1301,7 +1303,7 @@ paths:
                 '401':
                     $ref: '#/components/responses/Unauthorized'
                 '403':
-                    $ref: '#/components/responses/InvalidOrigin'
+                    $ref: '#/components/responses/SignInForbidden'
                 '429':
                     $ref: '#/components/responses/RateLimited'
 
@@ -1339,7 +1341,7 @@ paths:
                 '401':
                     $ref: '#/components/responses/Unauthorized'
                 '403':
-                    $ref: '#/components/responses/InvalidOrigin'
+                    $ref: '#/components/responses/SignInForbidden'
                 '429':
                     $ref: '#/components/responses/RateLimited'
 
@@ -2224,6 +2226,12 @@ components:
             schema: { type: string }
 
     responses:
+        SignInForbidden:
+            description: Pedido de outro site (`FORBIDDEN`) ou login restrito e pessoa não liberada (`LOGIN_RESTRICTED`)
+            content:
+                application/json:
+                    schema:
+                        $ref: '#/components/schemas/ApiError'
         InvalidOrigin:
             description: Pedido de outro site (`Origin` diferente de `APP_BASE_URL`)
             content:

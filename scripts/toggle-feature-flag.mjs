@@ -14,6 +14,7 @@ import { fileURLToPath } from 'node:url'
 import { PrismaClient } from '@prisma/client'
 import { isProductionEnv } from './lib/operator.mjs'
 import { recordOperatorAudit } from './lib/audit.mjs'
+import { LOGIN_RESTRICTED_FLAG } from './lib/loginAccess.mjs'
 
 const __dirname = dirname(fileURLToPath(import.meta.url))
 loadEnv({ path: resolve(__dirname, '../.env') })
@@ -43,6 +44,10 @@ const key = process.argv
 async function main() {
 	if (!key) {
 		console.error('Usage: npm run toggle-feature-flag -- <key> [--confirm]')
+		process.exit(1)
+	}
+	if (key === LOGIN_RESTRICTED_FLAG) {
+		console.error('Use npm run restrict-login -- <on|off>: ele confere se há um admin e encerra as sessões.')
 		process.exit(1)
 	}
 	if (isProductionEnv() && !confirm) {

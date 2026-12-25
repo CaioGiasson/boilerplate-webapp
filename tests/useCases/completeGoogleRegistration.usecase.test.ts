@@ -155,6 +155,14 @@ describe('CompleteGoogleRegistration', () => {
 		expect(Db.runInTransaction).toHaveBeenCalledTimes(2)
 	})
 
+	it('com o login restrito, não cria a conta', async () => {
+		const repository = mockRepository()
+		mockPrismaRuntime({ featureFlag: { findFirst: jest.fn().mockResolvedValue({ value: true }) } })
+
+		await expect(new CompleteGoogleRegistration().run(input)).rejects.toMatchObject({ code: 'LOGIN_RESTRICTED' })
+		expect(repository.create).not.toHaveBeenCalled()
+	})
+
 	it('não vincula o Google a uma conta que já existe: responde conflito', async () => {
 		const repository = mockRepository({
 			findByEmail: jest.fn().mockResolvedValue({ ...created, googleLinkedAt: null }),
@@ -188,7 +196,7 @@ describe('CompleteGoogleRegistration', () => {
 			})
 			jest.mocked(Db.runInTransaction).mockImplementation(async (run) => {
 				events.push('início da transação')
-				const result = await run({} as never)
+				const result = await run({ featureFlag: { findFirst: async () => null } } as never)
 				events.push('fim da transação')
 				return result
 			})

@@ -38,7 +38,9 @@
 		"prisma-merge": "node prisma/merge.mjs",
 		"prisma:generate": "npm run prisma-merge && prisma generate",
 		"prisma:push": "npm run prisma-merge && prisma db push",
+		"promote-admin": "node scripts/login-access.mjs promote-admin",
 		"pwa:icons": "node scripts/generate-pwa-icons.mjs",
+		"restrict-login": "node scripts/login-access.mjs restrict-login",
 		"seed:dev": "node scripts/seed-dev.mjs",
 		"smoke:image": "node scripts/smoke-image.mjs",
 		"smoke:multi-instance": "node scripts/multi-instance-smoke.mjs",
@@ -56,6 +58,8 @@
 		"two-factor:reset": "node scripts/reset-user-two-factor.mjs",
 		"typecheck": "tsc --noEmit -p tsconfig.typecheck.json",
 		"unconfirm-account": "node scripts/unconfirm-account.mjs",
+		"user-allow": "node scripts/login-access.mjs user-allow",
+		"user-revoke": "node scripts/login-access.mjs user-revoke",
 		"user-role:backfill": "node scripts/backfill-user-role.mjs",
 		"vapid:keys": "node scripts/generate-vapid-keys.mjs"
 	},

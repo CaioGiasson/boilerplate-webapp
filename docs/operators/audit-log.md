@@ -20,7 +20,12 @@ Trilha **append-only** das ações sensíveis: quem fez o quê, em qual conta, q
 | `user.two_factor_disabled`             | `disableTwoFactor`                                                             | `user`      |
 | `user.two_factor_recovery_regenerated` | `regenerateRecoveryCodes`                                                      | `user`      |
 | `user.two_factor_recovery_used`        | `verifyTwoFactorLogin` (login com código de recuperação; `metadata.remaining`) | `user`      |
-| `operator.role_changed`                | `npm run change-user-role` (`metadata.from/to`)                                | `operator`  |
+| `operator.role_changed`                | `npm run change-user-role` e `promote-admin` (`metadata.from/to`)              | `operator`  |
+| `operator.account_created`             | `npm run promote-admin` e `user-allow`, quando a conta não existia             | `operator`  |
+| `operator.credentials_discarded`       | `npm run promote-admin` e `user-allow`, em conta com o e-mail não confirmado   | `operator`  |
+| `operator.login_allowed`               | `npm run user-allow`                                                           | `operator`  |
+| `operator.login_revoked`               | `npm run user-revoke`                                                          | `operator`  |
+| `operator.login_restriction_changed`   | `npm run restrict-login` (`metadata.value`)                                    | `operator`  |
 | `operator.two_factor_reset`            | `npm run two-factor:reset`                                                     | `operator`  |
 | `operator.password_changed`            | `npm run change-user-password`                                                 | `operator`  |
 | `operator.feature_flag_toggled`        | `npm run toggle-feature-flag` (`metadata.key/value`)                           | `operator`  |

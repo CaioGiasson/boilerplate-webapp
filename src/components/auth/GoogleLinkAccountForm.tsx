@@ -4,7 +4,7 @@ import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { Button, InputPassword, Title, useToast } from '@/design-system'
 import { applyCloudSettingsToLocal, linkGoogleAccountRequest, ApiClientError } from '@/lib/auth-client'
-import { resolveApiErrorMessage } from '@/lib/api-error'
+import { resolveApiErrorMessage, isLoginRestrictedError } from '@/lib/api-error'
 import { useAuth } from '@/components/auth/AuthProvider'
 import { GoogleOAuthFlagMessages } from '@/components/auth/GoogleOAuthFlagMessages'
 import { LegalLinks } from '@/components/legal/LegalLinks'
@@ -51,19 +51,21 @@ export function GoogleLinkAccountForm() {
 		} catch (error: unknown) {
 			const isUnauthorized =
 				error instanceof ApiClientError && (error.code === 'UNAUTHORIZED' || error.kind === 'unauthorized')
-			const message = isUnauthorized
-				? t('invalidCredentials')
-				: resolveApiErrorMessage(
-						error,
-						{
-							timeout: tApiError('timeout'),
-							unauthorized: tApiError('unauthorized'),
-							server: tApiError('server'),
-							network: tApiError('network'),
-							generic: tApiError('generic'),
-						},
-						t('errorGeneric')
-					)
+			const message = isLoginRestrictedError(error)
+				? t('loginRestricted')
+				: isUnauthorized
+					? t('invalidCredentials')
+					: resolveApiErrorMessage(
+							error,
+							{
+								timeout: tApiError('timeout'),
+								unauthorized: tApiError('unauthorized'),
+								server: tApiError('server'),
+								network: tApiError('network'),
+								generic: tApiError('generic'),
+							},
+							t('errorGeneric')
+						)
 			toast({ variant: 'error', title: message })
 			setLoading(false)
 		}

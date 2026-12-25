@@ -124,6 +124,24 @@ describe('SendEmailVerification', () => {
 		)
 	})
 
+	it('se o envio falha, o código anterior volta a valer e o erro do envio chega a quem chamou', async () => {
+		const previous = { ...baseUser, emailTokenHash: 'anterior', emailTokenPurpose: 'verify' }
+		const setEmailChallenge = jest.fn().mockResolvedValue(previous)
+		const restoreEmailChallenge = jest.fn().mockRejectedValue(new Error('banco fora do ar'))
+		;(UserRepository as unknown as jest.Mock).mockImplementation(() => ({
+			findById: jest.fn().mockResolvedValue(previous),
+			setEmailChallenge,
+			restoreEmailChallenge,
+		}))
+		const emailService = new EmailService()
+		jest.mocked(emailService.send).mockRejectedValueOnce(new Error('provedor fora do ar'))
+
+		const running = new SendEmailVerification(emailService).run({ userId: 'user-1' })
+
+		await expect(running).rejects.toThrow('provedor fora do ar')
+		expect(restoreEmailChallenge).toHaveBeenCalledWith(setEmailChallenge.mock.calls[0][1].tokenHash, previous)
+	})
+
 	it('lança NotFound quando usuário não existe', async () => {
 		;(UserRepository as unknown as jest.Mock).mockImplementation(() => ({
 			findById: jest.fn().mockResolvedValue(null),

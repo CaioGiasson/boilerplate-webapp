@@ -25,16 +25,21 @@ export async function runStorageUploadThenTransaction<TStorage, TResult>(params:
 }): Promise<TResult> {
 	const root = getRootPrismaClient()
 	const storage = await params.storageUpload(root)
+	let committed = false
 	try {
-		const result = await runInTransaction((prisma, afterCommit) =>
-			params.transactionPhase({ prisma, afterCommit }, storage)
-		)
+		const result = await runInTransaction((prisma, afterCommit) => {
+			afterCommit(async () => {
+				committed = true
+			})
+			return params.transactionPhase({ prisma, afterCommit }, storage)
+		})
 		if (params.afterTransaction) {
 			await params.afterTransaction(root, storage, result)
 		}
 		return result
 	} catch (error) {
-		await params.compensateStorage(root, storage)
+		// Depois do commit o arquivo já está em uso: falha de efeito não pode marcá-lo como órfão.
+		if (!committed) await params.compensateStorage(root, storage)
 		throw error
 	}
 }

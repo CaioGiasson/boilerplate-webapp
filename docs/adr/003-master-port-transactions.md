@@ -25,7 +25,7 @@ Use cases frequentemente fazem múltiplos writes (User + File + Image). Precisam
 ### Negativas
 
 - O padrão é abrir TX, inclusive em GETs que não o desligam — overhead em leituras (DATA-05). _Resolvido:_ leituras puras usam `transactional = false`, e `tests/conventions/useCaseTransactions.test.ts` acusa leitura que abre TX e use case sem TX com mais de uma escrita.
-- Depois do commit, uma falha de e-mail não desfaz os dados. Onde o fluxo depende do e-mail, o use case trata a falha (ex.: `confirmEmailChallenge` devolve a validade do código anterior).
+- Depois do commit, uma falha de e-mail não desfaz os dados. Onde o fluxo depende do e-mail, o use case trata a falha (ex.: `sendEmailChallenge` devolve a validade do código anterior quando o novo não chega a sair).
 - Curva de aprendizado para novos contribuidores.
 
 ## Referências

@@ -110,7 +110,7 @@ Use cases estendem [`UseCaseMasterPort`](../src/masterPorts/UseCase.masterport.t
 **Transações:**
 
 - Default `transactional = true` → `$transaction` (mutações Mongo puras).
-- Em conflito de escrita (P2034) a transação roda de novo, até 5 vezes, e depois responde 409 `CONCURRENT_WRITE`. Por isso e-mail e outros efeitos externos vão em `injectables.afterCommit(...)`, que roda uma vez, depois do commit; chamada externa que precisa vir antes usa `runExternalCallThenTransaction`. Não engula erro de escrita dentro da transação: o Mongo já a cancelou.
+- Em conflito de escrita (P2034) a transação roda de novo, até 5 tentativas no total, e depois responde 409 `CONCURRENT_WRITE`. Por isso e-mail e outros efeitos externos vão em `injectables.afterCommit(...)`, que roda uma vez, depois do commit; chamada externa que precisa vir antes usa `runExternalCallThenTransaction`. Não engula erro de escrita dentro da transação: o Mongo já a cancelou.
 - Leituras puras, e use cases que chamam serviço externo em volta de uma única escrita, usam `transactional = false` → sem TX.
 - Uploads/deletes com Spaces override `transactional = false` e usam **fases** ADR-007 (`src/utils/workUnitPhases.ts`).
 

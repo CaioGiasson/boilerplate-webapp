@@ -1,11 +1,12 @@
 import { randomBytes } from 'node:crypto'
 import { expect, request as playwrightRequest, test, type APIRequestContext } from '@playwright/test'
 import { disconnectDb, deleteE2eUsers, deleteJobs, prismaClient, setRole } from '../support/db'
-import { headersFor, json, login, newUser, register, type E2eUser } from '../support/api'
+import { headersFor, json, login, logout, newUser, register, type E2eUser } from '../support/api'
 import { E2E_BASE_URL, e2eDatabaseUrl } from '../support/env'
 import { getPrismaClient, runInTransaction } from '../../src/managers/Db.manager'
 import { processNextJob, type JobHandlers } from '../../src/jobs/processNextJob'
 import JobRepository from '../../src/repositories/Job.repository'
+import UserRepository from '../../src/repositories/User.repository'
 import { totpCode, totpStep } from '../../src/utils/totp'
 
 type Page<T> = { data: { items: T[]; pageInfo: { nextCursor: string | null; hasNext: boolean; limit: number } } }
@@ -174,6 +175,50 @@ test.describe('escritas concorrentes no Mongo real', () => {
 		)
 
 		expect(responses.map((response) => response.status()).sort()).toEqual([201, 409, 409, 409])
+	})
+})
+
+test.describe('sessões e códigos no Mongo real', () => {
+	test('saídas simultâneas encerram todas as sessões, mesmo com eventos vencidos na coleção', async () => {
+		const accounts = Array.from({ length: 6 }, () => newUser())
+		const sessions = await Promise.all(accounts.map(() => newContext()))
+		const users = await Promise.all(
+			accounts.map(async (account, index) => {
+				expect((await register(sessions[index], account)).status()).toBe(201)
+				return prismaClient().user.findFirstOrThrow({ where: { email: account.email } })
+			})
+		)
+		const token = `e2e-vencido-${users[0].id}`
+		await prismaClient().sessionEvent.createMany({
+			data: Array.from({ length: 30 }, (_, index) => ({
+				token: `${token}-${index}`,
+				event: 'LOGOUT' as const,
+				device: 'e2e',
+				exp: new Date(0),
+			})),
+		})
+
+		const responses = await Promise.all(accounts.map((account, index) => logout(sessions[index], account)))
+
+		expect(responses.map((response) => response.status())).toEqual(accounts.map(() => 204))
+		const left = await prismaClient().activeSession.count({ where: { userId: { in: users.map(({ id }) => id) } } })
+		expect(left).toBe(0)
+		await prismaClient().sessionEvent.deleteMany({ where: { token: { startsWith: token } } })
+	})
+
+	test('devolver o código anterior não desfaz um pedido mais novo', async ({ request }) => {
+		const account = newUser()
+		expect((await register(request, account)).status()).toBe(201)
+		const repository = new UserRepository(prismaClient() as never)
+		const previous = (await repository.findByEmail(account.email))!
+		const challenge = { purpose: 'verify', expiresAt: new Date(Date.now() + 60_000) }
+
+		await repository.setEmailChallenge(previous.id, { ...challenge, tokenHash: 'mais-novo' })
+		await repository.restoreEmailChallenge('enviado', previous)
+		expect((await repository.findByEmail(account.email))?.emailTokenHash).toBe('mais-novo')
+
+		await repository.restoreEmailChallenge('mais-novo', previous)
+		expect((await repository.findByEmail(account.email))?.emailTokenHash).toBe(previous.emailTokenHash)
 	})
 })
 

@@ -147,6 +147,7 @@ describe('ConfirmEmailChallenge', () => {
 	it('se o e-mail ao novo endereço falha, o código do endereço atual volta a valer', async () => {
 		const { token, hash } = createEmailToken()
 		const expiresAt = new Date(Date.now() + 3600_000)
+		const restoreEmailChallenge = jest.fn()
 		const pending = { ...baseUser, pendingEmail: 'new@example.com', emailTokenExpiresAt: expiresAt }
 		const setEmailChallenge = jest.fn().mockResolvedValue({ ...pending, emailTokenPurpose: 'change_new' })
 		;(UserRepository as unknown as jest.Mock).mockImplementation(() => ({
@@ -154,18 +155,22 @@ describe('ConfirmEmailChallenge', () => {
 				.fn()
 				.mockResolvedValue({ ...pending, emailTokenHash: hash, emailTokenPurpose: 'change_old' }),
 			setEmailChallenge,
+			restoreEmailChallenge,
 		}))
 		const emailService = new EmailService()
 		jest.mocked(emailService.send).mockRejectedValueOnce(new Error('provedor fora do ar'))
 
 		await expect(new ConfirmEmailChallenge(emailService).run({ token })).rejects.toThrow('provedor fora do ar')
 
-		expect(setEmailChallenge).toHaveBeenLastCalledWith('user-1', {
-			tokenHash: hash,
-			purpose: 'change_old',
-			expiresAt,
-			pendingEmail: 'new@example.com',
-		})
+		const sentHash = setEmailChallenge.mock.calls[0][1].tokenHash
+		expect(restoreEmailChallenge).toHaveBeenCalledWith(
+			sentHash,
+			expect.objectContaining({
+				emailTokenHash: hash,
+				emailTokenPurpose: 'change_old',
+				emailTokenExpiresAt: expiresAt,
+			})
+		)
 	})
 
 	it('aplica pendingEmail em change_new', async () => {

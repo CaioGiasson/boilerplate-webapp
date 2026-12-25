@@ -26,11 +26,17 @@ type Effect = () => Promise<unknown>
  */
 export type AfterCommit = (effect: Effect) => void
 
-/** Conflito de escrita ou deadlock do Mongo (P2034), inclusive embrulhado em `RepositoryError`. */
+/**
+ * Conflito de escrita ou deadlock do Mongo, inclusive embrulhado em `RepositoryError`. Costuma vir como P2034; quando
+ * só aparece no commit, ou no comando seguinte ao que falhou, vem como P2028 "has been aborted". Os outros P2028
+ * (tempo esgotado, espera por conexão) não são conflito.
+ */
 export function isWriteConflictError(error: unknown): boolean {
 	for (let current = error; typeof current === 'object' && current !== null; ) {
-		if ((current as { code?: unknown }).code === 'P2034') return true
-		current = (current as { cause?: unknown }).cause
+		const { code, message, cause } = current as { code?: unknown; message?: unknown; cause?: unknown }
+		if (code === 'P2034') return true
+		if (code === 'P2028' && /has been aborted/i.test(String(message))) return true
+		current = cause
 	}
 	return false
 }

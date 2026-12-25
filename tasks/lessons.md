@@ -212,7 +212,7 @@ Atualize este arquivo após correções que um agente poderia repetir. Processo:
 
 **Causa:** a gravação do último aparelho ficava num `try/catch` de "melhor esforço" dentro da transação. No conflito, o Mongo cancela a transação inteira; engolir o erro só adia a falha para o próximo comando, já sem o código que permite tentar de novo.
 
-**Prevenção:** dentro de `runInTransaction`, deixe o erro de escrita subir. O que é opcional vai em `injectables.afterCommit`, com o próprio `try/catch`.
+**Prevenção:** dentro de `runInTransaction`, deixe o erro de escrita subir. O que é opcional vai em `injectables.afterCommit`, com o próprio `try/catch`. `tests/conventions/effectsAfterCommit.test.ts` recusa `catch` que ignora o erro em `src/repositories/`.
 
 ---
 

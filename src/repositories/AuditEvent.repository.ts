@@ -1,5 +1,6 @@
 import type { Prisma } from '@prisma/client'
 import { RepositoryError } from '@/errors'
+import { isWriteConflictError } from '@/managers/Db.manager'
 import LogManager from '@/managers/Log.manager'
 import { getClientIp, getRequestId } from '@/lib/requestContext'
 import type { AuditAction, AuditActorType } from '@/constants/audit'
@@ -38,8 +39,8 @@ export default class AuditEventRepository {
 	}
 
 	/**
-	 * Registra um evento com o `requestId` e o IP da requisição em curso. **Nunca lança**: falha de auditoria
-	 * é logada e não derruba a ação do usuário. (Dentro de uma transação, erro de banco aborta a transação.)
+	 * Registra um evento com o `requestId` e o IP da requisição em curso. Falha de auditoria é logada e não
+	 * derruba a ação do usuário; só o conflito de escrita é relançado, para a transação ser repetida.
 	 */
 	async record(input: RecordAuditInput): Promise<void> {
 		try {
@@ -55,6 +56,7 @@ export default class AuditEventRepository {
 				},
 			})
 		} catch (error: unknown) {
+			if (isWriteConflictError(error)) throw error
 			LogManager.error('Failed to record audit event', { action: input.action, error: String(error) })
 		}
 	}

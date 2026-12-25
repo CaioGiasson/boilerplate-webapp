@@ -14,6 +14,8 @@ O que muda para quem usa ou opera o app, por versão. Processo: [`docs/operators
 ### Corrigido
 
 - Requisições simultâneas sobre os mesmos dados não respondem mais 500: a gravação é repetida e, se o conflito persistir, a resposta é 409 `CONCURRENT_WRITE`.
+- Sair da conta encerra a sessão mesmo com outras pessoas saindo ao mesmo tempo; se a gravação falhar, a resposta é erro, não 204.
+- Se o e-mail com um código novo não puder ser enviado, o código anterior continua valendo.
 - E-mails saem só depois de os dados serem gravados. Antes, um envio lento podia desfazer o cadastro, o login ou a troca de e-mail.
 - Deploy e reinício não interrompem mais o job em andamento nem as respostas abertas: o app espera até 25 s (`SHUTDOWN_TIMEOUT_SECONDS`). **Confira o prazo de quem reinicia o app**: Docker sem o compose e PM2 matam o processo antes ([`docs/operators/graceful-shutdown.md`](docs/operators/graceful-shutdown.md)).
 - Job que dura mais que a trava não roda duas vezes, e job de processo morto volta à fila em 60 s, antes 5 min.

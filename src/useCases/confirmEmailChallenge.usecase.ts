@@ -15,7 +15,7 @@ import {
 } from '@/utils/emailToken'
 import { toPublicUserWithSignedPhoto } from '@/utils/publicUserAccess'
 import LogManager from '@/managers/Log.manager'
-import { getRootPrismaClient } from '@/utils/workUnitPhases'
+import { sendEmailChallenge } from '@/utils/sendEmailChallenge'
 
 type Input = {
 	token: string
@@ -76,13 +76,13 @@ export default class ConfirmEmailChallenge extends UseCaseMasterPort<Input, Outp
 			if (!user.pendingEmail) {
 				throw new ValidationError('Invalid or expired token')
 			}
-			const { pendingEmail, emailTokenExpiresAt: expiresAt } = user
+			const { pendingEmail } = user
 			const { token, hash: nextHash } = createEmailToken()
 			const updated = await userRepository.setEmailChallenge(user.id, {
 				tokenHash: nextHash,
 				purpose: 'change_new',
 				expiresAt: emailTokenExpiresAt(),
-				pendingEmail: user.pendingEmail,
+				pendingEmail,
 			})
 			const mail = buildEmailVerificationMail({
 				appBaseUrl: getAppBaseUrl(),
@@ -90,20 +90,14 @@ export default class ConfirmEmailChallenge extends UseCaseMasterPort<Input, Outp
 				token,
 				purpose: 'change_new',
 			})
-			injectables.afterCommit(async () => {
-				try {
-					await this.emailService.send({ to: pendingEmail, subject: mail.subject, text: mail.text })
-				} catch (error: unknown) {
-					// O código do endereço atual volta a valer: sem o e-mail, o próximo passo nunca chegaria.
-					await new UserRepository(getRootPrismaClient()).setEmailChallenge(user.id, {
-						tokenHash: hash,
-						purpose: 'change_old',
-						expiresAt,
-						pendingEmail,
-					})
-					throw error
-				}
-			})
+			injectables.afterCommit(() =>
+				sendEmailChallenge({
+					emailService: this.emailService,
+					message: { to: pendingEmail, subject: mail.subject, text: mail.text },
+					previous: user,
+					sentHash: nextHash,
+				})
+			)
 			return { user: await toPublicUserWithSignedPhoto(updated) }
 		}
 

@@ -1,5 +1,5 @@
 import { ConcurrentWriteError, RepositoryError } from '@/errors'
-import { getPrismaClient, runInTransaction, runWithoutTransaction } from '@/managers/Db.manager'
+import { getPrismaClient, isWriteConflictError, runInTransaction, runWithoutTransaction } from '@/managers/Db.manager'
 
 jest.mock('@prisma/client', () => ({
 	PrismaClient: jest.fn(() => ({
@@ -41,6 +41,13 @@ describe('runInTransaction', () => {
 		await expect(running).rejects.toMatchObject({ statusCode: 409, code: 'CONCURRENT_WRITE' })
 		expect(transaction()).toHaveBeenCalledTimes(5)
 		expect(effect).not.toHaveBeenCalled()
+	})
+
+	it('transação já cancelada pelo Mongo (P2028) também é conflito; tempo esgotado não é', () => {
+		const p2028 = (message: string) =>
+			new RepositoryError('x', Object.assign(new Error(message), { code: 'P2028' }))
+		expect(isWriteConflictError(p2028('Transaction with { txnNumber: 3 } has been aborted.'))).toBe(true)
+		expect(isWriteConflictError(p2028('Transaction already closed: the timeout was 5000 ms'))).toBe(false)
 	})
 
 	it('outro erro não é repetido', async () => {

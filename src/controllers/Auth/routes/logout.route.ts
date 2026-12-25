@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import LogoutUser from '@/useCases/logoutUser.usecase'
+import { UnauthorizedError } from '@/errors'
 import { handleRoute } from '@/utils/routeHandler'
 import { readSessionTokenFromRequest } from '@/middleware/auth.middleware'
 import { assertSameOrigin } from '@/utils/csrfOrigin'
@@ -25,8 +26,9 @@ export default async function logoutRoute(request: NextRequest, dependencies: De
 		if (token) {
 			try {
 				await dependencies.logoutUserUseCase.run({ token })
-			} catch {
-				// Invalid or already-revoked tokens still clear the cookie.
+			} catch (error: unknown) {
+				// Token inválido só perde o cookie. Outra falha não encerrou a sessão, e o cliente precisa saber.
+				if (!(error instanceof UnauthorizedError)) throw error
 			}
 		}
 

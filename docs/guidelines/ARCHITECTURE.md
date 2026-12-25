@@ -39,7 +39,7 @@ Use cases estendem [`UseCaseMasterPort`](../../src/masterPorts/UseCase.masterpor
 **Transações:**
 
 - Mutações multi-write: `protected get transactional() { return true }` (default) → `$transaction`.
-- Em conflito de escrita (P2034) a transação roda de novo, até 5 vezes, e depois responde 409 `CONCURRENT_WRITE`. Por isso e-mail e outros efeitos externos vão em `injectables.afterCommit(...)`, que roda uma vez, depois do commit; chamada externa que precisa vir antes usa `runExternalCallThenTransaction`. Não engula erro de escrita dentro da transação: o Mongo já a cancelou.
+- Em conflito de escrita (P2034) a transação roda de novo, até 5 tentativas no total, e depois responde 409 `CONCURRENT_WRITE`. Por isso e-mail e outros efeitos externos vão em `injectables.afterCommit(...)`, que roda uma vez, depois do commit; chamada externa que precisa vir antes usa `runExternalCallThenTransaction`. Não engula erro de escrita dentro da transação: o Mongo já a cancelou.
 - Leituras puras (list/get) e chamada externa em volta de uma única escrita: override `transactional = false` → client root sem TX.
 
 Repositories recebem `Prisma.TransactionClient` do injectable na mesma unidade de trabalho. **Não** chamar `getPrismaClient()` no meio de uma TX — use `injectables.prisma` ou helpers ADR-007.

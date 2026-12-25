@@ -7,6 +7,7 @@ import { getAppBaseUrl } from '@/config/env'
 import { buildEmailVerificationMail } from '@/utils/emailMessages'
 import { createEmailToken, emailTokenExpiresAt } from '@/utils/emailToken'
 import { toPublicUserWithSignedPhoto } from '@/utils/publicUserAccess'
+import { sendEmailChallenge } from '@/utils/sendEmailChallenge'
 
 type Input = {
 	userId: string
@@ -58,10 +59,11 @@ export default class SendEmailVerification extends UseCaseMasterPort<Input, Outp
 			purpose: 'verify',
 		})
 		injectables.afterCommit(() =>
-			this.emailService.send({
-				to: user.email,
-				subject: mail.subject,
-				text: mail.text,
+			sendEmailChallenge({
+				emailService: this.emailService,
+				message: { to: user.email, subject: mail.subject, text: mail.text },
+				previous: user,
+				sentHash: hash,
 			})
 		)
 

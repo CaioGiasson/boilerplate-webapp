@@ -9,7 +9,8 @@ export type Injectables = {
 export default abstract class UseCaseMasterPort<Input, Output> {
 	/**
 	 * When `false`, the use case runs against the root Prisma client without `$transaction`.
-	 * Override on read-only use cases (list/get) — keep `true` for multi-write mutations.
+	 * Override on read-only use cases (list/get) and on those that call an external service around a single write.
+	 * Keep `true` for multi-write mutations (checked by `tests/conventions/useCaseTransactions.test.ts`).
 	 */
 	protected get transactional(): boolean {
 		return true

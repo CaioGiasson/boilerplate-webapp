@@ -24,7 +24,7 @@ Termos de domínio e infra usados no código. Arquitetura: [`architecture.md`](a
 | **Storage key**                     | Caminho no bucket: `{ownerId}/{category}/{32hex}.{ext}`.                                                                                      |
 | **Spaces**                          | DigitalOcean Spaces (S3-compatible) para fotos e avatares.                                                                                    |
 | **Presigned URL**                   | URL temporária assinada para download de objeto privado.                                                                                      |
-| **UseCaseMasterPort**               | Classe base dos use cases — validate + execute em transação Prisma.                                                                           |
+| **UseCaseMasterPort**               | Classe base dos use cases — `validate` e depois `execute`, em transação Prisma por padrão.                                                    |
 | **Prisma (Db.manager)**             | Singleton `getPrismaClient` + `runInTransaction` / `runWithoutTransaction`.                                                                   |
 | **Composition root**                | `src/container/dependencies.ts` — wiring de dependências.                                                                                     |
 | **Brevo**                           | Provedor de e-mail transacional (`Brevo.service`).                                                                                            |

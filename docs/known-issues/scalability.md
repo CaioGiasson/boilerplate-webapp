@@ -18,7 +18,7 @@ O que **já** funciona com N réplicas: sessão JWT sem afinidade (sticky sessio
 | ESC-04 | Circuit breakers por processo               | Cada réplica abre/fecha o circuito sozinha          | Baixa     |
 | ESC-05 | Cota de storage não atômica                 | Uploads simultâneos podem passar da cota            | Média     |
 | ESC-06 | `retention-purge` sem trava de concorrência | Duas execuções simultâneas disputam os mesmos dados | Média     |
-| ESC-07 | Transação em todo use case                  | Leituras puras pagam TX; contenção no Mongo         | Média     |
+| ESC-07 | Transação em leituras puras (resolvido)     | —                                                   | —         |
 | ESC-08 | Polling de notificações a cada 60 s         | Carga cresce linearmente com abas abertas           | Baixa     |
 | ESC-09 | Processamento de imagem no processo web     | CPU/memória do `sharp` compete com requests         | Média     |
 | ESC-10 | E-mail e push enviados dentro do request    | Latência e falha do provedor afetam a resposta      | Baixa     |
@@ -69,12 +69,9 @@ A leitura do uso (`File.sizeBytes` publicados) e a gravação do novo arquivo n�
 - **Impacto:** duas execuções ao mesmo tempo tentam apagar os mesmos objetos/linhas; os erros são toleráveis, mas geram ruído.
 - **Caminho:** `concurrencyPolicy: Forbid` no manifesto, ou lock em coleção (`lockedUntil`) quando os jobs em background existirem.
 
-### ESC-07 — Transação em todo use case
+### ESC-07 — Transação em leituras puras (resolvido)
 
-`UseCaseMasterPort.run()` abre `DbCommander.startTransaction()` mesmo em leituras puras (ver `tasks/lessons.md`).
-
-- **Impacto:** latência e contenção em listagens com muito tráfego; piora com mais réplicas disputando o mesmo Mongo.
-- **Caminho:** use cases de leitura com `transactional = false`.
+Use cases só de leitura usam `transactional = false`, e `tests/conventions/useCaseTransactions.test.ts` acusa o que voltar a abrir transação sem precisar ([ADR-003](../adr/003-master-port-transactions.md)).
 
 ### ESC-08 — Polling de notificações
 
@@ -110,4 +107,4 @@ O worker de [jobs em background](../operators/jobs.md) roda dentro do mesmo proc
 2. Definir `concurrencyPolicy: Forbid` para o CronJob (ESC-06).
 3. Dimensionar `connection_limit` pela fórmula de `database-pool.md`.
 4. Rodar `npm run smoke:multi-instance` e conferir sessão, limite e upload.
-5. Reavaliar ESC-05 e ESC-07 com carga real (`tests/load/`).
+5. Reavaliar ESC-05 com carga real (`tests/load/`).

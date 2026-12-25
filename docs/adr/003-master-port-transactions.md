@@ -1,7 +1,7 @@
 # ADR-003 — Master port com transação Prisma
 
-- **Status:** Aceito (leituras fora de TX — DATA-05 mitigado; storage fora de TX — ver ADR-007)
-- **Data:** 2026-08-23
+- **Status:** Aceito (leituras fora de TX — DATA-05 resolvido; storage fora de TX — ver ADR-007)
+- **Data:** 2026-08-23 (revisado em 2026-12-25)
 
 ## Contexto
 
@@ -23,7 +23,7 @@ Use cases frequentemente fazem múltiplos writes (User + File + Image). Precisam
 
 ### Negativas
 
-- **Todas** as operações (incluindo GETs) hoje abrem TX — overhead em leituras (DATA-05). _Mitigado:_ leituras com `transactional = false`.
+- O padrão é abrir TX, inclusive em GETs que não o desligam — overhead em leituras (DATA-05). _Resolvido:_ leituras puras usam `transactional = false`, e `tests/conventions/useCaseTransactions.test.ts` acusa leitura que abre TX e use case sem TX com mais de uma escrita.
 - Curva de aprendizado para novos contribuidores.
 
 ## Referências

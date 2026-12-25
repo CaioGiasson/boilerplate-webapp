@@ -7,6 +7,7 @@ const {
 	generateEnvFromExample,
 	missingProjectEnv,
 	isValidSlug,
+	isValidTimeZone,
 	portsFor,
 } = require('../../scripts/lib/initProject.cjs')
 
@@ -63,6 +64,17 @@ describe('applyRules', () => {
 
 		expect(changed.get('content/legal/terms.pt.md')).toContain('Caio Felipe Giasson')
 		expect(changed.has('src/constants/legal.ts')).toBe(false)
+	})
+
+	it('troca o fuso só quando informado', () => {
+		const files = (file: string) =>
+			file === 'src/constants/app.ts' ? "const APP_TIME_ZONE = 'America/Sao_Paulo'" : null
+		const run = (timeZone?: string) => applyRules(files, buildRules({ name: 'X', slug: 'x', timeZone })).changed
+
+		expect(run('America/Manaus').get('src/constants/app.ts')).toBe("const APP_TIME_ZONE = 'America/Manaus'")
+		expect(run().size).toBe(0)
+		expect(isValidTimeZone('America/Manaus')).toBe(true)
+		expect(isValidTimeZone("Manaus'")).toBe(false)
 	})
 
 	it('é idempotente: segunda passada não altera nada', () => {

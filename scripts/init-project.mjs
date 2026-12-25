@@ -4,7 +4,8 @@
  *
  * Uso:
  *   npm run init-project -- --name "Meu Sistema" [--slug meu-sistema] [--privacy-officer "Fulano"] \
- *       [--privacy-email privacidade@exemplo.com] [--env [--mongo-port 27801] [--port 3001]] [--confirm]
+ *       [--privacy-email privacidade@exemplo.com] [--time-zone America/Manaus]
+ *       [--env [--mongo-port 27801] [--port 3001]] [--confirm]
  *
  * Sem --confirm só mostra o que mudaria (dry-run). Roda uma vez, logo depois de clonar: não é para produção.
  * Com --env, as portas do app e do Mongo saem do slug, para dois projetos conviverem na mesma
@@ -26,12 +27,13 @@ const {
 	generateEnvFromExample,
 	missingProjectEnv,
 	isValidSlug,
+	isValidTimeZone,
 	portsFor,
 } = require('./lib/initProject.cjs')
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const USAGE =
-	'Usage: npm run init-project -- --name "Meu Sistema" [--slug meu-sistema] [--privacy-officer "Nome"] [--privacy-email a@b.c] [--env [--mongo-port 27801] [--port 3001]] [--confirm]'
+	'Usage: npm run init-project -- --name "Meu Sistema" [--slug meu-sistema] [--privacy-officer "Nome"] [--privacy-email a@b.c] [--time-zone America/Manaus] [--env [--mongo-port 27801] [--port 3001]] [--confirm]'
 
 function option(flag) {
 	const index = process.argv.indexOf(flag)
@@ -76,11 +78,16 @@ function main() {
 	const project = { slug, mongoPort, serverPort }
 	const privacyOfficer = option('--privacy-officer')
 	const privacyEmail = option('--privacy-email')
+	const timeZone = option('--time-zone')
+	if (process.argv.includes('--time-zone') && !isValidTimeZone(timeZone ?? '')) {
+		console.error(`Fuso inválido: "${timeZone ?? ''}". Use um nome como America/Manaus.`)
+		process.exit(1)
+	}
 
 	const readFile = (file) => (existsSync(resolve(root, file)) ? readFileSync(resolve(root, file), 'utf8') : null)
 	const { changed, unmatched, missing } = applyRules(
 		readFile,
-		buildRules({ name, slug, privacyOfficer, privacyEmail })
+		buildRules({ name, slug, privacyOfficer, privacyEmail, timeZone })
 	)
 
 	console.log(`${confirm ? 'Aplicando' : 'Dry-run:'} nome="${name}" slug="${slug}"`)

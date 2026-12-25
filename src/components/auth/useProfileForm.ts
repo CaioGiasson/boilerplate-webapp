@@ -1,7 +1,7 @@
 'use client'
 
 import * as React from 'react'
-import { useLocale, useTranslations } from 'next-intl'
+import { useFormatter, useLocale, useTranslations } from 'next-intl'
 import { useToast } from '@/design-system'
 import {
 	ApiClientError,
@@ -119,6 +119,7 @@ export function useProfileForm(): ProfileFormModel | { ready: false } {
 	const tAuth = useTranslations('auth')
 	const tValidation = useTranslations('validation')
 	const locale = useLocale()
+	const format = useFormatter()
 	const { toast } = useToast()
 	const { user, setUser, loading } = useAuth()
 	const router = useRouter()
@@ -553,13 +554,8 @@ export function useProfileForm(): ProfileFormModel | { ready: false } {
 		}
 	}
 
-	const formatSessionDate = (iso: string) => {
-		try {
-			return new Date(iso).toLocaleString(locale)
-		} catch {
-			return iso
-		}
-	}
+	const formatSessionDate = (iso: string) =>
+		format.dateTime(new Date(iso), { dateStyle: 'short', timeStyle: 'short' })
 
 	if (loading || !user) {
 		return { ready: false }

@@ -39,6 +39,16 @@ function slugify(name) {
 		.replace(/^-+|-+$/g, '')
 }
 
+/** @param {string} value nome IANA, como `America/Manaus` */
+function isValidTimeZone(value) {
+	try {
+		new Intl.DateTimeFormat('en', { timeZone: value })
+		return true
+	} catch {
+		return false
+	}
+}
+
 /** @param {string} value */
 function escapeSingleQuoted(value) {
 	return value.replace(/\\/g, '\\\\').replace(/'/g, "\\'")
@@ -49,10 +59,10 @@ function escapeSingleQuoted(value) {
  */
 
 /**
- * @param {{ name: string, slug: string, privacyOfficer?: string, privacyEmail?: string }} options
+ * @param {{ name: string, slug: string, privacyOfficer?: string, privacyEmail?: string, timeZone?: string }} options
  * @returns {Rule[]}
  */
-function buildRules({ name, slug, privacyOfficer, privacyEmail }) {
+function buildRules({ name, slug, privacyOfficer, privacyEmail, timeZone }) {
 	/** @type {Rule[]} */
 	const rules = [
 		{ file: 'package.json', pattern: /"name": "boilerplate-webapp"/, replace: () => `"name": "${slug}"` },
@@ -86,6 +96,14 @@ function buildRules({ name, slug, privacyOfficer, privacyEmail }) {
 		for (const file of LEGAL_FILES) {
 			rules.push({ file, pattern: /cainitech@gmail\.com/g, replace: () => privacyEmail })
 		}
+	}
+
+	if (timeZone) {
+		rules.push({
+			file: 'src/constants/app.ts',
+			pattern: /APP_TIME_ZONE = '[^']*'/,
+			replace: () => `APP_TIME_ZONE = '${timeZone}'`,
+		})
 	}
 
 	return rules
@@ -215,5 +233,6 @@ module.exports = {
 	generateEnvFromExample,
 	missingProjectEnv,
 	isValidSlug,
+	isValidTimeZone,
 	portsFor,
 }

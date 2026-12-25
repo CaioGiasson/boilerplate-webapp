@@ -1,7 +1,13 @@
 import Stripe from 'stripe'
 import { getStripeConfig, type StripeConfig } from '@/config/env'
 import { ConflictError, IntegrationError, ServiceUnavailableError, ValidationError } from '@/errors'
-import type { BillingEvent, BillingPort, CheckoutInput, PaymentState } from '@/services/Billing/billing.port'
+import {
+	PaymentNotFoundError,
+	type BillingEvent,
+	type BillingPort,
+	type CheckoutInput,
+	type PaymentState,
+} from '@/services/Billing/billing.port'
 import { withholdsDelivery } from '@/services/Billing/disputes'
 import { stripeCircuitBreaker } from '@/services/resilience/externalBreakers'
 
@@ -11,6 +17,12 @@ const MAX_RETRIES = 2
 
 const idOf = (value: string | { id: string } | null | undefined): string | null =>
 	typeof value === 'string' ? value : (value?.id ?? null)
+
+/** O pedido que a Stripe recusou, ou `null` quando a falha é outra. */
+const refusalOf = (error: unknown): Stripe.errors.StripeInvalidRequestError | null =>
+	error instanceof IntegrationError && error.cause instanceof Stripe.errors.StripeInvalidRequestError
+		? error.cause
+		: null
 
 /** Stripe Checkout hospedado: o cartão nunca passa pelo app. Guia: docs/operators/billing.md. */
 export default class StripeService implements BillingPort {
@@ -58,32 +70,34 @@ export default class StripeService implements BillingPort {
 	async readPayment(checkoutSessionId: string): Promise<PaymentState> {
 		const session = await this.call((stripe) =>
 			stripe.checkout.sessions.retrieve(checkoutSessionId, { expand: ['payment_intent.latest_charge'] })
-		)
+		).catch((error: unknown) => {
+			throw refusalOf(error)?.code === 'resource_missing' ? new PaymentNotFoundError() : error
+		})
 		const intent = session.payment_intent as Stripe.PaymentIntent | null
 		const charge = intent?.latest_charge as Stripe.Charge | null | undefined
 		return {
 			status: paymentStatus(session, intent),
 			checkoutUrl: session.status === 'open' ? session.url : null,
 			paymentIntentId: intent?.id ?? null,
-			refundedCents: charge?.amount_refunded ?? 0,
+			refundedCents: intent && charge?.amount_refunded ? await this.readRefundedCents(intent.id) : 0,
 			disputeStatus: intent && charge?.disputed ? await this.readDisputeStatus(intent.id) : null,
 		}
 	}
 
 	async refund(input: { paymentIntentId: string; amountCents: number; idempotencyKey: string }): Promise<void> {
+		let status: string | null
 		try {
-			await this.call((stripe) =>
+			;({ status } = await this.call((stripe) =>
 				stripe.refunds.create(
 					{ payment_intent: input.paymentIntentId, amount: input.amountCents },
 					{ idempotencyKey: `refund:${input.idempotencyKey}` }
 				)
-			)
+			))
 		} catch (error: unknown) {
-			if (error instanceof IntegrationError && error.cause instanceof Stripe.errors.StripeInvalidRequestError) {
-				throw new ConflictError('Stripe refused the refund', 'REFUND_REJECTED')
-			}
-			throw error
+			if (!refusalOf(error)) throw error
+			status = 'failed'
 		}
+		if (status === 'failed') throw new ConflictError('Stripe refused the refund', 'REFUND_REJECTED')
 	}
 
 	async parseWebhook(rawBody: string, signature: string): Promise<BillingEvent> {
@@ -109,6 +123,16 @@ export default class StripeService implements BillingPort {
 	async findPurchaseId(paymentIntentId: string): Promise<string | null> {
 		const intent = await this.call((stripe) => stripe.paymentIntents.retrieve(paymentIntentId))
 		return intent.metadata.purchaseId ?? null
+	}
+
+	/** O banco pode devolver um reembolso dias depois; o total da cobrança não separa esses. */
+	private async readRefundedCents(paymentIntentId: string): Promise<number> {
+		const { data } = await this.call((stripe) =>
+			stripe.refunds.list({ payment_intent: paymentIntentId, limit: 100 })
+		)
+		return data
+			.filter(({ status }) => status !== 'failed' && status !== 'canceled')
+			.reduce((total, { amount }) => total + amount, 0)
 	}
 
 	/** Pode haver mais de uma: a que segura o dinheiro vale antes da mais recente. */

@@ -7,7 +7,7 @@ import type { AppLocale } from '@/constants/texts'
 import PurchaseRepository from '@/repositories/Purchase.repository'
 import UserRepository from '@/repositories/User.repository'
 import { getBillingService } from '@/services/Billing/Stripe.service'
-import type { BillingPort } from '@/services/Billing/billing.port'
+import { PaymentNotFoundError, type BillingPort } from '@/services/Billing/billing.port'
 import { productName } from '@/useCases/shared/notifyPurchaseChange'
 import type SyncPurchase from '@/useCases/syncPurchase.usecase'
 
@@ -43,8 +43,9 @@ export default class StartCheckout extends UseCaseMasterPort<Input, Output> {
 		const purchases = new PurchaseRepository(prisma)
 		const { units, amountCents, currency } = PRODUCTS[productKey]
 		const open = await purchases.findLatestOpen(userId, productKey)
-		if (open) {
-			const { purchase, checkoutUrl } = await this.syncPurchase.run({ purchaseId: open.id })
+		const current = open && (await this.readOpen(open.id))
+		if (current) {
+			const { purchase, checkoutUrl } = current
 			if (purchase.status === 'awaiting_payment') {
 				throw new ConflictError('A payment for this product is being confirmed', 'PURCHASE_PENDING')
 			}
@@ -77,5 +78,15 @@ export default class StartCheckout extends UseCaseMasterPort<Input, Output> {
 			checkoutSessionId: checkout.id,
 		})
 		return { purchaseId, checkoutUrl: checkout.url }
+	}
+
+	/** `null` quando a Stripe não conhece a compra (a conta ou o modo mudou): ela não pode travar a próxima. */
+	private async readOpen(purchaseId: string) {
+		try {
+			return await this.syncPurchase.run({ purchaseId })
+		} catch (error: unknown) {
+			if (error instanceof PaymentNotFoundError) return null
+			throw error
+		}
 	}
 }

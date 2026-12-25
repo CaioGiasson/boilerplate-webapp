@@ -7,7 +7,8 @@ import LogManager from '@/managers/Log.manager'
 import SettingsManager from '@/managers/Settings.manager'
 import type { PurchaseRecord } from '@/repositories/Purchase.repository'
 import UserRepository, { type UserEntity } from '@/repositories/User.repository'
-import { isDisputeClosed } from '@/services/Billing/disputes'
+import { isAnonymized } from '@/repositories/User.helpers'
+import { isDisputeClosed, withholdsDelivery } from '@/services/Billing/disputes'
 import type { EmailPort } from '@/services/Email/email.port'
 import type CreateNotification from '@/useCases/createNotification.usecase'
 import { buildPurchaseMail, type PurchaseNotice } from '@/utils/emailMessages'
@@ -24,10 +25,12 @@ function buyerNotice(before: PurchaseRecord, after: PurchaseRecord): PurchaseNot
 	return after.status === 'failed' ? 'purchaseFailed' : null
 }
 
-function adminNotice(before: PurchaseRecord, after: PurchaseRecord): PurchaseNotice | null {
-	if (after.disputeStatus === null || after.disputeStatus === before.disputeStatus) return null
-	if (isDisputeClosed(after.disputeStatus)) return 'disputeClosed'
-	return before.disputeStatus === null || isDisputeClosed(before.disputeStatus) ? 'disputeOpened' : null
+/** Consulta do banco que vira contestação avisa de novo: agora o dinheiro saiu e há prazo para responder. */
+function disputeNotice({ disputeStatus: before }: PurchaseRecord, { disputeStatus: after }: PurchaseRecord) {
+	if (after === null || after === before) return null
+	if (isDisputeClosed(after)) return 'disputeClosed'
+	const opened = before === null || isDisputeClosed(before)
+	return opened || (withholdsDelivery(after) && !withholdsDelivery(before)) ? 'disputeOpened' : null
 }
 
 /** Agenda os avisos, no sino e por e-mail, para depois do commit. Falha no aviso não desfaz a compra. */
@@ -46,19 +49,18 @@ export async function notifyPurchaseChange(
 
 	const toBuyer = buyerNotice(before, after)
 	const buyer = toBuyer && (await users.findByIdIncludingDeleted(after.userId))
-	if (toBuyer && buyer) {
+	if (toBuyer && buyer && !isAnonymized(buyer)) {
 		const amountCents = toBuyer === 'purchaseRefunded' ? after.refundedCents : after.amountCents
 		messages.push({ user: buyer, notice: toBuyer, path: '/store', amountCents })
 	}
-	const toAdmins = adminNotice(before, after)
-	if (toAdmins) {
-		for (const admin of await users.listAdmins()) {
-			messages.push({
-				user: admin,
-				notice: toAdmins,
-				path: '/admin?tab=purchases',
-				amountCents: after.amountCents,
-			})
+	const toAdmins: Array<{ notice: PurchaseNotice; amountCents: number }> = []
+	const aboutDispute = disputeNotice(before, after)
+	if (aboutDispute) toAdmins.push({ notice: aboutDispute, amountCents: after.amountCents })
+	const returnedCents = before.refundedCents - after.refundedCents
+	if (returnedCents > 0) toAdmins.push({ notice: 'refundFailed', amountCents: returnedCents })
+	if (toAdmins.length > 0) {
+		for (const user of await users.listAdmins()) {
+			messages.push(...toAdmins.map((message) => ({ ...message, user, path: '/admin?tab=purchases' })))
 		}
 	}
 	if (messages.length === 0) return

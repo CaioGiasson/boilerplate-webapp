@@ -37,8 +37,12 @@ const submit = () =>
 		document.querySelector('form')!.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }))
 	})
 
-beforeAll(() => {
-	Object.defineProperty(globalThis.crypto, 'randomUUID', { configurable: true, value: () => 'id-unico' })
+let ids = 0
+beforeEach(() => {
+	ids = 0
+	refund.mockReset()
+
+	Object.defineProperty(globalThis.crypto, 'randomUUID', { configurable: true, value: () => `id-${(ids += 1)}` })
 })
 
 it('sugere o que falta devolver, recusa valor fora do limite e repete com o mesmo id', async () => {
@@ -59,8 +63,20 @@ it('sugere o que falta devolver, recusa valor fora do limite e repete com o mesm
 	expect(onChanged).not.toHaveBeenCalled()
 
 	await submit()
-	const sent = ['p1', { amountCents: 435, seenRefundedCents: 990, requestId: 'id-unico' }]
+	const sent = ['p1', { amountCents: 435, seenRefundedCents: 990, requestId: 'id-1' }]
 	expect(refund.mock.calls).toEqual([sent, sent])
 	expect(onChanged).toHaveBeenCalledTimes(1)
+	unmount()
+})
+
+it('depois de uma recusa da Stripe, tenta com outro id', async () => {
+	refund.mockRejectedValue(new ApiClientError('x', 'REFUND_REJECTED'))
+	const { unmount } = renderInJsdom(
+		<RefundPurchaseDialog purchase={purchase} onClose={jest.fn()} onChanged={jest.fn()} />
+	)
+	await submit()
+	await submit()
+	const [first, second] = refund.mock.calls.map(([, { requestId }]) => requestId)
+	expect(second).not.toBe(first)
 	unmount()
 })

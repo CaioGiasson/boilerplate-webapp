@@ -113,7 +113,13 @@ export function buildModerationMail(
 	})
 }
 
-export type PurchaseNotice = 'purchasePaid' | 'purchaseFailed' | 'purchaseRefunded' | 'disputeOpened' | 'disputeClosed'
+export type PurchaseNotice =
+	| 'purchasePaid'
+	| 'purchaseFailed'
+	| 'purchaseRefunded'
+	| 'refundFailed'
+	| 'disputeOpened'
+	| 'disputeClosed'
 
 /** Aviso sobre uma compra, para quem comprou ou para a administração. */
 export function buildPurchaseMail(

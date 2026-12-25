@@ -104,6 +104,12 @@ test('reembolso parcial: só admin, uma vez por pedido, e recolhe em proporção
 		.toBe(amountCents / 2)
 	expect(await megabytesOf(buyer.id)).toBe(units / 2)
 	expect((await post(adminApi, admin, path, body)).status()).toBe(409)
+
+	await act(request, checkoutUrl, 'refund_failed')
+	expect(await megabytesOf(buyer.id)).toBe(units)
+	await expect
+		.poll(() => prismaClient().notification.count({ where: { userId: admin.id, type: 'PURCHASE' } }))
+		.toBeGreaterThan(0)
 	await adminApi.dispose()
 })
 

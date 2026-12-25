@@ -7,12 +7,15 @@ const MAX_CHECKS = 10
 
 export type ReturnedPurchaseState = 'checking' | 'paid' | 'awaiting' | 'failed' | 'error'
 
-/** Na volta da Stripe, confere a compra até ela sair do estado de espera, por meio minuto. */
+/**
+ * Na volta da Stripe, confere a compra até ela sair do estado de espera, por meio minuto. `null` quando não há o que
+ * avisar: endereço antigo de uma compra já devolvida ou contestada.
+ */
 export function useReturnedPurchase(
 	purchaseId: string | undefined,
 	onChecked: (purchase: PurchaseView) => void
 ): ReturnedPurchaseState | null {
-	const [state, setState] = React.useState<ReturnedPurchaseState>('checking')
+	const [state, setState] = React.useState<ReturnedPurchaseState | null>('checking')
 
 	React.useEffect(() => {
 		if (!purchaseId) return
@@ -24,7 +27,10 @@ export function useReturnedPurchase(
 				const purchase = await refreshPurchaseRequest(purchaseId)
 				if (cancelled) return
 				onChecked(purchase)
-				if (purchase.status === 'paid') return setState('paid')
+				if (purchase.status === 'paid') {
+					const undone = purchase.disputed || purchase.refundedCents >= purchase.amountCents
+					return setState(undone ? null : 'paid')
+				}
 				if (!OPEN_PURCHASE_STATUSES.includes(purchase.status)) return setState('failed')
 				setState('awaiting')
 			} catch {

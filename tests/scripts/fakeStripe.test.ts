@@ -1,4 +1,5 @@
 import { createHmac } from 'node:crypto'
+import { PaymentNotFoundError } from '@/services/Billing/billing.port'
 import StripeService from '@/services/Billing/Stripe.service'
 import { resetExternalBreakersForTests } from '@/services/resilience/externalBreakers'
 
@@ -72,6 +73,11 @@ describe('StripeService contra a Stripe simulada', () => {
 		await refund(990, 'r1')
 		await expect(stripe.readPayment(id)).resolves.toMatchObject({ status: 'paid', refundedCents: 990 })
 		await expect(refund(1990, 'r2')).rejects.toMatchObject({ code: 'REFUND_REJECTED', statusCode: 409 })
+
+		await act(url, 'refund_failed')
+		await expect(stripe.readPayment(id)).resolves.toMatchObject({ status: 'paid', refundedCents: 0 })
+		await refund(1990, 'r3')
+		await expect(stripe.readPayment(id)).resolves.toMatchObject({ refundedCents: 1990 })
 	})
 
 	it('Pix: espera a confirmação, e a recusa vira falha', async () => {
@@ -115,6 +121,10 @@ describe('StripeService contra a Stripe simulada', () => {
 		await expect(stripe.parseWebhook(body, sign('outro'))).rejects.toMatchObject(refused)
 		await expect(stripe.parseWebhook(`${body} `, sign(WEBHOOK_SECRET))).rejects.toMatchObject(refused)
 		await expect(stripe.parseWebhook(body, sign(WEBHOOK_SECRET, 1))).rejects.toMatchObject(refused)
+	})
+
+	it('pagamento que a Stripe não conhece tem erro próprio', async () => {
+		await expect(stripe.readPayment('cs_test_x')).rejects.toBeInstanceOf(PaymentNotFoundError)
 	})
 
 	it('sem chaves, diz que está desligado', async () => {

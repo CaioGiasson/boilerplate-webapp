@@ -1,6 +1,6 @@
 /**
  * Stripe simulada, em memória: só o que `src/services/Billing/Stripe.service.ts` usa, com página de pagamento e painel
- * para confirmar Pix e abrir contestação. Guia: docs/operators/billing.md.
+ * para confirmar Pix, abrir contestação e devolver um reembolso. Guia: docs/operators/billing.md.
  */
 const { createHmac, randomBytes } = require('node:crypto')
 
@@ -11,7 +11,12 @@ const WEBHOOK_PATH = '/api/v1/webhooks/stripe'
 const newId = (prefix) => `${prefix}_${randomBytes(8).toString('hex')}`
 const now = () => Math.floor(Date.now() / 1000)
 
-class StripeRefusal extends Error {}
+class StripeRefusal extends Error {
+	constructor(message, code) {
+		super(message)
+		this.code = code
+	}
+}
 
 /** `a[b][0][c]=1` → objeto. Os índices viram chaves, o que basta aqui. */
 function parseForm(body) {
@@ -25,6 +30,8 @@ function parseForm(body) {
 	}
 	return result
 }
+
+const isValid = ({ status }) => status === 'succeeded'
 
 /** O que cada botão faz com um pagamento, e o evento que a Stripe enviaria. */
 const ACTIONS = {
@@ -66,6 +73,15 @@ const ACTIONS = {
 				metadata: {},
 				status: 'needs_response',
 			}
+		},
+	},
+	refund_failed: {
+		label: 'Devolver o último reembolso',
+		event: 'refund.failed',
+		from: 'paid',
+		when: ({ refunds }) => refunds.some(isValid),
+		run: ({ refunds }) => {
+			refunds.findLast(isValid).status = 'failed'
 		},
 	},
 	dispute_won: {
@@ -110,6 +126,8 @@ function stateOf({ session, intent, dispute }) {
 	return intent.status === 'succeeded' ? 'paid' : intent.status
 }
 
+const canRun = (action, payment) => action.from === stateOf(payment) && (action.when?.(payment) ?? true)
+
 function createFakeStripe({ escapeHtml, page, isLocalUrl }) {
 	const payments = new Map()
 	/** Mesma chave de idempotência, mesma resposta. */
@@ -117,7 +135,7 @@ function createFakeStripe({ escapeHtml, page, isLocalUrl }) {
 
 	const find = (id) => {
 		const payment = payments.get(id)
-		if (!payment) throw new StripeRefusal(`No such payment: ${id}`)
+		if (!payment) throw new StripeRefusal(`No such payment: ${id}`, 'resource_missing')
 		return payment
 	}
 	const byIntent = (id) => [...payments.values()].find(({ intent }) => intent.id === id)
@@ -136,6 +154,7 @@ function createFakeStripe({ escapeHtml, page, isLocalUrl }) {
 			productName: product.name,
 			successUrl: form.success_url,
 			cancelUrl: form.cancel_url,
+			refunds: [],
 			session: {
 				id,
 				object: 'checkout.session',
@@ -160,7 +179,8 @@ function createFakeStripe({ escapeHtml, page, isLocalUrl }) {
 	function createRefund(form) {
 		const payment = byIntent(form.payment_intent)
 		const amount = Number(form.amount)
-		if (!payment?.charge || payment.charge.amount_refunded + amount > payment.charge.amount) {
+		const refunded = payment?.refunds.filter(isValid).reduce((total, refund) => total + refund.amount, 0)
+		if (!payment?.charge || refunded + amount > payment.charge.amount) {
 			throw new StripeRefusal('Refund amount is greater than unrefunded amount on charge')
 		}
 		if (payment.dispute && payment.dispute.status !== 'won')
@@ -168,7 +188,16 @@ function createFakeStripe({ escapeHtml, page, isLocalUrl }) {
 		payment.charge.amount_refunded += amount
 		// Como a Stripe, o aviso sai depois e não muda a resposta do reembolso.
 		void deliver(payment, 'charge.refunded', payment.charge).catch((error) => console.error(error.message))
-		return { id: newId('re'), object: 'refund', amount, status: 'succeeded', payment_intent: payment.intent.id }
+		const refund = {
+			id: newId('re'),
+			object: 'refund',
+			amount,
+			metadata: {},
+			status: 'succeeded',
+			payment_intent: payment.intent.id,
+		}
+		payment.refunds.push(refund)
+		return { ...refund }
 	}
 
 	async function deliver(payment, type, object) {
@@ -187,7 +216,7 @@ function createFakeStripe({ escapeHtml, page, isLocalUrl }) {
 
 	const buttons = (id, payment) =>
 		Object.entries(ACTIONS)
-			.filter(([, action]) => action.from === stateOf(payment))
+			.filter(([, action]) => canRun(action, payment))
 			.map(([name, { label }]) => `<button name="action" value="${name}">${label}</button>`)
 			.join(' ')
 
@@ -218,10 +247,15 @@ function createFakeStripe({ escapeHtml, page, isLocalUrl }) {
 	async function act(id, params) {
 		const payment = find(id)
 		const action = Object.hasOwn(ACTIONS, params.action ?? '') ? ACTIONS[params.action] : null
-		if (!action || action.from !== stateOf(payment)) throw new StripeRefusal('Ação inválida para este pagamento')
+		if (!action || !canRun(action, payment)) throw new StripeRefusal('Ação inválida para este pagamento')
 		action.run(payment)
 		if (params.webhook !== 'off') {
-			const object = action.event.startsWith('charge.dispute') ? payment.dispute : sessionView(payment)
+			const object =
+				params.action === 'refund_failed'
+					? payment.refunds.findLast(({ status }) => status === 'failed')
+					: action.event.startsWith('charge.dispute')
+						? payment.dispute
+						: sessionView(payment)
 			await deliver(payment, action.event, object)
 		}
 		return action.from === 'open' ? payment.successUrl : '/stripe'
@@ -248,9 +282,10 @@ function createFakeStripe({ escapeHtml, page, isLocalUrl }) {
 		const { method } = request
 		const { pathname } = url
 		try {
-			if (pathname === '/v1/disputes') {
-				const dispute = byIntent(url.searchParams.get('payment_intent'))?.dispute
-				return { status: 200, body: { object: 'list', data: dispute ? [dispute] : [], has_more: false } }
+			if (method === 'GET' && (pathname === '/v1/disputes' || pathname === '/v1/refunds')) {
+				const payment = byIntent(url.searchParams.get('payment_intent'))
+				const data = pathname === '/v1/refunds' ? payment?.refunds : payment?.dispute && [payment.dispute]
+				return { status: 200, body: { object: 'list', data: data ?? [], has_more: false } }
 			}
 			if (pathname.startsWith('/v1/')) {
 				return { status: 200, body: api(method, pathname, body, request.headers, url.origin) }
@@ -262,7 +297,8 @@ function createFakeStripe({ escapeHtml, page, isLocalUrl }) {
 			return { status: 303, body: '', headers: { location: await act(id, parseForm(body)) } }
 		} catch (error) {
 			if (!(error instanceof StripeRefusal)) throw error
-			return { status: 400, body: { error: { type: 'invalid_request_error', message: error.message } } }
+			const { message, code } = error
+			return { status: code ? 404 : 400, body: { error: { type: 'invalid_request_error', message, code } } }
 		}
 	}
 }

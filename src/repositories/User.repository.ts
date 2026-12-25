@@ -5,7 +5,7 @@ import { escapeRegex } from '@/utils/escapeRegex'
 import { canonicalizeNickname } from '@/utils/nickname'
 import { mapUser, type UserEntity } from '@/repositories/User.dto'
 import { storageQuotaBytes } from '@/constants/storageQuota'
-import { activeWhere, isUniqueConstraintError } from '@/repositories/User.helpers'
+import { activeWhere, anonymizedNickname, isAnonymized, isUniqueConstraintError } from '@/repositories/User.helpers'
 import { keysetOrderBy, keysetWhere, type KeysetCursor, type PageOrder } from '@/utils/pagination'
 
 export type { UserEntity, PublicUser } from '@/repositories/User.dto'
@@ -141,6 +141,7 @@ export default class UserRepository {
 	}
 
 	/** Apelidos por id para telas de admin (inclui contas em quarentena/anonimizadas). Ids sem conta ficam de fora. */
+	/** Conta apagada de vez fica de fora: não há mais quem mostrar. */
 	async findNicknamesByIds(ids: string[]): Promise<Map<string, string>> {
 		if (ids.length === 0) return new Map()
 		try {
@@ -148,7 +149,7 @@ export default class UserRepository {
 				where: { id: { in: ids } },
 				select: { id: true, nickname: true },
 			})
-			return new Map(rows.map((row) => [row.id, row.nickname]))
+			return new Map(rows.filter((row) => !isAnonymized(row)).map((row) => [row.id, row.nickname]))
 		} catch (error: unknown) {
 			throw new RepositoryError('Failed to find nicknames', error)
 		}
@@ -596,7 +597,7 @@ export default class UserRepository {
 				where: { id },
 				data: {
 					email: `deleted_${id}@invalid.local`,
-					nickname: `deleted_${id}`,
+					nickname: anonymizedNickname(id),
 					name: null,
 					photoUrl: null,
 					photoThumbnailUrl: null,

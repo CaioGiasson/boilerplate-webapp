@@ -38,8 +38,8 @@ export function RefundPurchaseDialog({
 	const maxCents = amountCents - refundedCents
 	const [amount, setAmount] = React.useState((maxCents / 10 ** digits).toFixed(digits))
 	const [saving, setSaving] = React.useState(false)
-	// Um id por abertura: enviar de novo depois de uma falha de rede não reembolsa duas vezes.
-	const [requestId] = React.useState(() => crypto.randomUUID())
+	// Um id até a Stripe responder: enviar de novo depois de uma falha de rede não reembolsa duas vezes.
+	const [requestId, setRequestId] = React.useState(() => crypto.randomUUID())
 
 	const cents = Math.round(Number(amount) * 10 ** digits)
 	const valid = Number.isInteger(cents) && cents >= 1 && cents <= maxCents
@@ -61,6 +61,8 @@ export function RefundPurchaseDialog({
 			const code = error instanceof ApiClientError ? error.code : undefined
 			const text = ERROR_TEXT[code as keyof typeof ERROR_TEXT] ?? 'refundError'
 			toast({ variant: 'error', title: t(text) })
+			// Com o mesmo id, a Stripe repetiria a recusa.
+			if (text === 'refundRejected') setRequestId(crypto.randomUUID())
 			if (text === 'refundChanged') onChanged()
 			else setSaving(false)
 		}

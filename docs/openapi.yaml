@@ -1113,6 +1113,18 @@ paths:
                                 $ref: '#/components/schemas/ApiError'
                 '429':
                     $ref: '#/components/responses/RateLimited'
+                '502':
+                    description: A Stripe falhou
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/ApiError'
+                '503':
+                    description: Pagamentos desligados ou Stripe fora do ar há pouco
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/ApiError'
 
     /api/v1/purchases/{id}/refresh:
         post:
@@ -1142,13 +1154,31 @@ paths:
                 '401':
                     $ref: '#/components/responses/Unauthorized'
                 '404':
-                    description: A compra não existe ou é de outra pessoa
+                    description: A compra não existe, é de outra pessoa ou a Stripe não a conhece (`PAYMENT_NOT_FOUND`)
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/ApiError'
+                '409':
+                    description: A compra mudou várias vezes durante a conferência (`CONCURRENT_WRITE`)
                     content:
                         application/json:
                             schema:
                                 $ref: '#/components/schemas/ApiError'
                 '429':
                     $ref: '#/components/responses/RateLimited'
+                '502':
+                    description: A Stripe falhou
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/ApiError'
+                '503':
+                    description: Pagamentos desligados ou Stripe fora do ar há pouco
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/ApiError'
 
     /api/v1/admin/purchases:
         get:
@@ -1279,6 +1309,18 @@ paths:
                         application/json:
                             schema:
                                 $ref: '#/components/schemas/ApiError'
+                '502':
+                    description: A Stripe falhou
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/ApiError'
+                '503':
+                    description: Pagamentos desligados ou Stripe fora do ar há pouco
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/ApiError'
 
     /api/v1/webhooks/stripe:
         post:
@@ -1300,6 +1342,18 @@ paths:
                     description: Recebido
                 '400':
                     description: Assinatura inválida (`INVALID_SIGNATURE`)
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/ApiError'
+                '404':
+                    description: Pagamentos desligados
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/ApiError'
+                '502':
+                    description: A Stripe falhou durante a conferência; ela envia de novo
                     content:
                         application/json:
                             schema:

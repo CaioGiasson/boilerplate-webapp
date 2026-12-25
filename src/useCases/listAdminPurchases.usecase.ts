@@ -13,7 +13,6 @@ export type AdminPurchaseRow = PurchaseView & {
 	buyerNickname: string | null
 	disputeStatus: string | null
 	/** Para achar o pagamento no painel da Stripe. */
-	paymentIntentId: string | null
 }
 
 /** Compras de todo mundo (só ADMIN). */
@@ -41,7 +40,6 @@ export default class ListAdminPurchases extends UseCaseMasterPort<Input, Page<Ad
 				...toPurchaseView(row),
 				buyerNickname: nicknames.get(row.userId) ?? null,
 				disputeStatus: row.disputeStatus,
-				paymentIntentId: row.paymentIntentId,
 			})),
 			pageInfo,
 		}

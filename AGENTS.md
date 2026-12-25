@@ -59,6 +59,7 @@ Script CLI (`scripts/healthcheck.mjs`) — **não** envia e-mail de produção; 
 | `jwt`         | Assina e verifica JWT de teste (segredo válido)                                                                                       |
 | `webPush`     | `VAPID_*` ausentes: **skipped** (ok). Parciais ou `VAPID_SUBJECT` inválido: falha.                                                    |
 | `turnstile`   | `TURNSTILE_*` ausentes: **skipped** (ok). Só uma das duas: falha. Sem chamada remota.                                                 |
+| `stripe`      | `STRIPE_*` ausentes: **skipped** (ok). Só uma das duas: falha. Sem chamada remota.                                                    |
 | `ai`          | Exige a chave de cada fornecedor em `AI_PROVIDER` (sem chamada remota). Se `none`: **skipped** (ok).                                  |
 | `brevo`       | Se `EMAIL_PROVIDER=brevo`: `GET /v3/account` na API Brevo (API key + `EMAIL_FROM` presentes). Se `none`/`disabled`: **skipped** (ok). |
 

@@ -38,6 +38,7 @@ export type EmailTexts = {
 	purchasePaid: PurchaseTexts
 	purchaseFailed: PurchaseTexts
 	purchaseRefunded: PurchaseTexts
+	refundFailed: PurchaseTexts
 	disputeOpened: PurchaseTexts
 	disputeClosed: PurchaseTexts
 	deletionRequested: {
@@ -162,6 +163,13 @@ export const EMAIL_TEXTS: Record<AppLocale, EmailTexts> = {
 			body: ({ product, amount }) =>
 				`Total devolvido até agora por ${product}: ${amount}. O prazo para o dinheiro aparecer depende do seu banco.`,
 			action: 'Ver minhas compras',
+		},
+		refundFailed: {
+			subject: `Reembolso não concluído no ${app}`,
+			title: 'Reembolso não concluído',
+			body: ({ product, amount }) =>
+				`O banco devolveu um reembolso de ${amount} de ${product}. O dinheiro voltou para a sua conta da Stripe e o produto foi entregue de novo. Combine com a pessoa outra forma de devolver.`,
+			action: 'Ver as compras',
 		},
 		disputeOpened: {
 			subject: `Compra contestada no ${app}`,
@@ -300,6 +308,13 @@ export const EMAIL_TEXTS: Record<AppLocale, EmailTexts> = {
 				`Total refunded so far for ${product}: ${amount}. When the money shows up depends on your bank.`,
 			action: 'See my purchases',
 		},
+		refundFailed: {
+			subject: `Refund not completed on ${app}`,
+			title: 'Refund not completed',
+			body: ({ product, amount }) =>
+				`The bank returned a refund of ${amount} for ${product}. The money is back in your Stripe account and the product was delivered again. Arrange another way to pay the buyer back.`,
+			action: 'See the purchases',
+		},
 		disputeOpened: {
 			subject: `Disputed purchase on ${app}`,
 			title: 'Disputed purchase',
@@ -436,6 +451,13 @@ export const EMAIL_TEXTS: Record<AppLocale, EmailTexts> = {
 			body: ({ product, amount }) =>
 				`Total devuelto hasta ahora por ${product}: ${amount}. El plazo para ver el dinero depende de tu banco.`,
 			action: 'Ver mis compras',
+		},
+		refundFailed: {
+			subject: `Reembolso no completado en ${app}`,
+			title: 'Reembolso no completado',
+			body: ({ product, amount }) =>
+				`El banco rechazó un reembolso de ${amount} de ${product}. El dinero volvió a tu cuenta de Stripe y el producto se entregó de nuevo. Acuerda con la persona otra forma de devolverlo.`,
+			action: 'Ver las compras',
 		},
 		disputeOpened: {
 			subject: `Compra disputada en ${app}`,

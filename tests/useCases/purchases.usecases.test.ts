@@ -1,6 +1,6 @@
 import { PRODUCTS } from '@/constants/products'
 import type { PurchaseRecord } from '@/repositories/Purchase.repository'
-import type { BillingPort, PaymentState } from '@/services/Billing/billing.port'
+import { PaymentNotFoundError, type BillingPort, type PaymentState } from '@/services/Billing/billing.port'
 import type CreateNotification from '@/useCases/createNotification.usecase'
 import ProcessBillingWebhook from '@/useCases/processBillingWebhook.usecase'
 import RefreshPurchase from '@/useCases/refreshPurchase.usecase'
@@ -8,6 +8,7 @@ import RefundPurchase from '@/useCases/refundPurchase.usecase'
 import StartCheckout from '@/useCases/startCheckout.usecase'
 import SweepPurchases from '@/useCases/sweepPurchases.usecase'
 import SyncPurchase from '@/useCases/syncPurchase.usecase'
+import { formatMoney } from '@/utils/money'
 import { buildUser } from '../factories'
 import { mockPrismaRuntime } from '../helpers/mockDbCommander'
 
@@ -56,12 +57,12 @@ const purchaseRow = (overrides: Partial<PurchaseRecord> = {}): PurchaseRecord =>
 })
 
 /** Banco falso com uma compra; a gravação só passa com a versão certa, como no Mongo. */
-function setup({ purchase = purchaseRow() as PurchaseRecord | null, payment = paid } = {}) {
+function setup({ purchase = purchaseRow() as PurchaseRecord | null, payment = paid, buyer = {} } = {}) {
 	const state = { purchase, extraStorageMb: 0, payment }
 	const audit: Row[] = []
 	const users = [
 		buildUser({ id: ADMIN_ID, role: 'ADMIN', emailVerifiedAt: NOW }),
-		buildUser({ id: BUYER_ID, emailVerifiedAt: NOW }),
+		buildUser({ id: BUYER_ID, emailVerifiedAt: NOW, ...buyer }),
 	]
 	const findUser = async ({ where }: { where: object }) => {
 		const user = users.find(({ id }) => JSON.stringify(where).includes(id))
@@ -143,6 +144,35 @@ describe('conferir a compra', () => {
 		expect(notices().map(([, title]) => title)).toEqual(['Payment confirmed', 'Refund issued', 'Refund issued'])
 	})
 
+	it('reembolso que o banco devolveu: entrega de novo e avisa os admins, com o valor que voltou', async () => {
+		const { state, sync } = setup({ payment: { ...paid, refundedCents: amountCents } })
+		await sync.run({ purchaseId: PURCHASE_ID })
+		createNotification.run.mockClear()
+		state.payment = { ...paid, refundedCents: 990 }
+		await sync.run({ purchaseId: PURCHASE_ID })
+		expect(state.extraStorageMb).toBe(Math.ceil((units * (amountCents - 990)) / amountCents))
+		expect(createNotification.run.mock.calls).toEqual([
+			[
+				expect.objectContaining({
+					userId: ADMIN_ID,
+					title: 'Refund not completed',
+					text: expect.stringContaining(formatMoney(amountCents - 990, 'brl', 'en')),
+				}),
+			],
+		])
+	})
+
+	it('não avisa a conta apagada de vez; a que ainda pode voltar recebe', async () => {
+		const gone = setup({ buyer: { nickname: `deleted_${BUYER_ID}`, deletedAt: NOW } })
+		await gone.sync.run({ purchaseId: PURCHASE_ID })
+		expect(gone.state.purchase?.status).toBe('paid')
+		expect(notices()).toEqual([])
+		expect(emailService.send).not.toHaveBeenCalled()
+
+		await setup({ buyer: { deletedAt: NOW } }).sync.run({ purchaseId: PURCHASE_ID })
+		expect(notices()).toEqual([[BUYER_ID, 'Payment confirmed']])
+	})
+
 	it('contestação suspende a entrega e avisa os admins; ganhar devolve; consulta do banco não suspende', async () => {
 		const { state, sync } = setup()
 		const stepTo = async (disputeStatus: string) => {
@@ -159,6 +189,7 @@ describe('conferir a compra', () => {
 		expect(await stepTo('won')).toBe(units)
 		expect(await stepTo('lost')).toBe(0)
 		expect(notices()).toEqual([
+			[ADMIN_ID, 'Disputed purchase'],
 			[ADMIN_ID, 'Disputed purchase'],
 			[ADMIN_ID, 'Dispute closed'],
 			[ADMIN_ID, 'Dispute closed'],
@@ -232,6 +263,17 @@ describe('abrir o pagamento', () => {
 	it('recusa enquanto outro pagamento do produto está sendo confirmado', async () => {
 		const context = setup({ payment: { ...paid, status: 'awaiting_payment' } })
 		await expect(start(context)).rejects.toMatchObject({ code: 'PURCHASE_PENDING', statusCode: 409 })
+	})
+
+	it('compra que a Stripe não conhece mais não trava a próxima; outra falha interrompe', async () => {
+		const switched = setup()
+		switched.billing.readPayment.mockRejectedValue(new PaymentNotFoundError())
+		await expect(start(switched)).resolves.toMatchObject({ checkoutUrl: 'https://stripe.test/2' })
+
+		const down = setup()
+		down.billing.readPayment.mockRejectedValue(new Error('fora do ar'))
+		await expect(start(down)).rejects.toThrow('fora do ar')
+		expect(down.billing.createCheckout).not.toHaveBeenCalled()
 	})
 
 	it('recusa produto desconhecido e loja desligada', async () => {

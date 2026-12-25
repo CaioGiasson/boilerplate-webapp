@@ -9,6 +9,7 @@ const refresh = jest.fn()
 jest.mock('@/lib/billing-client', () => ({ refreshPurchaseRequest: (...args: unknown[]) => refresh(...args) }))
 
 const onChecked = jest.fn()
+const paid = { status: 'paid', amountCents: 1990, refundedCents: 0, disputed: false }
 
 function Probe({ id }: { id?: string }) {
 	return <output>{String(useReturnedPurchase(id, onChecked))}</output>
@@ -27,7 +28,7 @@ it('confere até a compra ser paga, passando por uma falha de rede', async () =>
 	refresh
 		.mockResolvedValueOnce({ status: 'awaiting_payment' })
 		.mockRejectedValueOnce(new Error('rede'))
-		.mockResolvedValue({ status: 'paid' })
+		.mockResolvedValue(paid)
 	const { unmount } = renderInJsdom(<Probe id="p1" />)
 	expect(shown()).toBe('checking')
 	await wait(0)
@@ -54,4 +55,16 @@ it('para de perguntar depois de um tempo, e sem compra na volta não pergunta', 
 	expect(shown()).toBe('null')
 	expect(refresh).not.toHaveBeenCalled()
 	second.unmount()
+})
+
+it.each([
+	['contestada', { disputed: true }, 'null'],
+	['toda devolvida', { refundedCents: 1990 }, 'null'],
+	['devolvida em parte', { refundedCents: 990 }, 'paid'],
+])('endereço antigo de compra %s', async (_name, change, expected) => {
+	refresh.mockResolvedValue({ ...paid, ...change })
+	const { unmount } = renderInJsdom(<Probe id="p1" />)
+	await wait(0)
+	expect(shown()).toBe(expected)
+	unmount()
 })

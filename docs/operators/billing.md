@@ -41,13 +41,15 @@ A Stripe é a fonte da verdade. O webhook, a volta da pessoa à loja, o admin e 
 - **Preço e quantidade** vêm do servidor e ficam gravados na compra.
 - **Pix e boleto** ficam em "aguardando" até a Stripe confirmar. A pessoa recebe o aviso no sino e por e-mail.
 - **A página de pagamento** vale 1 hora. Clicar de novo em comprar volta para a mesma página.
-- **`billing.sweep`** roda a cada 15 minutos: confere as compras em aberto e, uma vez por dia, as pagas nos últimos 120 dias. São até 50 de cada por vez; quem vende mais do que isso por hora deve aumentar `BATCH` em `sweepPurchases`.
+- **`billing.sweep`** roda a cada 15 minutos: confere as compras em aberto e, uma vez por dia, as pagas nos últimos 120 dias. São até 50 de cada por vez, o que basta para umas 40 vendas por dia. Acima disso a conferência diária das pagas atrasa (a entrega não): aumente `BATCH` em `sweepPurchases`.
 
 ## Reembolso e contestação
 
 - **Reembolso:** em `/admin` → **Compras**, total ou parcial. O produto é recolhido na mesma proporção. Reembolso feito no painel da Stripe tem o mesmo efeito. Quem usava o espaço extra não perde arquivos: só não consegue enviar novos enquanto estiver acima da cota.
+- **Reembolso que volta:** o banco pode recusar o dinheiro dias depois. O produto é entregue de novo e todos os admins são avisados, para combinar outra forma de devolver.
 - **Contestação** (a pessoa reclamou no banco): o produto fica suspenso e todos os admins são avisados. Responda **no painel da Stripe**, dentro do prazo. Ganhou, o produto volta. Perdeu, fica recolhido. A conta da pessoa não é bloqueada.
 - Compra contestada não pode ser reembolsada.
+- Duas contestações da mesma compra ao mesmo tempo geram um aviso só. O painel da Stripe mostra as duas.
 - Todo reembolso feito pelo app fica na [auditoria](audit-log.md) (`admin.purchase_refunded`).
 
 ## Acrescentar um produto
@@ -72,6 +74,6 @@ A Stripe é a fonte da verdade. O webhook, a volta da pessoa à loja, o admin e 
 | 502, com `Stripe failed: StripePermissionError`                | falta permissão na chave restrita                                                                               |
 | 502, com `Stripe failed: StripeAuthenticationError`            | chave revogada ou errada                                                                                        |
 | 503, com `stripe is temporarily unavailable`                   | falhas seguidas, com o motivo nas linhas anteriores; o app volta a tentar em 30 s                               |
-| `Failed to check purchase` no log, sempre com a mesma compra   | a compra é de outra conta ou de outro modo (teste ou produção) da Stripe                                        |
+| `Payment not found at the provider` no log                     | a compra é de outra conta ou de outro modo (teste ou produção) da Stripe. Não impede uma compra nova            |
 
 `npm run healthcheck` confere se as duas chaves existem, sem chamar a Stripe.

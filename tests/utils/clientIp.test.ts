@@ -41,6 +41,9 @@ describe('extractClientIp', () => {
 		delete process.env.TRUSTED_PROXY
 		expect(from({ 'x-forwarded-for': '::ffff:192.0.2.1' })).toBe('192.0.2.1')
 		expect(from({ 'x-forwarded-for': '2001:DB8:0:0::1' })).toBe('2001:db8::1')
+		expect(from({ 'x-forwarded-for': '::ffff:c000:201' })).toBe('192.0.2.1')
+		expect(from({ 'x-forwarded-for': '192.0.2.1:4433' })).toBe('192.0.2.1')
+		expect(from({ 'x-forwarded-for': '[2001:db8::1]:443' })).toBe('2001:db8::1')
 		expect(from({ 'x-forwarded-for': 'qualquer coisa' })).toBe('unknown')
 		expect(from({})).toBe('unknown')
 	})

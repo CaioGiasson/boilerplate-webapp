@@ -11,9 +11,23 @@ const PROXY_HEADERS: Record<Exclude<TrustedProxy, 'none'>, string> = {
 	digitalocean: 'do-connecting-ip',
 }
 
+/** Tira colchetes, porta (alguns proxies mandam `192.0.2.1:4433`) e o prefixo de IPv4 mapeado. */
+export function normalizeIp(ip: string): string {
+	let value = ip.trim().toLowerCase()
+
+	if (value.startsWith('[') && value.includes(']')) {
+		const closing = value.indexOf(']')
+		value = value.slice(1, closing)
+	} else if (/^\d{1,3}(\.\d{1,3}){3}:\d+$/.test(value)) {
+		value = value.slice(0, value.lastIndexOf(':'))
+	}
+
+	return value.replace(/^::ffff:(?=\d+\.)/, '')
+}
+
 /** IPv4 mapeado em IPv6 (`::ffff:192.0.2.1`) vira IPv4. `null` quando o texto não é um IP. */
 function parseIp(value: string | null | undefined): string | null {
-	const text = value?.trim() ?? ''
+	const text = normalizeIp(value ?? '')
 	return ipaddr.isValid(text) ? ipaddr.process(text).toString() : null
 }
 

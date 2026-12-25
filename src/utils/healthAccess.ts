@@ -1,5 +1,6 @@
 import { createHash, timingSafeEqual } from 'node:crypto'
 import { NextResponse } from 'next/server'
+import { normalizeIp } from '@/utils/clientIp'
 
 const FORWARDING_HEADERS = [
 	'x-forwarded-for',
@@ -13,23 +14,6 @@ export type HealthAccessRequest = {
 	headers: Headers
 	ip?: string | null
 	nextUrl?: { searchParams: URLSearchParams }
-}
-
-export function normalizeIp(ip: string): string {
-	let value = ip.trim().toLowerCase()
-
-	if (value.startsWith('[') && value.includes(']')) {
-		const closing = value.indexOf(']')
-		value = value.slice(1, closing)
-	} else if (/^\d{1,3}(\.\d{1,3}){3}:\d+$/.test(value)) {
-		value = value.slice(0, value.lastIndexOf(':'))
-	}
-
-	if (value.startsWith('::ffff:')) {
-		value = value.slice('::ffff:'.length)
-	}
-
-	return value
 }
 
 export function isLoopbackIp(ip: string): boolean {

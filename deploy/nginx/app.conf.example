@@ -11,10 +11,13 @@ server {
 }
 
 server {
-	listen 443 ssl;
-	listen [::]:443 ssl;
-	http2 on;
+	# A partir do nginx 1.25.1 dá para trocar o `http2` destas linhas por `http2 on;`.
+	listen 443 ssl http2;
+	listen [::]:443 ssl http2;
 	server_name app.example.com;
+
+	# O app aceita corpo de até 4 MB (foto de perfil); o padrão do nginx é 1 MB.
+	client_max_body_size 5m;
 
 	ssl_certificate /etc/letsencrypt/live/app.example.com/fullchain.pem;
 	ssl_certificate_key /etc/letsencrypt/live/app.example.com/privkey.pem;

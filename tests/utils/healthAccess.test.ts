@@ -1,4 +1,5 @@
-import { hasForwardingHeaders, isAllowedHealthRequest, isLoopbackIp, normalizeIp } from '@/utils/healthAccess'
+import { hasForwardingHeaders, isAllowedHealthRequest, isLoopbackIp } from '@/utils/healthAccess'
+import { normalizeIp } from '@/utils/clientIp'
 import { isExampleEndpointEnabled } from '@/utils/exampleEndpoint'
 
 function healthRequest(init: {

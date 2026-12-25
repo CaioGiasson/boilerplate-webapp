@@ -4,11 +4,13 @@ O app precisa de um proxy HTTPS na frente (nginx, Caddy, Cloudflare, App Platfor
 
 ## De onde vem o IP
 
-| `TRUSTED_PROXY` | Quando usar                                                                 | O app lê                                                   |
-| --------------- | --------------------------------------------------------------------------- | ---------------------------------------------------------- |
-| `none` (padrão) | nginx, Caddy ou outro proxy seu, com ou sem CDN antes dele                  | último endereço do `X-Forwarded-For`                       |
-| `cloudflare`    | a Cloudflare fala direto com o app (Tunnel) ou por um proxy que não a trata | `CF-Connecting-IP`; sem ele, o último do `X-Forwarded-For` |
-| `digitalocean`  | App Platform da DigitalOcean                                                | `DO-Connecting-IP`; sem ele, o último do `X-Forwarded-For` |
+| `TRUSTED_PROXY` | Quando usar                                                                                  | O app lê                                                   |
+| --------------- | -------------------------------------------------------------------------------------------- | ---------------------------------------------------------- |
+| `none` (padrão) | proxy seu que grava o IP do **visitante** como último endereço do `X-Forwarded-For`          | último endereço do `X-Forwarded-For`                       |
+| `cloudflare`    | Cloudflare na frente, direto (Tunnel) ou antes de um proxy que não resolve o IP do visitante | `CF-Connecting-IP`; sem ele, o último do `X-Forwarded-For` |
+| `digitalocean`  | App Platform da DigitalOcean                                                                 | `DO-Connecting-IP`; sem ele, o último do `X-Forwarded-For` |
+
+**CDN e proxy seu juntos:** para o seu proxy, quem conecta é a CDN. Se ele gravar esse endereço, todos os visitantes contam como um só, e as tentativas de um bloqueiam o login dos outros. Com nginx, use o `real_ip` do exemplo e `none`. Com Caddy ou outro que não reescreva o cabeçalho com o IP do visitante, use `cloudflare` e feche o servidor para fora da CDN.
 
 `X-Real-IP` e os primeiros endereços do `X-Forwarded-For` são sempre ignorados. Outro valor na variável impede o app de iniciar.
 
@@ -38,7 +40,9 @@ De fora do servidor, repita um login errado com um IP inventado a cada vez. A se
 for i in 1 2 3 4 5 6; do
   curl -s -o /dev/null -w '%{http_code}\n' https://app.example.com/api/v1/auth/login \
     -H 'Origin: https://app.example.com' -H 'Content-Type: application/json' \
-    -H "X-Forwarded-For: 198.51.100.$i" -H "CF-Connecting-IP: 198.51.100.$i" -H "X-Real-IP: 198.51.100.$i" \
+    -H "X-Forwarded-For: 198.51.100.$i" -H "CF-Connecting-IP: 198.51.100.$i" -H "DO-Connecting-IP: 198.51.100.$i" -H "X-Real-IP: 198.51.100.$i" \
     -d '{"identifier":"teste-de-limite","password":"Senha-errada-123"}'
 done
 ```
+
+Logo em seguida, repita **uma** tentativa de outra rede (o celular, fora do Wi-Fi), com o mesmo `identifier`. Ela precisa responder 401. Se vier 429, o app está vendo o IP do proxy, e todos os visitantes dividem o mesmo limite.

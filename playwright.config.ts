@@ -42,6 +42,7 @@ export default defineConfig({
 			DATABASE_URL: e2eDatabaseUrl(),
 			ENVIRONMENT: 'dev',
 			APP_BASE_URL: E2E_BASE_URL,
+			TRUSTED_PROXY: 'none',
 			TWO_FACTOR_ENCRYPTION_KEY: E2E_TWO_FACTOR_KEY,
 			JOBS_WORKER: 'off',
 			AI_PROVIDER: 'none',

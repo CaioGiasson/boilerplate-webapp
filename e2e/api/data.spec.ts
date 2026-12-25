@@ -275,13 +275,25 @@ test.describe('fila de jobs no Mongo real', () => {
 		await tick('b', new Date(now.getTime() + 300_000))
 		expect(runs).toBe(2)
 
+		// Troca de intervalo com a versão antiga ainda executando: ela agenda pelo intervalo dela, e a próxima conferência corrige.
+		const row = () => prismaClient().job.findFirst({ where: { id: periodicJobId('e2e.tick') } })
+		await repository.claimNext({ now: new Date(now.getTime() + 600_000), lockSeconds: 60, workerId: 'antiga' })
+		await ensure(120)
+		await repository.scheduleNextRun(periodicJobId('e2e.tick'), {
+			runAt: new Date(now.getTime() + 86_400_000),
+			everySeconds: 86_400,
+			workerId: 'antiga',
+		})
+		await ensure(120)
+		expect((await row())?.runAt).toEqual(new Date(now.getTime() + 120_000))
+
 		// Intervalo menor adianta a próxima; `failed` (versão antiga que não conhece a tarefa) volta para a fila.
 		const id = periodicJobId('e2e.tick')
 		await ensure(60)
-		expect((await prismaClient().job.findFirst({ where: { id } }))?.runAt).toEqual(new Date(now.getTime() + 60_000))
+		expect((await row())?.runAt).toEqual(new Date(now.getTime() + 60_000))
 		await prismaClient().job.updateMany({ where: { id }, data: { status: 'failed', attempts: 1, finishedAt: now } })
 		await ensure(60)
-		expect(await prismaClient().job.findFirst({ where: { id } })).toMatchObject({
+		expect(await row()).toMatchObject({
 			status: 'pending',
 			attempts: 0,
 			finishedAt: null,

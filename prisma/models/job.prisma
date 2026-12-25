@@ -22,7 +22,7 @@ model Job {
   updatedAt   DateTime  @updatedAt
   finishedAt  DateTime?
 
-  @@index([status, runAt])
+  @@index([status, runAt, type])
   @@index([type, createdAt])
   @@index([finishedAt])
 }

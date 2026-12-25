@@ -26,7 +26,7 @@ Quando o problema é "ainda não" (o fornecedor pediu para esperar, um arquivo n
 throw new PostponeJob(retryAfterSeconds, 'limite do provedor')
 ```
 
-O job volta para a fila no prazo, sem gastar tentativa. Não há limite de adiamentos: se faz sentido desistir, guarde uma data no payload e lance um erro comum depois dela.
+O job volta para a fila no prazo, sem gastar tentativa. Prazo inválido ou menor que 1 s vira 30 s. Não há limite de adiamentos: se faz sentido desistir, guarde uma data no payload e lance um erro comum depois dela.
 
 ### Limite por tipo
 
@@ -50,10 +50,10 @@ return {
 }
 ```
 
-- **Um executor por vez**, com quantas instâncias houver: a tarefa é um único registro em `Job`, com id fixo.
+- **Um executor por vez**, com quantas instâncias houver: a tarefa é um único registro em `Job`, com id fixo. A exceção é a mesma dos outros jobs: depois de 1 h rodando, ou de 60 s sem conseguir renovar a trava, outra execução pode começar.
 - O intervalo conta do **fim** de uma execução ao começo da seguinte. A primeira roda assim que o app sobe pela primeira vez; reiniciar não repete.
 - Falhou: tenta de novo com backoff, sem passar do intervalo. Esgotadas as tentativas, guarda o `lastError` e espera a próxima vez.
-- Mudou o intervalo: vale em até 1 minuto. Tarefa removida do código vira `failed` ("No handler registered") e sai pela retenção.
+- Mudou o intervalo: vale em até 1 minuto. Intervalo inválido desliga só aquela tarefa, com erro no log. Tarefa removida do código vira `failed` ("No handler registered") e sai pela retenção.
 - Renomear cria outra tarefa.
 
 Para horário fixo ("todo dia às 3h") ou rotina de operador, use o [cron](cron.md).

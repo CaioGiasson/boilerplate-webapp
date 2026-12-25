@@ -104,13 +104,14 @@ export async function processNextJob(input: {
 		return { processed: true, jobId: job.id, type: job.type, outcome: owned ? outcome : 'lockLost' }
 	}
 	const inSeconds = (seconds: number) => new Date(now().getTime() + seconds * 1000)
+	const nextRun = (everySeconds: number) => ({ runAt: inSeconds(everySeconds), everySeconds, workerId })
 
 	const periodic = job.id === periodicJobId(job.type) ? input.periodicJobs?.[job.type] : undefined
 	const fail = async (error: string) =>
 		finish(
 			'failed',
 			periodic
-				? await repository.scheduleNextRun(job.id, { runAt: inSeconds(periodic.everySeconds), error, workerId })
+				? await repository.scheduleNextRun(job.id, { ...nextRun(periodic.everySeconds), error })
 				: await repository.markFailed(job.id, { error, now: now(), workerId })
 		)
 
@@ -136,7 +137,7 @@ export async function processNextJob(input: {
 		return finish(
 			'succeeded',
 			periodic
-				? await repository.scheduleNextRun(job.id, { runAt: inSeconds(periodic.everySeconds), workerId })
+				? await repository.scheduleNextRun(job.id, nextRun(periodic.everySeconds))
 				: await repository.markSucceeded(job.id, { now: now(), workerId })
 		)
 	} catch (error: unknown) {

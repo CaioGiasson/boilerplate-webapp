@@ -24,6 +24,17 @@ export function isJobWorkerEnabled(env: NodeJS.ProcessEnv = process.env): boolea
 	return env.JOBS_WORKER?.trim().toLowerCase() !== 'off'
 }
 
+/** Intervalo inválido (ex.: vindo de uma variável vazia) desliga só aquela tarefa. */
+function withValidInterval(periodicJobs: PeriodicJobs): PeriodicJobs {
+	return Object.fromEntries(
+		Object.entries(periodicJobs).filter(([name, { everySeconds }]) => {
+			const valid = Number.isFinite(everySeconds) && everySeconds >= 1
+			if (!valid) LogManager.error('Periodic job ignored: invalid interval', { name, everySeconds })
+			return valid
+		})
+	)
+}
+
 /**
  * Laço do worker dentro do próprio processo web. Roda ao mesmo tempo até o limite de cada tipo (`limits`; 1 para os
  * demais), então um job demorado não segura os de outro tipo. Consulta a fila a cada `intervalMs` e quando um job
@@ -40,7 +51,7 @@ export function startJobWorker(
 	} = {}
 ): JobWorker {
 	const handlers = options.handlers ?? buildJobHandlers()
-	const periodicJobs = options.periodicJobs ?? buildPeriodicJobs()
+	const periodicJobs = withValidInterval(options.periodicJobs ?? buildPeriodicJobs())
 	const limits: Record<string, number> = options.limits ?? JOB_LIMITS
 	const intervalMs = options.intervalMs ?? resolvePollIntervalMs()
 	const workerId = options.workerId ?? `${process.pid}-${randomUUID().slice(0, 8)}`
@@ -64,7 +75,9 @@ export function startJobWorker(
 					repository: new JobRepository(prisma),
 					handlers,
 					periodicJobs,
-					workerId,
+					// Uma identidade por execução: se a trava vencer e outra vaga daqui retomar o job, o resultado da
+					// primeira é descartado, como entre instâncias.
+					workerId: `${workerId}-${randomUUID().slice(0, 8)}`,
 					skipTypes: [...runningByType]
 						.filter(([name, total]) => total >= (limits[name] ?? JOB_DEFAULT_TYPE_LIMIT))
 						.map(([name]) => name),
@@ -97,7 +110,11 @@ export function startJobWorker(
 		await runWithoutTransaction(async (prisma) => {
 			const repository = new JobRepository(prisma)
 			for (const [name, { everySeconds }] of Object.entries(periodicJobs)) {
-				await repository.ensurePeriodic(name, { everySeconds, now: new Date() })
+				try {
+					await repository.ensurePeriodic(name, { everySeconds, now: new Date() })
+				} catch (error: unknown) {
+					LogManager.error('Failed to schedule periodic job', { name, error })
+				}
 			}
 		})
 		periodicCheckedAt = Date.now()

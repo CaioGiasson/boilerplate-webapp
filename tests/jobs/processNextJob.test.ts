@@ -192,6 +192,10 @@ describe('adiar', () => {
 	})
 })
 
+it.each([0, -5, NaN])('adiar por %p segundos espera 30 s em vez de girar sem pausa', (seconds) => {
+	expect(new PostponeJob(seconds, 'x').delaySeconds).toBe(30)
+})
+
 describe('tarefa periódica', () => {
 	const id = periodicJobId('cache.refresh')
 	const claimed = (overrides: Partial<JobRecord> = {}) =>
@@ -208,7 +212,11 @@ describe('tarefa periódica', () => {
 
 		await expect(run(repository, {}, periodic(handler))).resolves.toMatchObject({ outcome: 'succeeded' })
 		expect(handler).toHaveBeenCalledWith({ jobId: id, attempt: 1 })
-		expect(repository.scheduleNextRun).toHaveBeenCalledWith(id, { runAt: next, workerId: 'worker-1' })
+		expect(repository.scheduleNextRun).toHaveBeenCalledWith(id, {
+			runAt: next,
+			everySeconds: 300,
+			workerId: 'worker-1',
+		})
 		expect(repository.markSucceeded).not.toHaveBeenCalled()
 	})
 
@@ -224,6 +232,7 @@ describe('tarefa periódica', () => {
 		expect(result).toMatchObject({ outcome: 'failed' })
 		expect(repository.scheduleNextRun).toHaveBeenCalledWith(id, {
 			runAt: next,
+			everySeconds: 300,
 			error: 'Error: fora do ar',
 			workerId: 'worker-1',
 		})

@@ -135,20 +135,25 @@ export default class JobRepository {
 	}
 
 	/** Fim de uma execução de tarefa periódica: agenda a próxima, com as tentativas zeradas. */
-	async scheduleNextRun(id: string, input: { runAt: Date; error?: string; workerId: string }): Promise<boolean> {
+	async scheduleNextRun(
+		id: string,
+		input: { runAt: Date; everySeconds: number; error?: string; workerId: string }
+	): Promise<boolean> {
 		return this.updateOwned(id, input.workerId, 'Failed to schedule next periodic run', {
 			status: JOB_STATUS.PENDING,
 			runAt: input.runAt,
 			lockedUntil: null,
 			lockedBy: null,
 			attempts: 0,
+			// Intervalo que gerou este `runAt`: durante um deploy, quem termina pode ser a versão com o intervalo antigo.
+			payload: { everySeconds: input.everySeconds },
 			lastError: input.error === undefined ? null : truncateError(input.error),
 		})
 	}
 
 	/**
-	 * Põe a tarefa periódica na fila, se ainda não está. Também a recoloca quando ficou `failed` (instância de uma versão
-	 * que não a conhece) e adianta a próxima execução quando o intervalo diminuiu.
+	 * Põe a tarefa periódica na fila, se ainda não está. Também a recoloca quando foi encerrada por uma versão que não a
+	 * conhece e adianta a próxima execução quando o intervalo diminuiu.
 	 */
 	async ensurePeriodic(type: string, input: { everySeconds: number; now: Date }): Promise<void> {
 		const { now } = input
@@ -170,9 +175,9 @@ export default class JobRepository {
 				return
 			}
 
-			const failed = current.status === JOB_STATUS.FAILED
+			const ended = current.status === JOB_STATUS.FAILED || current.status === JOB_STATUS.SUCCEEDED
 			const previous = current.payload as typeof payload | null
-			if (!failed && previous?.everySeconds === input.everySeconds) return
+			if (!ended && previous?.everySeconds === input.everySeconds) return
 
 			const next = new Date(now.getTime() + input.everySeconds * 1000)
 			await this.prisma.job.updateMany({
@@ -180,8 +185,8 @@ export default class JobRepository {
 				where: { id, status: current.status, runAt: current.runAt },
 				data: {
 					payload,
-					...(current.status !== JOB_STATUS.RUNNING && { runAt: failed ? now : min(current.runAt, next) }),
-					...(failed && { status: JOB_STATUS.PENDING, attempts: 0, finishedAt: null }),
+					...(current.status !== JOB_STATUS.RUNNING && { runAt: ended ? now : min(current.runAt, next) }),
+					...(ended && { status: JOB_STATUS.PENDING, attempts: 0, finishedAt: null }),
 				},
 			})
 		} catch (error: unknown) {

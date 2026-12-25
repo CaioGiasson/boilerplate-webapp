@@ -85,7 +85,12 @@ describe('laço do worker', () => {
 		expect(mockedProcess).not.toHaveBeenCalled()
 		await jest.advanceTimersByTimeAsync(1000)
 		expect(started).toEqual(['a', 'a', 'a'])
-		expect(mockedProcess.mock.calls[0][0]).toMatchObject({ workerId: 'w1', handlers: {} })
+		expect(mockedProcess.mock.calls[0][0]).toMatchObject({
+			workerId: expect.stringMatching(/^w1-/),
+			handlers: {},
+		})
+		const identities = mockedProcess.mock.calls.map(([input]) => input.workerId)
+		expect(new Set(identities).size).toBe(identities.length)
 
 		const calls = mockedProcess.mock.calls.length
 		await jest.advanceTimersByTimeAsync(999)
@@ -152,6 +157,27 @@ describe('laço do worker', () => {
 		await worker.stop()
 	})
 
+	it('tarefa periódica com problema não para as outras nem a fila', async () => {
+		const started = queueOf([{ type: 'a', done: Promise.resolve() }])
+		ensurePeriodic.mockClear()
+		ensurePeriodic.mockRejectedValueOnce(new Error('recusada'))
+		const run = jest.fn()
+		const worker = startJobWorker({
+			handlers: {},
+			periodicJobs: {
+				quebrada: { everySeconds: 60, run },
+				boa: { everySeconds: 60, run },
+				nan: { everySeconds: NaN, run },
+			},
+			intervalMs: 1000,
+		})
+
+		await jest.advanceTimersByTimeAsync(1000)
+		expect((ensurePeriodic.mock.calls as unknown[][]).map(([name]) => name)).toEqual(['quebrada', 'boa'])
+		expect(started).toEqual(['a'])
+		await worker.stop()
+	})
+
 	it('erro do banco não derruba o laço: loga e tenta no próximo intervalo', async () => {
 		mockedProcess.mockRejectedValueOnce(new Error('mongo fora')).mockResolvedValue({ processed: false })
 		const worker = startJobWorker({ handlers: {}, intervalMs: 1000 })
@@ -174,7 +200,7 @@ describe('laço do worker', () => {
 
 		let stopped = false
 		const stopping = worker.stop().then(() => (stopped = true))
-		await Promise.resolve()
+		await jest.advanceTimersByTimeAsync(0)
 		expect(stopped).toBe(false)
 
 		finish()

@@ -97,9 +97,9 @@ Brevo e Web Push são chamados no ciclo da requisição (depois do commit). Falh
 
 ### ESC-11 — Worker de jobs no processo web
 
-O worker de [jobs em background](../operators/jobs.md) roda dentro do mesmo processo Node que atende HTTP (um job por vez, consulta a cada 5 s com a fila vazia).
+O worker de [jobs em background](../operators/jobs.md) roda dentro do mesmo processo Node que atende HTTP (um job de cada tipo por vez, ou o que `JOB_LIMITS` disser; consulta a cada 5 s com a fila vazia).
 
-- **Impacto:** um handler pesado ou lento disputa CPU e memória com as requisições; um handler que nunca termina ocupa o worker até o processo reiniciar (outro worker só retoma o job depois de 1 h), por isso toda chamada externa precisa de timeout.
+- **Impacto:** um handler pesado ou lento disputa CPU e memória com as requisições; um handler que nunca termina ocupa a vaga do seu tipo até o processo reiniciar (outro worker só retoma o job depois de 1 h), por isso toda chamada externa precisa de timeout.
 - **Caminho:** processo separado (exige compilar `src/` ou usar `tsx`, que o boilerplate não tem) com `JOBS_WORKER=off` nos processos HTTP. O consumo atômico já permite mais de um worker.
 
 ## Checklist antes de subir a segunda réplica

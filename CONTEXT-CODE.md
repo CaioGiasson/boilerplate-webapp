@@ -57,19 +57,19 @@ Todos recebem `Prisma.TransactionClient` e lançam `RepositoryError` em falha de
 
 ## Services (atrás de portas)
 
-| Service                           | Papel                                                                                                                                            |
-| --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `Storage/Storage.service`         | S3/Spaces: `upload`, `deleteObject`, `getPresignedGetUrl`, `buildPublicUrl`, `keyFromCanonicalUrl` (`storage.port.ts`)                           |
-| `Storage/File.manager`            | `storeAvatar`, `storeImage` (normaliza + thumbnail), `orphanByUrl`, `deletePublishedByFileId`, `deleteAllOwnedObjectsByOwner`, `thumbnailKeyFor` |
-| `Storage/imageProcessor`          | `SharpImageProcessor` (`ImageProcessorPort`), `normalizeToWebp`, `resizeThumbnailWebp`, `isWebpBuffer`                                           |
-| `Storage/StorageUrl.service`      | URL assinada com cache; `withSignedPublicUser` (foto e thumbnail)                                                                                |
-| `Storage/RemoteFetch.service`     | `fetchImage` seguro contra SSRF                                                                                                                  |
-| `Email/Email.service`             | Fachada `getEmailService()` → `Brevo.service` ou noop (`email.port.ts`)                                                                          |
-| `GoogleOAuth/GoogleOAuth.service` | Authorization Code (`googleOAuth.port.ts`)                                                                                                       |
-| `AI/AI.service`                   | `AIService` (`AiPort`): `generateText`, `summarize`, `generateTitle`, `classify`; `getAIService()`; `AiLog.recorder`; `vendors/OpenAI.service`   |
-| `WebPush/WebPush.service`         | `sendToUser`, `isEnabled`, `getPublicKey`, `buildPushBody` (`webPush.port.ts`)                                                                   |
-| `resilience/externalBreakers`     | Circuit breakers: brevo, spaces, openai                                                                                                          |
-| `Example/Example.service`         | Exemplo de serviço                                                                                                                               |
+| Service                           | Papel                                                                                                                                                                        |
+| --------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Storage/Storage.service`         | S3/Spaces: `upload`, `deleteObject`, `getPresignedGetUrl`, `buildPublicUrl`, `keyFromCanonicalUrl` (`storage.port.ts`)                                                       |
+| `Storage/File.manager`            | `storeAvatar`, `storeImage` (normaliza + thumbnail), `orphanByUrl`, `deletePublishedByFileId`, `deleteAllOwnedObjectsByOwner`, `thumbnailKeyFor`                             |
+| `Storage/imageProcessor`          | `SharpImageProcessor` (`ImageProcessorPort`), `normalizeToWebp`, `resizeThumbnailWebp`, `isWebpBuffer`                                                                       |
+| `Storage/StorageUrl.service`      | URL assinada com cache; `withSignedPublicUser` (foto e thumbnail)                                                                                                            |
+| `Storage/RemoteFetch.service`     | `fetchImage` seguro contra SSRF                                                                                                                                              |
+| `Email/Email.service`             | Fachada `getEmailService()` → `Brevo.service` ou noop (`email.port.ts`)                                                                                                      |
+| `GoogleOAuth/GoogleOAuth.service` | Authorization Code (`googleOAuth.port.ts`)                                                                                                                                   |
+| `AI/AI.service`                   | `AIService` (`AiPort`): `generateText`, `summarize`, `generateTitle`, `classify`; `getAIService()`; `AiLog.recorder`; `generateWithFallback`; `vendors/` (Anthropic, OpenAI) |
+| `WebPush/WebPush.service`         | `sendToUser`, `isEnabled`, `getPublicKey`, `buildPushBody` (`webPush.port.ts`)                                                                                               |
+| `resilience/externalBreakers`     | Circuit breakers: brevo, spaces, anthropic, openai                                                                                                                           |
+| `Example/Example.service`         | Exemplo de serviço                                                                                                                                                           |
 
 ## Managers
 

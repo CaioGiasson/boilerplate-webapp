@@ -18,13 +18,13 @@ A demo recusa `NODE_ENV=production` e `ENVIRONMENT=prod`. Ela também ignora o `
 
 ## O que é simulado
 
-| Serviço            | Na demo                                                                                                                         |
-| ------------------ | ------------------------------------------------------------------------------------------------------------------------------- |
-| E-mail (Brevo)     | Vai para a caixa de entrada local                                                                                               |
-| Imagens (S3)       | Ficam na memória; enviar, ver, trocar e apagar funciona                                                                         |
-| Login do Google    | Uma página local deixa escolher uma conta da demo ou digitar um e-mail                                                          |
-| IA (OpenAI)        | Responde sempre a mesma frase                                                                                                   |
-| Notificação (push) | As chaves são geradas na hora, mas a entrega é a real do navegador (Google, Mozilla ou Apple) e precisa de internet. O sino não |
+| Serviço                 | Na demo                                                                                                                         |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| E-mail (Brevo)          | Vai para a caixa de entrada local                                                                                               |
+| Imagens (S3)            | Ficam na memória; enviar, ver, trocar e apagar funciona                                                                         |
+| Login do Google         | Uma página local deixa escolher uma conta da demo ou digitar um e-mail                                                          |
+| IA (Anthropic e OpenAI) | Responde sempre a mesma frase                                                                                                   |
+| Notificação (push)      | As chaves são geradas na hora, mas a entrega é a real do navegador (Google, Mozilla ou Apple) e precisa de internet. O sino não |
 
 O código do app é o mesmo de produção: só os endereços mudam. Os serviços simulados estão em `scripts/lib/fakeServices.cjs` e também atendem os [testes E2E](e2e.md).
 

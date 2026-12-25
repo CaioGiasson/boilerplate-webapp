@@ -47,6 +47,7 @@ type Output = {
 	aiLogs: Array<{
 		id: string
 		query: string
+		vendor: string | null
 		model: string
 		prompt: string
 		response: string
@@ -117,6 +118,7 @@ export default class ExportUserData extends UseCaseMasterPort<Input, Output> {
 			aiLogs: aiLogs.map((log) => ({
 				id: log.id,
 				query: log.query,
+				vendor: log.vendor,
 				model: log.model,
 				prompt: log.prompt,
 				response: log.response,

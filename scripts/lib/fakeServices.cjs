@@ -1,6 +1,6 @@
 /**
  * Serviços externos simulados, em memória, só na própria máquina: e-mail (Brevo) com caixa de entrada, armazenamento de
- * imagens (S3), login do Google e IA (OpenAI). Usado por `npm run demo` e pelos testes E2E. Guia: docs/operators/demo.md.
+ * imagens (S3), login do Google e IA (Anthropic e OpenAI). Usado por `npm run demo` e pelos testes E2E. Guia: docs/operators/demo.md.
  */
 const http = require('node:http')
 
@@ -60,14 +60,28 @@ function googleUser(authorization) {
 	return { sub: `demo-${email}`, email, email_verified: true, name: email.split('@')[0] }
 }
 
+const AI_ANSWER = 'Resposta simulada: a demo não chama nenhum provedor de IA.'
+
+function anthropicMessage({ model }) {
+	return {
+		id: 'msg_demo',
+		type: 'message',
+		role: 'assistant',
+		model,
+		content: [{ type: 'text', text: AI_ANSWER }],
+		stop_reason: 'end_turn',
+		stop_sequence: null,
+		usage: { input_tokens: 1, output_tokens: 1 },
+	}
+}
+
 function chatCompletion({ model }) {
-	const content = 'Resposta simulada: a demo não chama nenhum provedor de IA.'
 	return {
 		id: 'chatcmpl-demo',
 		object: 'chat.completion',
 		created: Math.floor(Date.now() / 1000),
 		model,
-		choices: [{ index: 0, finish_reason: 'stop', message: { role: 'assistant', content } }],
+		choices: [{ index: 0, finish_reason: 'stop', message: { role: 'assistant', content: AI_ANSWER } }],
 		usage: { prompt_tokens: 1, completion_tokens: 1, total_tokens: 2 },
 	}
 }
@@ -156,6 +170,8 @@ async function startFakeServices({ port = 0, googleAccounts = [] } = {}) {
 				return send(response, 200, { access_token: new URLSearchParams(body.toString()).get('code') })
 			case 'GET /google/userinfo':
 				return send(response, 200, googleUser(request.headers.authorization))
+			case 'POST /anthropic/v1/messages':
+				return send(response, 200, anthropicMessage(JSON.parse(body.toString())))
 			case 'POST /openai/v1/chat/completions':
 				return send(response, 200, chatCompletion(JSON.parse(body.toString())))
 			default:

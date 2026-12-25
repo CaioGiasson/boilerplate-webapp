@@ -7,10 +7,13 @@ model AiLog {
   contextId String?
   /// Operação executada (ex.: summarize, generateTitle).
   query     String
+  /// Quem respondeu (anthropic, openai); null nos registros anteriores ao fallback.
+  vendor    String?
   model     String
   prompt    String
   response  String
   tokenCost Int
+  latencyMs Int?
   createdAt DateTime @default(now())
 
   @@index([createdAt])

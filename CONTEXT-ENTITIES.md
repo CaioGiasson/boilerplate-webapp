@@ -2,7 +2,7 @@
 
 Modelagem de dados para agentes de IA. **Leia antes de alterar Prisma, relações ou invariantes de persistência.** Regras de produto: [`CONTEXT.md`](CONTEXT.md). Camadas e transações: [`CONTEXT-ARCHITECTURE.md`](CONTEXT-ARCHITECTURE.md).
 
-Snapshot: **2026-10-26**.
+Snapshot: **2026-12-25**.
 
 Fonte única do shape: `prisma/models/*.prisma`. `npm run prisma-merge` gera `prisma/schema.prisma` — **não editar o gerado**. Banco: MongoDB com replica set (ADR-006). Campo novo se documenta no `///` do model, sem copiar o schema aqui.
 
@@ -33,7 +33,7 @@ Sem relações Prisma declaradas: o vínculo é por `ObjectId` guardado (`userId
 | `TwoFactorRecoveryCode` | Código de recuperação do 2FA (só o hash SHA-256; `usedAt` no uso; `@@unique([userId, codeHash])`)                  |
 | `Job`                   | Fila de jobs (`type`, `payload`, `status`, `attempts`, `runAt`, `lockedUntil`). Sem relação com `User`. Ver abaixo |
 | `AuditEvent`            | Trilha de auditoria append-only (ação, ator, alvo, IP, `requestId`). Ver abaixo                                    |
-| `AiLog`                 | Auditoria de chamada de IA (prompt, resposta, tokens). Conteúdo do usuário                                         |
+| `AiLog`                 | Auditoria de chamada de IA (fornecedor, modelo, prompt, resposta, tokens, tempo). Conteúdo do usuário              |
 | `Notification`          | Sino in-app                                                                                                        |
 | `PushSubscription`      | Aparelho inscrito no Web Push (`endpoint` único)                                                                   |
 | `Example`               | Exemplo de arquitetura (não é domínio)                                                                             |

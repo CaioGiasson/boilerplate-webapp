@@ -50,7 +50,7 @@ O que **já** funciona com N réplicas: sessão JWT sem afinidade (sticky sessio
 
 ### ESC-04 — Circuit breakers por processo
 
-`src/utils/circuitBreaker.ts` e `services/resilience/externalBreakers.ts` (Brevo, Spaces, OpenAI) guardam o estado em memória.
+`src/utils/circuitBreaker.ts` e `services/resilience/externalBreakers.ts` (Brevo, Spaces, Anthropic, OpenAI) guardam o estado em memória.
 
 - **Impacto:** cada réplica descobre sozinha que o provedor caiu; mais chamadas falhas antes de abrir.
 - **Caminho:** aceitável na maioria dos casos. Compartilhar estado só se o custo de falhas repetidas justificar.

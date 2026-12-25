@@ -47,7 +47,13 @@ describe('ambiente da demo', () => {
 
 	it('todo serviço externo aponta para o simulado', () => {
 		const env = build()
-		for (const key of ['SPACES_ENDPOINT', 'BREVO_API_BASE_URL', 'GOOGLE_OAUTH_FAKE_URL', 'OPENAI_BASE_URL']) {
+		for (const key of [
+			'SPACES_ENDPOINT',
+			'BREVO_API_BASE_URL',
+			'GOOGLE_OAUTH_FAKE_URL',
+			'ANTHROPIC_BASE_URL',
+			'OPENAI_BASE_URL',
+		]) {
 			expect(env[key].startsWith(FAKES_ORIGIN)).toBe(true)
 		}
 	})

@@ -1,3 +1,4 @@
+import { AI_OPERATIONS, type AiOperation } from '@/constants/ai'
 import { defaultStoragePublicBaseUrl } from '@/config/storageEndpoint.cjs'
 import { TWO_FACTOR_KEY_ERROR, parseTwoFactorKey } from '@/utils/twoFactorCrypto'
 
@@ -273,48 +274,79 @@ export function assertEmailConfig(config: EmailConfig, environment: string = pro
 	}
 }
 
-export type AiProviderName = 'openai' | 'none'
+export const AI_VENDOR_NAMES = ['anthropic', 'openai'] as const
+export type AiVendorName = (typeof AI_VENDOR_NAMES)[number]
 
-export type AiConfig = {
-	provider: AiProviderName
+export type AiVendorConfig = {
+	name: AiVendorName
 	apiKey: string
-	textModel: string
+	/** Modelo de cada função: `<FORNECEDOR>_MODEL_<FUNÇÃO>`, depois `<FORNECEDOR>_TEXT_MODEL`, depois o padrão. */
+	models: Record<AiOperation, string>
 	timeoutMs: number
 }
 
-export const DEFAULT_OPENAI_TEXT_MODEL = 'gpt-5.4-mini'
+export type AiConfig = {
+	/** Em ordem de preferência: o segundo só é chamado quando o primeiro cai. */
+	vendors: AiVendorConfig[]
+}
+
+export const DEFAULT_AI_TEXT_MODELS: Record<AiVendorName, string> = {
+	anthropic: 'claude-haiku-5-5',
+	openai: 'gpt-5.4-mini',
+}
 const DEFAULT_AI_TIMEOUT_MS = 30_000
 
-function parseAiProvider(raw: string | undefined): AiProviderName {
+function parseAiVendorNames(raw: string | undefined): AiVendorName[] {
 	const value = raw?.trim().toLowerCase() || 'none'
-	if (value === 'openai' || value === 'none') {
-		return value
+	if (value === 'none') return []
+
+	const names = value.split(',').map((name) => name.trim())
+	const known = names.filter((name): name is AiVendorName => (AI_VENDOR_NAMES as readonly string[]).includes(name))
+	if (known.length !== names.length || new Set(known).size !== known.length) {
+		throw new Error(
+			`AI_PROVIDER must be none or a comma-separated list, without repeats, of: ${AI_VENDOR_NAMES.join(', ')}`
+		)
 	}
-	throw new Error('AI_PROVIDER must be openai or none')
+	return known
+}
+
+function readAiModels(vendor: AiVendorName, env: NodeJS.ProcessEnv): Record<AiOperation, string> {
+	const prefix = vendor.toUpperCase()
+	const textModel = env[`${prefix}_TEXT_MODEL`]?.trim() || DEFAULT_AI_TEXT_MODELS[vendor]
+	const entries = Object.entries(AI_OPERATIONS).map(([key, operation]) => [
+		operation,
+		env[`${prefix}_MODEL_${key}`]?.trim() || textModel,
+	])
+	return Object.fromEntries(entries) as Record<AiOperation, string>
 }
 
 /**
  * Reads AI env. O default é `AI_PROVIDER=none`: o app sobe sem chave e o AI Service responde 503.
- * Chave ausente com `openai` só é recusada em {@link assertAiConfig} (boot via validateEnv).
+ * Chave ausente só é recusada em {@link assertAiConfig} (boot via validateEnv).
  */
 export function getAiConfig(env: NodeJS.ProcessEnv = process.env): AiConfig {
+	const timeoutMs = parsePositiveInt(env.AI_TIMEOUT_MS, DEFAULT_AI_TIMEOUT_MS, 'AI_TIMEOUT_MS')
 	return {
-		provider: parseAiProvider(env.AI_PROVIDER),
-		apiKey: env.OPENAI_API_KEY?.trim() ?? '',
-		textModel: env.OPENAI_TEXT_MODEL?.trim() || DEFAULT_OPENAI_TEXT_MODEL,
-		timeoutMs: parsePositiveInt(env.AI_TIMEOUT_MS, DEFAULT_AI_TIMEOUT_MS, 'AI_TIMEOUT_MS'),
+		vendors: parseAiVendorNames(env.AI_PROVIDER).map((name) => ({
+			name,
+			apiKey: env[`${name.toUpperCase()}_API_KEY`]?.trim() ?? '',
+			models: readAiModels(name, env),
+			timeoutMs,
+		})),
 	}
 }
 
 export function assertAiConfig(config: AiConfig): void {
-	if (config.provider === 'openai' && !config.apiKey) {
-		throw new Error('OPENAI_API_KEY is required when AI_PROVIDER=openai')
+	for (const vendor of config.vendors) {
+		if (!vendor.apiKey) {
+			throw new Error(`${vendor.name.toUpperCase()}_API_KEY is required when AI_PROVIDER includes ${vendor.name}`)
+		}
 	}
 }
 
 /** True quando há fornecedor configurado; a flag `ai_enabled` decide se ele é usado. */
 export function isAIReady(config: AiConfig = getAiConfig()): boolean {
-	return config.provider === 'openai' && Boolean(config.apiKey)
+	return config.vendors.length > 0 && config.vendors.every((vendor) => Boolean(vendor.apiKey))
 }
 
 export type VapidConfig = {

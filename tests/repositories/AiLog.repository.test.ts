@@ -1,6 +1,16 @@
 import { RepositoryError } from '@/errors'
 import AiLogRepository, { AI_LOG_EXPORT_MAX_ROWS } from '@/repositories/AiLog.repository'
 
+const MINIMAL = {
+	query: 'q',
+	vendor: 'openai',
+	model: 'm',
+	prompt: 'p',
+	response: 'r',
+	tokenCost: 1,
+	latencyMs: 1,
+}
+
 describe('AiLogRepository.create', () => {
 	it('normaliza campos opcionais e arredonda tokens para inteiro não negativo', async () => {
 		const create = jest.fn(async () => undefined)
@@ -10,10 +20,12 @@ describe('AiLogRepository.create', () => {
 			userId: ' user-1 ',
 			contextId: '  ',
 			query: ' summarize ',
+			vendor: 'openai',
 			model: ' gpt-5.4-mini ',
 			prompt: 'p',
 			response: 'r',
 			tokenCost: 12.9,
+			latencyMs: 850,
 		})
 
 		expect(create).toHaveBeenCalledWith({
@@ -21,10 +33,12 @@ describe('AiLogRepository.create', () => {
 				userId: 'user-1',
 				contextId: null,
 				query: 'summarize',
+				vendor: 'openai',
 				model: 'gpt-5.4-mini',
 				prompt: 'p',
 				response: 'r',
 				tokenCost: 12,
+				latencyMs: 850,
 			},
 		})
 	})
@@ -33,7 +47,7 @@ describe('AiLogRepository.create', () => {
 		const create = jest.fn(async () => undefined)
 		const repository = new AiLogRepository({ aiLog: { create } } as never)
 
-		await repository.create({ query: 'q', model: 'm', prompt: 'p', response: 'r', tokenCost: -5 })
+		await repository.create({ ...MINIMAL, tokenCost: -5 })
 
 		expect(create).toHaveBeenCalledWith({
 			data: expect.objectContaining({ userId: null, tokenCost: 0 }),
@@ -46,9 +60,7 @@ describe('AiLogRepository.create', () => {
 		})
 		const repository = new AiLogRepository({ aiLog: { create } } as never)
 
-		await expect(
-			repository.create({ query: 'q', model: 'm', prompt: 'p', response: 'r', tokenCost: 1 })
-		).rejects.toBeInstanceOf(RepositoryError)
+		await expect(repository.create(MINIMAL)).rejects.toBeInstanceOf(RepositoryError)
 	})
 })
 

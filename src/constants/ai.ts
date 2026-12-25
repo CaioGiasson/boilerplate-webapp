@@ -7,3 +7,6 @@ export const AI_OPERATIONS = {
 } as const
 
 export type AiOperation = (typeof AI_OPERATIONS)[keyof typeof AI_OPERATIONS]
+
+/** Teto de entrada por chamada: limita custo e superfície de abuso. */
+export const AI_MAX_INPUT_CHARS = 20_000

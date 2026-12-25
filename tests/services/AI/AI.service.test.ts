@@ -1,15 +1,24 @@
-import { ServiceUnavailableError, ValidationError } from '@/errors'
-import { AI_OPERATIONS } from '@/constants/ai'
-import AIService, { AI_MAX_INPUT_CHARS, sanitizeTitle } from '@/services/AI/AI.service'
+import { ServiceUnavailableError, TooManyRequestsError, ValidationError } from '@/errors'
+import { AI_MAX_INPUT_CHARS, AI_OPERATIONS } from '@/constants/ai'
+import AIService, { sanitizeTitle } from '@/services/AI/AI.service'
+import { AiVendorError, type AiVendorFailure } from '@/services/AI/AiVendorError'
 import { FakeAIVendor, FakeAiLogRecorder } from '../../helpers/fakeAIVendor'
 
-function build(options: { enabled?: boolean; vendor?: FakeAIVendor | null; recorder?: FakeAiLogRecorder } = {}) {
+type BuildOptions = {
+	enabled?: boolean
+	vendor?: FakeAIVendor | null
+	recorder?: FakeAiLogRecorder
+	assertAvailable?: (userId: string) => Promise<void>
+}
+
+function build(options: BuildOptions = {}) {
 	const vendor = options.vendor === undefined ? new FakeAIVendor() : options.vendor
 	const recorder = options.recorder ?? new FakeAiLogRecorder()
 	const service = new AIService({
 		vendors: vendor ? [vendor] : [],
 		recorder,
 		gate: { isEnabled: async () => options.enabled ?? true },
+		quota: { assertAvailable: options.assertAvailable ?? (async () => undefined) },
 	})
 	return { service, vendor, recorder }
 }
@@ -27,6 +36,72 @@ describe('AIService', () => {
 		const { service } = build({ vendor: null })
 
 		await expect(service.generateText({ input: 'oi' })).rejects.toBeInstanceOf(ServiceUnavailableError)
+	})
+
+	it('cota esgotada barra a pessoa antes do fornecedor, mas não as chamadas do próprio app', async () => {
+		const { service, vendor } = build({
+			assertAvailable: async () => {
+				throw new TooManyRequestsError()
+			},
+		})
+
+		await expect(service.generateText({ input: 'oi' }, { userId: 'u1' })).rejects.toBeInstanceOf(
+			TooManyRequestsError
+		)
+		expect(vendor?.requests).toHaveLength(0)
+		await expect(service.generateText({ input: 'oi' })).resolves.toBe('resposta')
+	})
+
+	it('recusa cobrada entra no AiLog, sem resposta', async () => {
+		const vendor = new FakeAIVendor(() => {
+			throw new AiVendorError('openai', 'refused', { model: 'm', tokenCost: 12 })
+		})
+		const { service, recorder } = build({ vendor })
+
+		await expect(service.generateText({ input: 'oi' }, { userId: 'u1' })).rejects.toMatchObject({
+			message: 'AI request failed: refused',
+		})
+		expect(recorder.entries).toEqual([expect.objectContaining({ userId: 'u1', response: '', tokenCost: 12 })])
+	})
+
+	describe('em partes', () => {
+		const failAfter = (failure: AiVendorFailure, tokenCost?: number) => {
+			const vendor = new FakeAIVendor()
+			vendor.streamText = async (_request, { onText }) => {
+				onText('meta')
+				onText('de')
+				throw new AiVendorError('openai', failure, { model: 'm', tokenCost })
+			}
+			return build({ vendor })
+		}
+		const stream = () => ({ onText: jest.fn(), signal: new AbortController().signal })
+
+		it('entrega os trechos e devolve o texto final', async () => {
+			const { service, recorder } = build()
+			const target = stream()
+
+			await expect(service.summarize('texto', { stream: target })).resolves.toBe('resposta')
+			expect(target.onText).toHaveBeenCalledWith('resposta')
+			expect(recorder.entries).toHaveLength(1)
+		})
+
+		it('cancelada, devolve e registra o que foi entregue', async () => {
+			const { service, recorder } = failAfter('cancelled', 9)
+
+			await expect(service.summarize('texto', { userId: 'u1', stream: stream() })).resolves.toBe('metade')
+			expect(recorder.entries).toEqual([
+				expect.objectContaining({ userId: 'u1', response: 'metade', tokenCost: 9, model: 'm' }),
+			])
+		})
+
+		it('interrompida, registra o consumo e falha', async () => {
+			const { service, recorder } = failAfter('interrupted', 9)
+
+			await expect(service.summarize('texto', { stream: stream() })).rejects.toMatchObject({
+				failure: 'interrupted',
+			})
+			expect(recorder.entries).toEqual([expect.objectContaining({ response: 'metade', tokenCost: 9 })])
+		})
 	})
 
 	it('grava o AiLog com operação, modelo, prompt, resposta, tokens e contexto', async () => {

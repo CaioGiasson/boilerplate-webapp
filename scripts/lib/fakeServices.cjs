@@ -61,6 +61,7 @@ function googleUser(authorization) {
 }
 
 const AI_ANSWER = 'Resposta simulada: a demo não chama nenhum provedor de IA.'
+const AI_WORD_DELAY_MS = 40
 
 function anthropicMessage({ model }) {
 	return {
@@ -84,6 +85,47 @@ function chatCompletion({ model }) {
 		choices: [{ index: 0, finish_reason: 'stop', message: { role: 'assistant', content: AI_ANSWER } }],
 		usage: { prompt_tokens: 1, completion_tokens: 1, total_tokens: 2 },
 	}
+}
+
+const delay = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
+
+/** Entrega a resposta palavra por palavra, no formato de eventos de cada fornecedor. */
+async function streamAnswer(response, { start = [], delta, end }) {
+	response.writeHead(200, { 'content-type': 'text/event-stream' })
+	const write = (event) =>
+		response.write(`${event.type ? `event: ${event.type}\n` : ''}data: ${JSON.stringify(event)}\n\n`)
+	start.forEach(write)
+	for (const word of AI_ANSWER.match(/\S+\s*/g)) {
+		if (response.destroyed) return
+		write(delta(word))
+		await delay(AI_WORD_DELAY_MS)
+	}
+	end.forEach(write)
+	response.end()
+}
+
+function streamAnthropic(response, { model }) {
+	return streamAnswer(response, {
+		start: [
+			{ type: 'message_start', message: { ...anthropicMessage({ model }), content: [], stop_reason: null } },
+			{ type: 'content_block_start', index: 0, content_block: { type: 'text', text: '' } },
+		],
+		delta: (text) => ({ type: 'content_block_delta', index: 0, delta: { type: 'text_delta', text } }),
+		end: [
+			{ type: 'content_block_stop', index: 0 },
+			{ type: 'message_delta', delta: { stop_reason: 'end_turn' }, usage: { output_tokens: 1 } },
+			{ type: 'message_stop' },
+		],
+	})
+}
+
+function streamOpenAi(response, { model }) {
+	const { usage, created, id } = chatCompletion({ model })
+	const chunk = (fields) => ({ id, object: 'chat.completion.chunk', created, model, choices: [], ...fields })
+	return streamAnswer(response, {
+		delta: (content) => chunk({ choices: [{ index: 0, delta: { content }, finish_reason: null }] }),
+		end: [chunk({ choices: [{ index: 0, delta: {}, finish_reason: 'stop' }] }), chunk({ usage })],
+	})
 }
 
 async function readBody(request) {
@@ -170,10 +212,16 @@ async function startFakeServices({ port = 0, googleAccounts = [] } = {}) {
 				return send(response, 200, { access_token: new URLSearchParams(body.toString()).get('code') })
 			case 'GET /google/userinfo':
 				return send(response, 200, googleUser(request.headers.authorization))
-			case 'POST /anthropic/v1/messages':
-				return send(response, 200, anthropicMessage(JSON.parse(body.toString())))
-			case 'POST /openai/v1/chat/completions':
-				return send(response, 200, chatCompletion(JSON.parse(body.toString())))
+			case 'POST /anthropic/v1/messages': {
+				const payload = JSON.parse(body.toString())
+				return payload.stream
+					? streamAnthropic(response, payload)
+					: send(response, 200, anthropicMessage(payload))
+			}
+			case 'POST /openai/v1/chat/completions': {
+				const payload = JSON.parse(body.toString())
+				return payload.stream ? streamOpenAi(response, payload) : send(response, 200, chatCompletion(payload))
+			}
 			default:
 				return handleStorage(request, response, url, body, objects)
 		}

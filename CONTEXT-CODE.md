@@ -18,7 +18,7 @@ src/
   errors/              AppError e subclasses
   hooks/               useMediaQuery, useUnreadNotificationCount
   i18n/                routing, navigation, request
-  lib/                 clientes de API do browser (auth-client, push-client, notifications-client), pwa/, image/, errors/
+  lib/                 clientes de API do browser (auth-client, push-client, notifications-client), readEventStream (SSE), pwa/, image/, errors/
   managers/            Cookies Db Error FeatureFlag Log Settings
   masterPorts/         UseCase.masterport.ts
   middleware/          auth.middleware.ts, rateLimit.middleware.ts, uploadLimit.middleware.ts (`withUploadSlot`)
@@ -57,19 +57,19 @@ Todos recebem `Prisma.TransactionClient` e lançam `RepositoryError` em falha de
 
 ## Services (atrás de portas)
 
-| Service                           | Papel                                                                                                                                                                        |
-| --------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `Storage/Storage.service`         | S3/Spaces: `upload`, `deleteObject`, `getPresignedGetUrl`, `buildPublicUrl`, `keyFromCanonicalUrl` (`storage.port.ts`)                                                       |
-| `Storage/File.manager`            | `storeAvatar`, `storeImage` (normaliza + thumbnail), `orphanByUrl`, `deletePublishedByFileId`, `deleteAllOwnedObjectsByOwner`, `thumbnailKeyFor`                             |
-| `Storage/imageProcessor`          | `SharpImageProcessor` (`ImageProcessorPort`), `normalizeToWebp`, `resizeThumbnailWebp`, `isWebpBuffer`                                                                       |
-| `Storage/StorageUrl.service`      | URL assinada com cache; `withSignedPublicUser` (foto e thumbnail)                                                                                                            |
-| `Storage/RemoteFetch.service`     | `fetchImage` seguro contra SSRF                                                                                                                                              |
-| `Email/Email.service`             | Fachada `getEmailService()` → `Brevo.service` ou noop (`email.port.ts`)                                                                                                      |
-| `GoogleOAuth/GoogleOAuth.service` | Authorization Code (`googleOAuth.port.ts`)                                                                                                                                   |
-| `AI/AI.service`                   | `AIService` (`AiPort`): `generateText`, `summarize`, `generateTitle`, `classify`; `getAIService()`; `AiLog.recorder`; `generateWithFallback`; `vendors/` (Anthropic, OpenAI) |
-| `WebPush/WebPush.service`         | `sendToUser`, `isEnabled`, `getPublicKey`, `buildPushBody` (`webPush.port.ts`)                                                                                               |
-| `resilience/externalBreakers`     | Circuit breakers: brevo, spaces, anthropic, openai                                                                                                                           |
-| `Example/Example.service`         | Exemplo de serviço                                                                                                                                                           |
+| Service                           | Papel                                                                                                                                                                                                                                    |
+| --------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Storage/Storage.service`         | S3/Spaces: `upload`, `deleteObject`, `getPresignedGetUrl`, `buildPublicUrl`, `keyFromCanonicalUrl` (`storage.port.ts`)                                                                                                                   |
+| `Storage/File.manager`            | `storeAvatar`, `storeImage` (normaliza + thumbnail), `orphanByUrl`, `deletePublishedByFileId`, `deleteAllOwnedObjectsByOwner`, `thumbnailKeyFor`                                                                                         |
+| `Storage/imageProcessor`          | `SharpImageProcessor` (`ImageProcessorPort`), `normalizeToWebp`, `resizeThumbnailWebp`, `isWebpBuffer`                                                                                                                                   |
+| `Storage/StorageUrl.service`      | URL assinada com cache; `withSignedPublicUser` (foto e thumbnail)                                                                                                                                                                        |
+| `Storage/RemoteFetch.service`     | `fetchImage` seguro contra SSRF                                                                                                                                                                                                          |
+| `Email/Email.service`             | Fachada `getEmailService()` → `Brevo.service` ou noop (`email.port.ts`)                                                                                                                                                                  |
+| `GoogleOAuth/GoogleOAuth.service` | Authorization Code (`googleOAuth.port.ts`)                                                                                                                                                                                               |
+| `AI/AI.service`                   | `AIService` (`AiPort`): `generateText`, `summarize`, `generateTitle`, `classify`, os dois primeiros também em partes (`AiStream`); `getAIService()`; `AiLog.recorder`; `AiQuota`; `generateWithFallback`; `vendors/` (Anthropic, OpenAI) |
+| `WebPush/WebPush.service`         | `sendToUser`, `isEnabled`, `getPublicKey`, `buildPushBody` (`webPush.port.ts`)                                                                                                                                                           |
+| `resilience/externalBreakers`     | Circuit breakers: brevo, spaces, anthropic, openai                                                                                                                                                                                       |
+| `Example/Example.service`         | Exemplo de serviço                                                                                                                                                                                                                       |
 
 ## Managers
 
@@ -89,7 +89,7 @@ Todos recebem `Prisma.TransactionClient` e lançam `RepositoryError` em falha de
 | Admin            | `listAdminUsers`, `listAuditEvents`, `createImpersonationToken`, `consumeImpersonationToken`                                                                                            |
 | Notificações     | `createNotification` (ponto de entrada interno), `listNotifications`, `markNotificationRead`, `markAllNotificationsRead`                                                                |
 | Push             | `registerPushSubscription`, `unregisterPushSubscription`, `sendTestPushNotification`                                                                                                    |
-| IA               | `summarizeText` (exemplo, sem rota)                                                                                                                                                     |
+| IA               | `summarizeText` (exemplo, em partes ou inteiro)                                                                                                                                         |
 | Exemplo          | `recoverOrGenerateExample`                                                                                                                                                              |
 
 ## Utils relevantes

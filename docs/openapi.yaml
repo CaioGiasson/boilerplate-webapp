@@ -29,6 +29,7 @@ tags:
     - name: push
     - name: nickname
     - name: images
+    - name: ai
     - name: examples
 
 paths:
@@ -360,6 +361,62 @@ paths:
                     $ref: '#/components/responses/InvalidOrigin'
                 '404':
                     description: Notificação não encontrada
+
+    /api/v1/ai/summaries:
+        post:
+            tags: [ai]
+            summary: Resumir um texto, com a resposta em partes
+            description: |
+                Server-Sent Events. `delta` traz `{ text }` a cada trecho, e `done` traz `{ summary }`, que substitui o
+                texto mostrado. Falha antes do primeiro trecho, nos primeiros 15 s, responde com o status HTTP dela;
+                depois, vira o evento `error`, com o envelope de erro e o `statusCode`. Fechar a conexão cancela a
+                geração.
+                Limites: 10 pedidos por minuto e a cota diária de tokens (`AI_USER_DAILY_TOKENS`), por pessoa.
+            security:
+                - SessionCookie: []
+            parameters:
+                - $ref: '#/components/parameters/OriginHeader'
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema:
+                            type: object
+                            required: [text]
+                            properties:
+                                text: { type: string, minLength: 1, maxLength: 20000 }
+            responses:
+                '200':
+                    description: Eventos do resumo
+                    content:
+                        text/event-stream:
+                            schema: { type: string }
+                            example: |
+                                event: delta
+                                data: {"text":"Primeiro trecho"}
+
+                                event: done
+                                data: {"summary":"Primeiro trecho do resumo."}
+                '400':
+                    $ref: '#/components/responses/ValidationError'
+                '401':
+                    $ref: '#/components/responses/Unauthorized'
+                '403':
+                    $ref: '#/components/responses/InvalidOrigin'
+                '429':
+                    $ref: '#/components/responses/RateLimited'
+                '502':
+                    description: O fornecedor de IA falhou
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/ApiError'
+                '503':
+                    description: IA desligada ou sem fornecedor configurado
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/ApiError'
 
     /api/v1/push/vapid-public-key:
         get:

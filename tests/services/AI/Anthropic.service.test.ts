@@ -38,7 +38,7 @@ describe('AnthropicService.generateText', () => {
 				model: 'modelo-do-resumo',
 				max_tokens: 16_000,
 				output_config: { effort: 'low' },
-				system: 'regras',
+				system: [{ type: 'text', text: 'regras', cache_control: { type: 'ephemeral' } }],
 				messages: [{ role: 'user', content: 'oi' }],
 			},
 			{ signal: expect.any(AbortSignal) }
@@ -110,6 +110,6 @@ describe('AnthropicService.generateText', () => {
 			.generateText(REQUEST)
 			.catch((reason: Error) => reason)
 
-		expect(error).toMatchObject({ message: 'AI provider anthropic failed: rejected (HTTP 400)', cause: undefined })
+		expect(error).toMatchObject({ message: 'AI request failed: rejected', cause: undefined })
 	})
 })

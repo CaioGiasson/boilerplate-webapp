@@ -27,6 +27,14 @@ export type AiTextResult = {
 	truncated: boolean
 }
 
+/** Pede a resposta em partes, conforme o modelo escreve. */
+export type AiStream = {
+	/** Cada trecho novo. O texto oficial é o devolvido no fim. */
+	onText: (delta: string) => void
+	/** Quem pediu foi embora: a geração para e deixa de ser cobrada. */
+	signal: AbortSignal
+}
+
 export type AiLogEntry = {
 	userId?: string
 	contextId?: string
@@ -41,6 +49,7 @@ export type AiLogEntry = {
 
 export type SummarizeOptions = AiCallContext & {
 	maxChars?: number
+	stream?: AiStream
 }
 
 export type ClassifyInput = {

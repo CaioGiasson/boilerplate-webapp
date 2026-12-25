@@ -36,20 +36,20 @@ Next 16.5 (build de produção com Turbopack; `npm run analyze` abre o analisado
 
 Validadas no boot por `validateEnv()` (`src/config/env.ts`, chamada em `instrumentation-node.ts`). Exemplo comentado em `.env.example`.
 
-| Grupo        | Variáveis                                                                                                                                                                                     |
-| ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Obrigatórias | `DATABASE_URL`, `JWT_SECRET` (≥ 32, não o placeholder), `CACHE_LIFETIME_SECONDS`, `SPACES_*`, `ENVIRONMENT`                                                                                   |
-| Sessão       | `JWT_ISSUER`, `JWT_AUDIENCE`, `JWT_TTL_SECONDS`                                                                                                                                               |
-| E-mail       | `EMAIL_PROVIDER`, `EMAIL_FROM`, `BREVO_API_KEY`, `EMAIL_TIMEOUT_MS`                                                                                                                           |
-| Google       | `GOOGLE_OAUTH_CLIENT_ID`, `GOOGLE_OAUTH_CLIENT_SECRET`, `GOOGLE_OAUTH_REDIRECT_URI`                                                                                                           |
-| IA           | `AI_PROVIDER` (`none` ou lista ordenada de `anthropic`, `openai`), `<FORNECEDOR>_API_KEY`, `<FORNECEDOR>_TEXT_MODEL`, `<FORNECEDOR>_MODEL_<FUNÇÃO>`, `AI_TIMEOUT_MS`, `AI_LOG_RETENTION_DAYS` |
-| Web Push     | `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` (as três ou nenhuma), `WEB_PUSH_ALLOWED_HOSTS` (extra), `NOTIFICATION_RETENTION_DAYS`                                                |
-| 2FA          | `TWO_FACTOR_ENCRYPTION_KEY` (32 bytes em base64; opcional, mas **inválida recusa o boot**)                                                                                                    |
-| Jobs         | `JOBS_WORKER` (`off` desliga), `JOBS_POLL_INTERVAL_MS`, `JOBS_SUCCEEDED_RETENTION_DAYS`, `JOBS_FAILED_RETENTION_DAYS`                                                                         |
-| Retenção     | `AUDIT_LOG_RETENTION_DAYS` (365), `AI_LOG_RETENTION_DAYS`, `NOTIFICATION_RETENTION_DAYS`                                                                                                      |
-| E2E          | `E2E_DATABASE_URL`, `E2E_PORT`                                                                                                                                                                |
-| Compose      | `COMPOSE_PROJECT_NAME`, `MONGO_PORT`, `MONGO_DATABASE`, `MONGO_ROOT_*` (lidas pelo Docker, não pelo app; o `init-project` preenche por projeto)                                               |
-| Operação     | `HEALTHCHECK_TOKEN`, `SWAGGER_*`, `APP_BASE_URL`, `TRUSTED_PROXY`, `HSTS_INCLUDE_SUBDOMAINS`, `SERVER_PORT`, `LOG_LEVEL`, `LOG_FORMAT`                                                        |
+| Grupo        | Variáveis                                                                                                                                                                                                             |
+| ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Obrigatórias | `DATABASE_URL`, `JWT_SECRET` (≥ 32, não o placeholder), `CACHE_LIFETIME_SECONDS`, `SPACES_*`, `ENVIRONMENT`                                                                                                           |
+| Sessão       | `JWT_ISSUER`, `JWT_AUDIENCE`, `JWT_TTL_SECONDS`                                                                                                                                                                       |
+| E-mail       | `EMAIL_PROVIDER`, `EMAIL_FROM`, `BREVO_API_KEY`, `EMAIL_TIMEOUT_MS`                                                                                                                                                   |
+| Google       | `GOOGLE_OAUTH_CLIENT_ID`, `GOOGLE_OAUTH_CLIENT_SECRET`, `GOOGLE_OAUTH_REDIRECT_URI`                                                                                                                                   |
+| IA           | `AI_PROVIDER` (`none` ou lista ordenada de `anthropic`, `openai`), `<FORNECEDOR>_API_KEY`, `<FORNECEDOR>_TEXT_MODEL`, `<FORNECEDOR>_MODEL_<FUNÇÃO>`, `AI_TIMEOUT_MS`, `AI_USER_DAILY_TOKENS`, `AI_LOG_RETENTION_DAYS` |
+| Web Push     | `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` (as três ou nenhuma), `WEB_PUSH_ALLOWED_HOSTS` (extra), `NOTIFICATION_RETENTION_DAYS`                                                                        |
+| 2FA          | `TWO_FACTOR_ENCRYPTION_KEY` (32 bytes em base64; opcional, mas **inválida recusa o boot**)                                                                                                                            |
+| Jobs         | `JOBS_WORKER` (`off` desliga), `JOBS_POLL_INTERVAL_MS`, `JOBS_SUCCEEDED_RETENTION_DAYS`, `JOBS_FAILED_RETENTION_DAYS`                                                                                                 |
+| Retenção     | `AUDIT_LOG_RETENTION_DAYS` (365), `AI_LOG_RETENTION_DAYS`, `NOTIFICATION_RETENTION_DAYS`                                                                                                                              |
+| E2E          | `E2E_DATABASE_URL`, `E2E_PORT`                                                                                                                                                                                        |
+| Compose      | `COMPOSE_PROJECT_NAME`, `MONGO_PORT`, `MONGO_DATABASE`, `MONGO_ROOT_*` (lidas pelo Docker, não pelo app; o `init-project` preenche por projeto)                                                                       |
+| Operação     | `HEALTHCHECK_TOKEN`, `SWAGGER_*`, `APP_BASE_URL`, `TRUSTED_PROXY`, `HSTS_INCLUDE_SUBDOMAINS`, `SERVER_PORT`, `LOG_LEVEL`, `LOG_FORMAT`                                                                                |
 
 ## Rotas HTTP
 
@@ -60,6 +60,7 @@ Inventário completo por arquivo em [`requests/README.md`](requests/README.md); 
 | Auth         | `auth/{register,login,logout,me,impersonate}`, `auth/password/{forgot,reset}`, `auth/email/{verify/send,confirm}`, `auth/google/{ready,start,callback,complete-registration,link}`                            |
 | Usuário      | `users/[id]` (+ `password`, `photo`, `settings`), `users/me` (+ `deletion`, `deletion/cancel`, `deletion/keep`, `email/change`, `export`, `sessions`, `sessions/[sessionId]`, `stats`), `nickname/[nickname]` |
 | Admin        | `admin/users`, `admin/users/[id]/impersonation-token`                                                                                                                                                         |
+| IA           | `ai/summaries` (SSE)                                                                                                                                                                                          |
 | Notificações | `notifications`, `notifications/read-all`, `notifications/[id]/read`                                                                                                                                          |
 | Push         | `push/vapid-public-key`, `push/subscriptions` (POST/DELETE), `push/test`                                                                                                                                      |
 | Auth (2FA)   | `auth/2fa/verify`, `users/me/2fa`, `users/me/2fa/{setup,enable,disable,recovery-codes}`                                                                                                                       |
@@ -94,7 +95,7 @@ Rota que recebe arquivo lê o corpo dentro de `withUploadSlot` (2 por pessoa e 4
 
 ## IA
 
-`AIService` (fachada `AiPort`) → `generateWithFallback` → `AnthropicService` / `OpenAIService` (`AiVendorPort`), na ordem de `AI_PROVIDER`. Toda chamada: fornecedor configurado **e** `ai_enabled` ligada → fornecedor (ou o seguinte, se ele cair) → `AiLog` fora da TX. Log do app: fornecedor, modelo, tokens e tempo, nunca a conversa. Métodos: `generateText`, `summarize`, `generateTitle`, `classify`. Entrada limitada a 20 000 caracteres; regras vão como mensagem de sistema e o texto do usuário, cercado, à parte. Sem rota HTTP: use cases `transactional = false` (exemplo: `summarizeText`). ADR-012, [`docs/operators/ai.md`](docs/operators/ai.md).
+`AIService` (fachada `AiPort`) → `generateWithFallback` → `AnthropicService` / `OpenAIService` (`AiVendorPort`), na ordem de `AI_PROVIDER`. Toda chamada: fornecedor configurado **e** `ai_enabled` ligada → cota da pessoa → fornecedor (ou o seguinte, se ele cair) → `AiLog` fora da TX. Log do app: fornecedor, modelo, tokens e tempo, nunca a conversa. Métodos: `generateText`, `summarize`, `generateTitle`, `classify`. Entrada limitada a 20 000 caracteres; regras vão como mensagem de sistema e o texto do usuário, cercado, à parte. Use cases `transactional = false` (exemplo: `summarizeText`). Em partes (SSE): `POST /api/v1/ai/summaries` → `eventStreamResponse`, lido por `readEventStream`; sem nova tentativa depois do primeiro trecho, e a geração para quando a pessoa sai. ADR-012, [`docs/operators/ai.md`](docs/operators/ai.md).
 
 ## PWA, atualização e erro no cliente
 

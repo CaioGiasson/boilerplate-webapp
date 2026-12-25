@@ -138,7 +138,7 @@ describe('generateWithFallback', () => {
 
 		const error = await generateWithFallback(vendors(vendor), REQUEST).catch((reason: Error) => reason)
 
-		expect(error).toMatchObject({ message: `AI provider ${vendor} failed: unavailable`, cause: undefined })
+		expect(error).toMatchObject({ message: 'AI request failed: unavailable', cause: undefined })
 	})
 
 	it('pedido inválido (400) não gasta o segundo fornecedor', async () => {

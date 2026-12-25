@@ -1,5 +1,5 @@
 import type { AiLogRecorderPort, AiVendorPort } from '@/services/AI/ai.port'
-import type { AiLogEntry, AiTextRequest, AiTextResult } from '@/services/AI/ai.types'
+import type { AiLogEntry, AiStream, AiTextRequest, AiTextResult } from '@/services/AI/ai.types'
 
 /** Vendor falso: devolve `text` fixo (ou o resultado de `respond`) e guarda os pedidos recebidos. */
 export class FakeAIVendor implements AiVendorPort {
@@ -19,6 +19,12 @@ export class FakeAIVendor implements AiVendorPort {
 	async generateText(request: AiTextRequest): Promise<AiTextResult> {
 		this.requests.push(request)
 		return this.respond(request)
+	}
+
+	async streamText(request: AiTextRequest, stream: AiStream): Promise<AiTextResult> {
+		const result = await this.generateText(request)
+		stream.onText(result.text)
+		return result
 	}
 }
 

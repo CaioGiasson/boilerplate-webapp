@@ -18,7 +18,7 @@ describe('SummarizeText', () => {
 		const result = await new SummarizeText(buildAiPort(summarize)).run({ userId: 'u1', text: 'texto longo' })
 
 		expect(result).toEqual({ summary: 'resumo' })
-		expect(summarize).toHaveBeenCalledWith('texto longo', { userId: 'u1' })
+		expect(summarize).toHaveBeenCalledWith('texto longo', { userId: 'u1', stream: undefined })
 	})
 
 	it('valida usuário e texto antes de chamar a IA', async () => {

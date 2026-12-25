@@ -37,5 +37,5 @@ No Kubernetes, um `preStop` com `sleep 5` dá tempo de o balanceador parar de ma
 - `npm run dev`: o Next encerra o servidor em 100 ms, sem esperar o job. O aviso `ERR_SERVER_NOT_RUNNING` no Ctrl+C é esperado.
 - Trabalho agendado com `after()` do Next: o app não o espera.
 - Com o banco fora do ar, a consulta do worker pode segurar a saída até o limite.
-- Resposta que não termina (SSE, WebSocket) segura a saída até o limite.
+- Resposta em partes (IA) termina antes da saída se couber no limite; a que não couber é cortada, e quem lê vê a conexão cair. Conexão que não termina (WebSocket) segura a saída até o limite.
 - Os jobs de cron são processos separados (`scripts/cron/`).

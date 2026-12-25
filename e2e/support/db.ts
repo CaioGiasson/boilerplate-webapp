@@ -20,6 +20,34 @@ export async function setRole(email: string, role: 'USER' | 'ADMIN'): Promise<vo
 	await prismaClient().user.updateMany({ where: { email }, data: { role } })
 }
 
+export async function setFeatureFlag(key: string, value: boolean): Promise<void> {
+	await prismaClient().featureFlag.create({ data: { key, value } })
+}
+
+export async function findAiLogs(email: string) {
+	return prismaClient().aiLog.findMany({ where: { userId: await userIdOf(email) } })
+}
+
+/** Consumo de IA já registrado, para testar a cota sem gerar textos. */
+export async function spendAiTokens(email: string, tokenCost: number): Promise<void> {
+	await prismaClient().aiLog.create({
+		data: {
+			userId: await userIdOf(email),
+			query: 'summarize',
+			vendor: 'anthropic',
+			model: 'e2e',
+			prompt: '',
+			response: '',
+			tokenCost,
+			latencyMs: 1,
+		},
+	})
+}
+
+async function userIdOf(email: string): Promise<string> {
+	return (await prismaClient().user.findFirstOrThrow({ where: { email }, select: { id: true } })).id
+}
+
 /** A fila é global e o banco é só dos testes: os testes de jobs começam e terminam com ela vazia. */
 export async function deleteJobs(): Promise<void> {
 	await prismaClient().job.deleteMany({})
@@ -41,6 +69,7 @@ export async function deleteE2eUsers(): Promise<void> {
 	if (ids.length === 0) return
 	await prismaClient().twoFactorRecoveryCode.deleteMany({ where: { userId: { in: ids } } })
 	await prismaClient().activeSession.deleteMany({ where: { userId: { in: ids } } })
+	await prismaClient().aiLog.deleteMany({ where: { userId: { in: ids } } })
 	await prismaClient().notification.deleteMany({ where: { userId: { in: ids } } })
 	await prismaClient().auditEvent.deleteMany({
 		where: { OR: [{ actorId: { in: ids } }, { targetUserId: { in: ids } }] },

@@ -26,13 +26,13 @@ export function HomePageClient() {
 					<div className="mt-4 flex flex-wrap gap-3">
 						<Link
 							href="/profile"
-							className="text-sm font-medium text-primary underline-offset-4 hover:underline"
+							className="touch-target relative text-sm font-medium text-primary underline-offset-4 hover:underline"
 						>
 							{tNav('profile')}
 						</Link>
 						<Link
 							href="/config"
-							className="text-sm font-medium text-primary underline-offset-4 hover:underline"
+							className="touch-target relative text-sm font-medium text-primary underline-offset-4 hover:underline"
 						>
 							{tNav('settings')}
 						</Link>
@@ -44,13 +44,13 @@ export function HomePageClient() {
 					<div className="mt-4 flex flex-wrap gap-3">
 						<Link
 							href="/login"
-							className="text-sm font-medium text-primary underline-offset-4 hover:underline"
+							className="touch-target relative text-sm font-medium text-primary underline-offset-4 hover:underline"
 						>
 							{tNav('signIn')}
 						</Link>
 						<Link
 							href="/register"
-							className="text-sm font-medium text-primary underline-offset-4 hover:underline"
+							className="touch-target relative text-sm font-medium text-primary underline-offset-4 hover:underline"
 						>
 							{tNav('signUp')}
 						</Link>

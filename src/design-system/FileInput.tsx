@@ -43,7 +43,7 @@ export function FileInput({
 				accept={accept}
 				disabled={disabled}
 				data-testid={testId}
-				className="flex h-10 w-full cursor-pointer rounded-md border border-input bg-background px-3 py-2 text-sm file:mr-3 file:rounded-md file:border-0 file:bg-primary file:px-3 file:py-1 file:text-sm file:font-medium file:text-primary-foreground"
+				className="flex h-10 pointer-coarse:h-11 w-full cursor-pointer rounded-md border border-input bg-background px-3 py-2 text-sm file:mr-3 file:rounded-md file:border-0 file:bg-primary file:px-3 file:py-1 file:text-sm file:font-medium file:text-primary-foreground"
 				onChange={(event) => {
 					const file = event.target.files?.[0] ?? null
 					setFileName(file?.name ?? null)

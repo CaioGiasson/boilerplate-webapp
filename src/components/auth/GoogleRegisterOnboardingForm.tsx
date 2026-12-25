@@ -128,7 +128,7 @@ export function GoogleRegisterOnboardingForm() {
 					}}
 					data-testid="google-register-birth-date"
 				/>
-				<label className="flex items-start gap-2 text-sm">
+				<label className="flex items-start gap-2 text-sm pointer-coarse:py-3">
 					<input
 						type="checkbox"
 						required
@@ -155,7 +155,7 @@ export function GoogleRegisterOnboardingForm() {
 						})}
 					</span>
 				</label>
-				<label className="flex items-start gap-2 text-sm">
+				<label className="flex items-start gap-2 text-sm pointer-coarse:py-3">
 					<input
 						type="checkbox"
 						required

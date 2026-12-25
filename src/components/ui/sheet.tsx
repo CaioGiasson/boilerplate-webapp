@@ -50,7 +50,7 @@ const SheetContent = React.forwardRef<React.ElementRef<typeof DialogPrimitive.Co
 				<DialogPrimitive.Title className="sr-only">{title}</DialogPrimitive.Title>
 				<DialogPrimitive.Description className="sr-only">{title}</DialogPrimitive.Description>
 				{children}
-				<DialogPrimitive.Close className="absolute top-3 left-[4.5rem] rounded-md border border-border bg-surface p-2 text-foreground shadow">
+				<DialogPrimitive.Close className="touch-target absolute top-3 left-[4.5rem] rounded-md border border-border bg-surface p-2 text-foreground shadow">
 					<X className="h-4 w-4" />
 					<span className="sr-only">{closeLabel}</span>
 				</DialogPrimitive.Close>

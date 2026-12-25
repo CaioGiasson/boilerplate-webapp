@@ -70,7 +70,7 @@ export function TagsInput({
 			) : null}
 			<div
 				className={cn(
-					'flex min-h-10 w-full flex-wrap items-center gap-1.5 rounded-md border border-input bg-background px-2 py-1.5 focus-within:ring-2 focus-within:ring-ring',
+					'flex min-h-10 pointer-coarse:min-h-11 w-full flex-wrap items-center gap-1.5 rounded-md border border-input bg-background px-2 py-1.5 focus-within:ring-2 focus-within:ring-ring',
 					error && 'border-destructive focus-within:ring-destructive',
 					disabled && 'opacity-50'
 				)}
@@ -78,13 +78,13 @@ export function TagsInput({
 				{value.map((tag) => (
 					<span
 						key={tag}
-						className="inline-flex items-center gap-1 rounded-full bg-muted px-2 py-0.5 text-xs font-medium text-foreground"
+						className="inline-flex pointer-coarse:min-h-11 items-center gap-1 rounded-full bg-muted px-2 py-0.5 text-xs font-medium text-foreground"
 						data-testid={`${testId ?? 'tags'}-chip`}
 					>
 						{tag}
 						<button
 							type="button"
-							className="rounded-full p-0.5 hover:bg-background/80"
+							className="touch-target relative rounded-full p-0.5 hover:bg-background/80"
 							aria-label={`Remove ${tag}`}
 							disabled={disabled}
 							onClick={() => removeTag(tag)}
@@ -100,7 +100,7 @@ export function TagsInput({
 					maxLength={maxTagLength}
 					placeholder={value.length === 0 ? placeholder : undefined}
 					data-testid={testId}
-					className="min-w-24 flex-1 bg-transparent px-1 py-0.5 text-sm text-foreground outline-none placeholder:text-muted-foreground"
+					className="min-w-24 pointer-coarse:min-h-11 flex-1 bg-transparent px-1 py-0.5 text-sm pointer-coarse:text-base text-foreground outline-none placeholder:text-muted-foreground"
 					onChange={(event) => setDraft(event.target.value)}
 					onKeyDown={(event) => {
 						if (event.key === ' ' || event.key === ',' || event.key === 'Enter') {

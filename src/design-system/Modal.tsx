@@ -74,7 +74,7 @@ export function Modal({
 								</DialogPrimitive.Description>
 							) : null}
 						</div>
-						<DialogPrimitive.Close className="inline-flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none">
+						<DialogPrimitive.Close className="touch-target relative inline-flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none">
 							<X className="size-4" aria-hidden />
 							<span className="sr-only">{closeLabel}</span>
 						</DialogPrimitive.Close>

@@ -172,7 +172,10 @@ function ResetPasswordFormContent() {
 					</p>
 				) : null}
 				<p className="text-center text-sm text-muted-foreground">
-					<Link href="/login" className="font-medium text-primary underline-offset-4 hover:underline">
+					<Link
+						href="/login"
+						className="touch-target relative font-medium text-primary underline-offset-4 hover:underline"
+					>
 						{t('backToLogin')}
 					</Link>
 				</p>

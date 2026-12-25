@@ -24,7 +24,7 @@ function secondsUntil(iso: string): number {
 
 /**
  * Faixa no topo de toda tela enquanto a sessão é de impersonamento. Fica no fluxo e publica a própria altura
- * em `--app-banner-h` para o shell descontar do `100vh`. Ao zerar o tempo, relê a sessão até o servidor encerrá-la.
+ * em `--app-banner-h` para o shell descontar do `100dvh`. Ao zerar o tempo, relê a sessão até o servidor encerrá-la.
  */
 export function ImpersonationBanner() {
 	const t = useTranslations('impersonation')

@@ -41,6 +41,7 @@ export async function deleteE2eUsers(): Promise<void> {
 	if (ids.length === 0) return
 	await prismaClient().twoFactorRecoveryCode.deleteMany({ where: { userId: { in: ids } } })
 	await prismaClient().activeSession.deleteMany({ where: { userId: { in: ids } } })
+	await prismaClient().notification.deleteMany({ where: { userId: { in: ids } } })
 	await prismaClient().auditEvent.deleteMany({
 		where: { OR: [{ actorId: { in: ids } }, { targetUserId: { in: ids } }] },
 	})

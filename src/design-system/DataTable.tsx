@@ -67,7 +67,11 @@ export function DataTable<T>({
 	const showEmpty = !loading && rows.length === 0 && emptyState != null
 
 	return (
-		<div className={cn('w-full overflow-x-auto rounded-lg border border-border', className)} data-testid={testId}>
+		// `relative`: sem ele, o texto `sr-only` das colunas escapa da rolagem e alarga a página.
+		<div
+			className={cn('relative w-full overflow-x-auto rounded-lg border border-border', className)}
+			data-testid={testId}
+		>
 			<table className="w-full border-collapse text-sm" aria-busy={loading}>
 				<caption className="sr-only">{caption}</caption>
 				<thead className="bg-muted/50">
@@ -97,7 +101,7 @@ export function DataTable<T>({
 									{column.sortable ? (
 										<button
 											type="button"
-											className="inline-flex cursor-pointer items-center gap-1 rounded-sm font-medium hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+											className="inline-flex cursor-pointer items-center gap-1 rounded-sm pointer-coarse:min-h-11 pointer-coarse:min-w-11 font-medium hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
 											onClick={() => onSortChange?.(nextSort(sort, column.id))}
 										>
 											{column.header}

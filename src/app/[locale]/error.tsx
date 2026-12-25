@@ -18,7 +18,7 @@ export default function LocaleError({ error, reset }: LocaleErrorProps) {
 	}, [error])
 
 	return (
-		<main className="flex min-h-[50vh] flex-col items-center justify-center gap-4 px-6 text-center">
+		<main className="flex min-h-[50dvh] flex-col items-center justify-center gap-4 px-6 text-center">
 			<Title as="h1">{t('title')}</Title>
 			<p className="max-w-md text-muted-foreground">{t('description')}</p>
 			<div className="flex flex-wrap items-center justify-center gap-3">

@@ -244,7 +244,7 @@ export function RegisterForm() {
 						setPasswordConfirmationError(value && value !== password ? t('passwordMismatch') : null)
 					}}
 				/>
-				<label className="flex items-start gap-2 text-sm">
+				<label className="flex items-start gap-2 text-sm pointer-coarse:py-3">
 					<input
 						type="checkbox"
 						required
@@ -271,7 +271,7 @@ export function RegisterForm() {
 						})}
 					</span>
 				</label>
-				<label className="flex items-start gap-2 text-sm">
+				<label className="flex items-start gap-2 text-sm pointer-coarse:py-3">
 					<input
 						type="checkbox"
 						required

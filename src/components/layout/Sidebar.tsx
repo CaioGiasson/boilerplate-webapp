@@ -113,7 +113,7 @@ export function Sidebar({ className, onNavigate }: SidebarProps) {
 			<Link
 				href="/"
 				onClick={onNavigate}
-				className="mb-4 flex h-10 w-10 items-center justify-center rounded-md bg-primary font-semibold text-primary-foreground"
+				className="touch-target relative mb-4 flex h-10 w-10 items-center justify-center rounded-md bg-primary font-semibold text-primary-foreground"
 				aria-label={tApp('name')}
 				data-testid="sidebar-logo"
 			>

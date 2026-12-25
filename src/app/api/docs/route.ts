@@ -1,9 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { SWAGGER_UI_BASE_URL } from '@/config/securityHeaders'
 import { swaggerGateResponse } from '@/utils/swaggerAccess'
 
 export const runtime = 'nodejs'
-
-const SWAGGER_UI_VERSION = '5.18.2'
 
 function swaggerHtml(): string {
 	return `<!DOCTYPE html>
@@ -13,14 +12,14 @@ function swaggerHtml(): string {
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <meta name="robots" content="noindex,nofollow" />
   <title>App API Docs</title>
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/swagger-ui-dist@${SWAGGER_UI_VERSION}/swagger-ui.css" />
+  <link rel="stylesheet" href="${SWAGGER_UI_BASE_URL}swagger-ui.css" />
   <style>
     body { margin: 0; background: #fafafa; }
   </style>
 </head>
 <body>
   <div id="swagger-ui"></div>
-  <script src="https://cdn.jsdelivr.net/npm/swagger-ui-dist@${SWAGGER_UI_VERSION}/swagger-ui-bundle.js" crossorigin></script>
+  <script src="${SWAGGER_UI_BASE_URL}swagger-ui-bundle.js" crossorigin></script>
   <script>
     window.ui = SwaggerUIBundle({
       url: '/api/docs/openapi',
@@ -29,7 +28,8 @@ function swaggerHtml(): string {
       docExpansion: 'list',
       defaultModelsExpandDepth: 1,
       persistAuthorization: false,
-      tryItOutEnabled: true
+      tryItOutEnabled: true,
+      validatorUrl: null
     });
   </script>
 </body>

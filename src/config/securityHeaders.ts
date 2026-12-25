@@ -8,7 +8,11 @@ export type SecurityHeaderEnv = {
 	spacesEndpoint?: string
 	spacesBucket?: string
 	spacesPublicBaseUrl?: string
+	hstsIncludeSubDomains?: boolean
 }
+
+/** Versão fixa: a CSP do Swagger libera só este caminho do CDN. */
+export const SWAGGER_UI_BASE_URL = 'https://cdn.jsdelivr.net/npm/swagger-ui-dist@5.18.2/'
 
 const PERMISSIONS_POLICY = [
 	'accelerometer=()',
@@ -64,30 +68,47 @@ export function spacesImageSrcOrigins(env: SecurityHeaderEnv = {}): string[] {
 	return uniqueOrigins(origins)
 }
 
-export function buildContentSecurityPolicyReportOnly(env: SecurityHeaderEnv = {}): string {
-	const nodeEnv = env.nodeEnv ?? process.env.NODE_ENV
-	const isDev = nodeEnv === 'development'
-	const imgSrc = ["'self'", 'data:', 'blob:', ...spacesImageSrcOrigins(env)].join(' ')
-	const scriptSrc = isDev ? "'self' 'unsafe-inline' 'unsafe-eval'" : "'self' 'unsafe-inline'"
-	const connectSrc = isDev ? "'self' ws: wss:" : "'self'"
+type CspDirectives = Record<string, string[]>
 
-	return [
-		"default-src 'self'",
-		`script-src ${scriptSrc}`,
-		"style-src 'self' 'unsafe-inline'",
-		`img-src ${imgSrc}`,
-		"font-src 'self' data:",
-		`connect-src ${connectSrc}`,
-		"object-src 'none'",
-		"base-uri 'self'",
-		"form-action 'self'",
-		"frame-ancestors 'none'",
-		"worker-src 'self' blob:",
-	].join('; ')
+function serializeCsp(directives: CspDirectives): string {
+	return Object.entries(directives)
+		.map(([name, sources]) => [name, ...sources].join(' '))
+		.join('; ')
 }
 
-export function buildEnforcedContentSecurityPolicy(): string {
-	return "frame-ancestors 'none'"
+function cspDirectives(env: SecurityHeaderEnv): CspDirectives {
+	const isDev = (env.nodeEnv ?? process.env.NODE_ENV) === 'development'
+	return {
+		'default-src': ["'self'"],
+		// `unsafe-inline`: o Next hidrata com scripts inline. Trocar por nonce tornaria todas as páginas dinâmicas.
+		'script-src': ["'self'", "'unsafe-inline'", ...(isDev ? ["'unsafe-eval'"] : [])],
+		'style-src': ["'self'", "'unsafe-inline'"],
+		'img-src': ["'self'", 'data:', 'blob:', ...spacesImageSrcOrigins(env)],
+		'font-src': ["'self'", 'data:'],
+		'connect-src': ["'self'", ...(isDev ? ['ws:', 'wss:'] : [])],
+		'object-src': ["'none'"],
+		'base-uri': ["'self'"],
+		'form-action': ["'self'"],
+		'frame-ancestors': ["'none'"],
+		'worker-src': ["'self'", 'blob:'],
+	}
+}
+
+/** Origem nova (script, imagem, API de terceiro) entra aqui: o navegador bloqueia o que não estiver na lista. */
+export function buildContentSecurityPolicy(env: SecurityHeaderEnv = {}): string {
+	return serializeCsp(cspDirectives(env))
+}
+
+/** Só para a página do Swagger (`/api/docs`), que carrega a interface de `SWAGGER_UI_BASE_URL`. */
+export function buildSwaggerHeaders(env: SecurityHeaderEnv = {}): SecurityHeader[] {
+	const directives = cspDirectives(env)
+	directives['script-src'].push(SWAGGER_UI_BASE_URL)
+	directives['style-src'].push(SWAGGER_UI_BASE_URL)
+	return withCsp(buildSecurityHeaders(env), serializeCsp(directives))
+}
+
+function withCsp(headers: SecurityHeader[], value: string): SecurityHeader[] {
+	return headers.map((header) => (header.key === 'Content-Security-Policy' ? { ...header, value } : header))
 }
 
 /**
@@ -95,34 +116,31 @@ export function buildEnforcedContentSecurityPolicy(): string {
  * troca `DENY`/`frame-ancestors 'none'` por `SAMEORIGIN`/`frame-ancestors 'self'`. O resto da política é mantido.
  */
 export function buildSameOriginFrameableHeaders(env: SecurityHeaderEnv = {}): SecurityHeader[] {
-	return buildSecurityHeaders(env).map((header) => {
-		if (header.key === 'X-Frame-Options') {
-			return { ...header, value: 'SAMEORIGIN' }
-		}
-		if (header.key.startsWith('Content-Security-Policy')) {
-			return { ...header, value: header.value.replace("frame-ancestors 'none'", "frame-ancestors 'self'") }
-		}
-		return header
-	})
+	const csp = serializeCsp({ ...cspDirectives(env), 'frame-ancestors': ["'self'"] })
+	return withCsp(buildSecurityHeaders(env), csp).map((header) =>
+		header.key === 'X-Frame-Options' ? { ...header, value: 'SAMEORIGIN' } : header
+	)
 }
 
+/** Vão em toda resposta, pelo `next.config.ts`. O Next grava estes valores no **build**. */
 export function buildSecurityHeaders(env: SecurityHeaderEnv = {}): SecurityHeader[] {
-	const nodeEnv = env.nodeEnv ?? process.env.NODE_ENV
-	const headers: SecurityHeader[] = [
+	return [
 		{ key: 'X-Content-Type-Options', value: 'nosniff' },
 		{ key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
 		{ key: 'Permissions-Policy', value: PERMISSIONS_POLICY },
 		{ key: 'X-Frame-Options', value: 'DENY' },
-		{ key: 'Content-Security-Policy', value: buildEnforcedContentSecurityPolicy() },
-		{ key: 'Content-Security-Policy-Report-Only', value: buildContentSecurityPolicyReportOnly(env) },
+		{ key: 'Content-Security-Policy', value: buildContentSecurityPolicy(env) },
 	]
+}
 
-	if (nodeEnv !== 'development') {
-		headers.unshift({
-			key: 'Strict-Transport-Security',
-			value: 'max-age=31536000; includeSubDomains',
-		})
-	}
-
-	return headers
+/**
+ * Vão nas páginas, pelo `src/proxy.ts`, que lê o ambiente a cada requisição e vale mais que o `next.config.ts`. A
+ * imagem Docker é construída sem saber o domínio das imagens nem se os subdomínios têm HTTPS. O HSTS fica só aqui: o
+ * navegador guarda o último valor recebido, então duas origens com valores diferentes se desfariam.
+ */
+export function buildPageSecurityHeaders(env: SecurityHeaderEnv = {}): SecurityHeader[] {
+	const headers = [{ key: 'Content-Security-Policy', value: buildContentSecurityPolicy(env) }]
+	if ((env.nodeEnv ?? process.env.NODE_ENV) === 'development') return headers
+	const subDomains = env.hstsIncludeSubDomains ? '; includeSubDomains' : ''
+	return [...headers, { key: 'Strict-Transport-Security', value: `max-age=31536000${subDomains}` }]
 }

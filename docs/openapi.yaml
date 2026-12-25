@@ -16,8 +16,8 @@ info:
     contact:
         name: App
 servers:
-    - url: http://localhost:3000
-      description: Dev local
+    - url: /
+      description: O servidor que publica esta página
 tags:
     - name: health
     - name: docs

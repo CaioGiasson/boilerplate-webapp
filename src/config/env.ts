@@ -144,6 +144,7 @@ export function validateEnv(): void {
 	assertEmailConfig(getEmailConfig())
 	assertAppBaseUrl()
 	getTrustedProxy()
+	getHstsIncludeSubDomains()
 	assertAiConfig(getAiConfig())
 	assertVapidConfig(process.env)
 	assertTwoFactorConfig(process.env)
@@ -385,6 +386,15 @@ export function getTrustedProxy(env: NodeJS.ProcessEnv = process.env): TrustedPr
 		throw new Error(`TRUSTED_PROXY must be one of: ${TRUSTED_PROXIES.join(', ')} (got "${raw}")`)
 	}
 	return proxy
+}
+
+/** HSTS também nos subdomínios. Desligado por padrão: obrigaria HTTPS em todo subdomínio, até nos de outros sistemas. */
+export function getHstsIncludeSubDomains(env: NodeJS.ProcessEnv = process.env): boolean {
+	const raw = env.HSTS_INCLUDE_SUBDOMAINS?.trim().toLowerCase() || 'false'
+	if (raw !== 'true' && raw !== 'false') {
+		throw new Error(`HSTS_INCLUDE_SUBDOMAINS must be true or false (got "${raw}")`)
+	}
+	return raw === 'true'
 }
 
 const LOOPBACK_HOSTNAMES = new Set(['localhost', '127.0.0.1', '[::1]'])

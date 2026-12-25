@@ -6,6 +6,7 @@ import {
 	assertAiConfig,
 	assertVapidConfig,
 	getPushAllowedHostSuffixes,
+	getHstsIncludeSubDomains,
 	getTrustedProxy,
 	getVapidConfig,
 	assertEmailConfig,
@@ -220,6 +221,18 @@ describe('getTrustedProxy', () => {
 		const originalEnv = { ...process.env }
 		stubRequiredEnv({ TRUSTED_PROXY: 'nginx' })
 		expect(() => validateEnv()).toThrow('TRUSTED_PROXY')
+		process.env = originalEnv
+	})
+})
+
+describe('getHstsIncludeSubDomains', () => {
+	it('é false por padrão e só aceita true ou false, também no boot', () => {
+		const env = (value?: string) => ({ HSTS_INCLUDE_SUBDOMAINS: value }) as unknown as NodeJS.ProcessEnv
+		expect(getHstsIncludeSubDomains(env())).toBe(false)
+		expect(getHstsIncludeSubDomains(env(' True '))).toBe(true)
+		const originalEnv = { ...process.env }
+		stubRequiredEnv({ HSTS_INCLUDE_SUBDOMAINS: 'sim' })
+		expect(() => validateEnv()).toThrow('HSTS_INCLUDE_SUBDOMAINS must be true or false')
 		process.env = originalEnv
 	})
 })

@@ -1,6 +1,10 @@
 import type { NextConfig } from 'next'
 import createNextIntlPlugin from 'next-intl/plugin'
-import { buildSameOriginFrameableHeaders, buildSecurityHeaders } from './src/config/securityHeaders'
+import {
+	buildSameOriginFrameableHeaders,
+	buildSecurityHeaders,
+	buildSwaggerHeaders,
+} from './src/config/securityHeaders'
 
 const withNextIntl = createNextIntlPlugin('./src/i18n/request.ts')
 
@@ -25,6 +29,10 @@ const nextConfig: NextConfig = {
 			{
 				source: '/:path*',
 				headers: security,
+			},
+			{
+				source: '/api/docs',
+				headers: buildSwaggerHeaders(securityEnv),
 			},
 			{
 				// Static public assets (CACHE-02) — not personalized HTML/API

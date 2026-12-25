@@ -1,43 +1,52 @@
-# Prisma index migrations
+# Índices do MongoDB
 
-Notes for operators when applying schema index changes (e.g. DATA-02 File indexes, DATA-04 `hideFromGlobalMosaic`).
-
-## Apply schema
+## Aplicar o schema
 
 ```bash
 npm run prisma:push
 ```
 
-Review the Prisma diff before confirming in production. Index builds on large Mongo collections may take minutes and add load — prefer maintenance window or staging first.
+Altera o banco: confira para onde o `DATABASE_URL` aponta. O comando cria as coleções e os índices de `prisma/models/`, **apaga os índices que não estão no schema** e, no fim, roda o `db:ensure-indexes`. Em coleção grande, criar índice leva minutos e pesa no banco: prefira um horário de pouco uso.
 
-## DATA-02 — `File` indexes
+Na VM, `./app.sh update` já faz os dois passos.
 
-Added to `prisma/models/file.prisma`:
+## Índices que o Prisma não declara
 
-- `@@index([ownerId, status])` — orphan jobs, quota by owner, published listings
-- `@@index([status])` — retention / orphan sweeps by status
+O Prisma não declara no MongoDB:
 
-No data backfill required; Mongo creates indexes on existing documents.
+- **TTL** (`expireAfterSeconds`): o banco apaga o documento sozinho depois de um prazo;
+- **parcial** (`partialFilterExpression`): vale só para parte dos documentos, como um único que ignora quem não tem o campo.
 
-## DATA-04 — `User.hideFromGlobalMosaic`
+Eles ficam em `scripts/lib/extraIndexes.cjs`. O boilerplate não traz nenhum. Exemplo:
 
-After `prisma:push`, run the backfill so existing opt-outs match `settings.appearInGlobalMosaic`:
-
-```bash
-npm run backfill:hide-from-global-mosaic
+```js
+const EXTRA_INDEXES = [
+	{ collection: 'Coupon', name: 'Coupon_expiresAt_ttl', key: { expiresAt: 1 }, expireAfterSeconds: 0 },
+	{
+		collection: 'User',
+		name: 'User_document_unique',
+		key: { document: 1 },
+		unique: true,
+		partialFilterExpression: { document: { $type: 'string' } },
+	},
+]
 ```
 
-Deploy order: **push schema → backfill → deploy app** (app reads the denormalized field).
+`collection` é o nome da coleção no banco. Não declare no schema outro índice com a mesma chave.
 
-## Image text search (product decision)
+```bash
+npm run db:ensure-indexes
+```
 
-`ImageRepository.search` uses case-insensitive `contains` on `title` / `description` (regex under the hood on Mongo). This is acceptable for early scale and short queries. If search becomes hot or catalogs grow large:
+- Só cria o que falta, e pode rodar quantas vezes quiser. Não apaga nem altera índice.
+- Se um índice falha, os outros são criados mesmo assim, e o comando termina com erro e diz o que fazer.
+- Tirar um índice da lista não o apaga do banco. O próximo `prisma:push` apaga o TTL; o parcial, só com `db.<coleção>.dropIndex('<nome>')`.
+- Mudou as opções de um índice parcial? Apague o antigo antes, do mesmo jeito.
+- O TTL não existe entre o `prisma:push` e a recriação, alguns segundos depois. Nada se perde: o que venceu é apagado em seguida.
+- O TTL apaga direto no banco, sem passar pelo app: não serve para o que tem arquivo ou outro registro junto. Para isso existe o [`retention-purge`](retention.md).
 
-1. **Short term:** keep `contains`, require minimum query length, cap result pages (already cursor-paginated).
-2. **Medium term:** MongoDB Atlas Search or dedicated search service — out of scope unless product accepts external dependency.
+## Conferir
 
-Document any change in `PERFORMANCE-ASSESSMENT.md` DATA-02 notes.
+No `mongosh`, `db.User.getIndexes()` lista os índices da coleção.
 
-## Verify indexes (optional)
-
-In `mongosh`, `db.File.getIndexes()` and `db.User.getIndexes()` should list the new keys after push.
+Veja também: [o que muda no Prisma com MongoDB](../guidelines/PRISMA_MONGODB.md).

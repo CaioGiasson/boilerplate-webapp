@@ -6,6 +6,7 @@ O que muda para quem usa ou opera o app, por versão. Processo: [`docs/operators
 
 ### Adicionado
 
+- Índices TTL e parciais, que o Prisma não declara no MongoDB: liste em `scripts/lib/extraIndexes.cjs`. `npm run db:ensure-indexes` cria os que faltam e já roda no fim do `prisma:push` e do deploy na VM ([`docs/operators/prisma-indexes.md`](docs/operators/prisma-indexes.md)).
 - Erros 403, 404, 409 e 429 aceitam código próprio e um `data` opcional, que chega à tela em `ApiClientError`. As respostas atuais não mudam ([`docs/guidelines/ERRORS_AND_VALIDATION.md`](docs/guidelines/ERRORS_AND_VALIDATION.md#código-próprio-e-data)).
 - Fila de jobs com tarefas periódicas (um executor por vez, com várias instâncias), adiamento que não conta como falha e limite por tipo ([`docs/operators/jobs.md`](docs/operators/jobs.md#tarefas-periódicas)).
 - E-mails com a marca do projeto, em HTML e texto simples, nos três idiomas; antes, quase todos saíam só em inglês. Nome, cores, logo e textos em `src/constants/` ([`docs/operators/email.md`](docs/operators/email.md#aparência-e-textos)).

@@ -50,4 +50,5 @@ const run = (command, args, env = {}) =>
 
 if (run('npm', ['run', 'prisma-merge']).status !== 0) process.exit(1)
 const push = run('npx', ['prisma', 'db', 'push', '--skip-generate'], { DATABASE_URL: databaseUrl })
-process.exit(push.status ?? 1)
+if (push.status !== 0) process.exit(push.status ?? 1)
+process.exit(run('node', ['scripts/ensure-indexes.mjs'], { DATABASE_URL: databaseUrl }).status ?? 1)

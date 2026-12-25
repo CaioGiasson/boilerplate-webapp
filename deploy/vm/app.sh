@@ -101,8 +101,12 @@ start_database() {
 	compose "${1:-}" up -d --wait --wait-timeout 180 mongo1
 }
 
+# O `db push` apaga os índices TTL por não estarem no schema, e o script os recria. Versão antiga pode não ter o script.
 sync_schema() {
-	compose "$1" run --rm --no-deps -T app node_modules/.bin/prisma db push --skip-generate
+	compose "$1" run --rm --no-deps -T app sh -ec '
+		node_modules/.bin/prisma db push --skip-generate
+		[ ! -f scripts/ensure-indexes.mjs ] || node scripts/ensure-indexes.mjs
+	'
 }
 
 # Ao voltar de versão o app vem primeiro. Os índices que a versão nova tirou voltam em seguida, se os dados deixarem.

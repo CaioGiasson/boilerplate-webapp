@@ -37,7 +37,7 @@ const file = await uploadFile(input.files[0], { onProgress: (sent) => setProgres
 
 Vão dois arquivos por vez (`UPLOADS_PER_USER`, em `src/constants/uploadLimits.ts`, o mesmo número que o servidor aceita nas rotas de imagem). A falha de um não para os outros. Sair da tela cancela o que não terminou.
 
-Para enviar a uma rota sua, use a fila com outra função: `useUploadQueue(upload)`, em que `upload(file, { onProgress, signal })` devolve uma `Promise`, e mostre com `UploadList`, do design system.
+Para enviar a uma rota sua, use a fila com outra função: `useUploadQueue(upload)`, em que `upload(file, { onProgress, signal })` devolve uma `Promise`. Rota com `withUploadSlot` pode responder 429 logo depois de um cancelamento: chame-a com `postWhenAllowed`, de `src/lib/files-client.ts`, que espera e repete. E mostre com `UploadList`, do design system.
 
 O boilerplate não tem tela que use o envio; `/ds-components` mostra a lista com envio simulado.
 
@@ -60,7 +60,7 @@ A URL de envio nunca alcança o endereço final, então o arquivo publicado não
 
 `uploadFile` ainda lança `ABORTED` quando a pessoa cancela. Trate `error.code` antes de chamar `notifyApiError`: para ele, todo 403 é sessão vencida, inclusive o de cota cheia.
 
-Reserva de envio abandonado sai da cota depois de 1 hora. São até 60 chamadas por minuto por pessoa, duas por arquivo. Passando disso, `uploadFile` espera o prazo que o servidor informa e continua.
+Envio que falha ou é cancelado devolve a reserva na hora (`DELETE /api/v1/files/uploads/{id}`, chamado por `uploadFile`); sem conexão, ela sai da cota em 1 hora. São até 60 chamadas por minuto por pessoa, duas por arquivo. Passando disso, `uploadFile` espera o prazo que o servidor informa e continua.
 
 ## Tipos aceitos
 
@@ -69,6 +69,7 @@ PDF até 50 MB e MP4 até 200 MB, em `src/constants/directUpload.ts`. Para aceit
 ## Limites
 
 - A cota vale para o que está publicado ou reservado. O que foi enviado e não publicado pode ocupar o bucket até o `retention-purge` passar, depois de 1 dia.
+- Se a pessoa cancela no instante da confirmação, ou a conexão cai e não volta durante ela, o arquivo pode ficar publicado sem que a tela receba o `id`. `uploadFile` repete a confirmação duas vezes para reduzir o caso. Ele aparece em `File` como `published`.
 - A conferência é do começo do arquivo: garante o tipo, não que o conteúdo seja seguro. Não há antivírus nem moderação.
 - Os metadados do arquivo (autor de um PDF, local de um vídeo) são mantidos.
 - Todo arquivo sai como download (`Content-Disposition: attachment`).

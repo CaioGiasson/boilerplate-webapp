@@ -1862,6 +1862,35 @@ paths:
                 '429':
                     $ref: '#/components/responses/RateLimited'
 
+    /api/v1/files/uploads/{id}:
+        delete:
+            tags: [files]
+            summary: Desistir de um envio não confirmado
+            description: Apaga o que chegou e devolve a reserva à cota. Arquivo já publicado fica como está.
+            security:
+                - SessionCookie: []
+            parameters:
+                - $ref: '#/components/parameters/OriginHeader'
+                - name: id
+                  in: path
+                  required: true
+                  schema: { type: string }
+            responses:
+                '204':
+                    description: Sem corpo
+                '401':
+                    $ref: '#/components/responses/Unauthorized'
+                '403':
+                    $ref: '#/components/responses/InvalidOrigin'
+                '404':
+                    description: Envio inexistente ou de outra pessoa
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/ApiError'
+                '429':
+                    $ref: '#/components/responses/RateLimited'
+
     /api/v1/files/uploads/{id}/complete:
         post:
             tags: [files]

@@ -76,7 +76,7 @@ export class UploadQueue<T> {
 		} catch (error) {
 			this.update(id, { status: 'failed', error })
 		} finally {
-			// Só aqui, e não ao cancelar: até a chamada terminar, ela ocupa uma vaga também no servidor.
+			// Só aqui, e não ao cancelar: a chamada anterior ainda pode estar se encerrando.
 			this.running.delete(id)
 			this.startNext()
 		}

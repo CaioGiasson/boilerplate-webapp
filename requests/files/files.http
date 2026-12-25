@@ -20,3 +20,8 @@ Content-Type: application/pdf
 ### Check and publish the file
 POST {{baseUrl}}/api/v1/files/uploads/{{fileId}}/complete
 Origin: {{baseUrl}}
+
+###
+### Give up on an unconfirmed upload
+DELETE {{baseUrl}}/api/v1/files/uploads/{{fileId}}
+Origin: {{baseUrl}}

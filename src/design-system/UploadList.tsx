@@ -38,57 +38,66 @@ export function UploadList({
 	onRetry,
 }: UploadListProps) {
 	const listRef = React.useRef<HTMLUListElement>(null)
+	const done = items.filter((item) => item.status === 'done')
 
 	return (
-		// Continua na página quando vazia: recebe o foco do botão que some.
-		<ul ref={listRef} tabIndex={-1} aria-label={label} className="flex w-full flex-col gap-2 outline-none">
-			{items.map((item) => (
-				<li key={item.id} className="flex items-center gap-2 rounded-md border border-border px-3 py-2">
-					<div className="flex min-w-0 flex-1 flex-col gap-1">
-						<span className="truncate text-sm" title={item.name}>
-							{item.name}
-						</span>
-						{item.status === 'uploading' ? (
-							<ProgressBar name={item.name} progress={item.progress} />
-						) : (
-							<span
-								role={item.status === 'failed' ? 'alert' : undefined}
-								className={
-									item.status === 'failed'
-										? 'text-xs text-destructive'
-										: 'text-xs text-muted-foreground'
-								}
-							>
-								{item.status === 'waiting' && waitingLabel}
-								{item.status === 'done' && doneLabel}
-								{item.status === 'failed' && item.errorMessage}
+		<>
+			<p role="status" aria-atomic={false} className="sr-only">
+				{done.map((item) => (
+					<span key={item.id}>{`${item.name}: ${doneLabel}`}</span>
+				))}
+			</p>
+			{/* Continua na página quando vazia: recebe o foco do botão que some. */}
+			<ul ref={listRef} tabIndex={-1} aria-label={label} className="flex w-full flex-col gap-2 outline-none">
+				{items.map((item) => (
+					<li key={item.id} className="flex items-center gap-2 rounded-md border border-border px-3 py-2">
+						<div className="flex min-w-0 flex-1 flex-col gap-1">
+							<span className="truncate text-sm" title={item.name}>
+								{item.name}
 							</span>
+							{item.status === 'uploading' ? (
+								<ProgressBar name={item.name} progress={item.progress} />
+							) : (
+								<span
+									role={item.status === 'failed' ? 'alert' : undefined}
+									className={
+										item.status === 'failed'
+											? 'text-xs text-destructive'
+											: 'text-xs text-muted-foreground'
+									}
+								>
+									{item.status === 'failed' && <span className="sr-only">{item.name}: </span>}
+									{item.status === 'waiting' && waitingLabel}
+									{item.status === 'done' && doneLabel}
+									{item.status === 'failed' && item.errorMessage}
+								</span>
+							)}
+						</div>
+						{item.status === 'done' && <Icon icon={Check} className="shrink-0 text-emerald-500" />}
+						{item.status === 'failed' && (
+							<IconButton
+								label={retryLabel(item.name)}
+								onClick={() => {
+									listRef.current?.focus()
+									onRetry(item.id)
+								}}
+							>
+								<Icon icon={RotateCcw} />
+							</IconButton>
 						)}
-					</div>
-					{item.status === 'done' && <Icon icon={Check} className="shrink-0 text-emerald-500" />}
-					{item.status === 'failed' && (
 						<IconButton
-							label={retryLabel(item.name)}
+							label={removeLabel(item.name)}
 							onClick={() => {
 								listRef.current?.focus()
-								onRetry(item.id)
+								onRemove(item.id)
 							}}
 						>
-							<Icon icon={RotateCcw} />
+							<Icon icon={X} />
 						</IconButton>
-					)}
-					<IconButton
-						label={removeLabel(item.name)}
-						onClick={() => {
-							listRef.current?.focus()
-							onRemove(item.id)
-						}}
-					>
-						<Icon icon={X} />
-					</IconButton>
-				</li>
-			))}
-		</ul>
+					</li>
+				))}
+			</ul>
+		</>
 	)
 }
 

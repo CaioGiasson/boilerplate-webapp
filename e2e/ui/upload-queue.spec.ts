@@ -12,8 +12,8 @@ test('fila de envio: dois por vez, falha isolada, tentar de novo e cancelar', as
 	await expect(list.getByText('Queued')).toHaveCount(2)
 
 	await page.getByRole('button', { name: 'Remove d.txt' }).click()
-	await expect(list.getByRole('alert')).toHaveText('Upload failed')
-	await expect(list.getByText('Uploaded')).toHaveCount(2)
+	await expect(list.getByRole('alert')).toHaveText('fail.txt: Upload failed')
+	await expect(list.getByText('Uploaded', { exact: true })).toHaveCount(2)
 	await expect(list.getByText('d.txt')).toHaveCount(0)
 
 	await page.getByRole('button', { name: 'Retry fail.txt' }).click()

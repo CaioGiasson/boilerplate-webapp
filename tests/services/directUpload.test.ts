@@ -215,6 +215,32 @@ describe('completeDirectUpload', () => {
 	})
 })
 
+describe('discardDirectUpload', () => {
+	it('apaga o que chegou e libera a reserva; publicado fica como está', async () => {
+		const world = createWorld()
+		const { fileId, key, pendingKey } = await requested(world)
+		world.objects.set(pendingKey, PDF)
+		await world.manager.discardDirectUpload({ ownerId: OWNER_ID, fileId })
+		expect(world.objects.size).toBe(0)
+		expect(world.files[0].status).toBe('orphan')
+
+		Object.assign(world.files[0], { status: 'published' })
+		world.objects.set(key, PDF)
+		await world.manager.discardDirectUpload({ ownerId: OWNER_ID, fileId })
+		expect(world.objects.has(key)).toBe(true)
+		expect(world.files[0].status).toBe('published')
+	})
+
+	it('envio de outra pessoa: 404', async () => {
+		const world = createWorld()
+		const { fileId } = await requested(world)
+		await expect(world.manager.discardDirectUpload({ ownerId: 'outra', fileId })).rejects.toMatchObject({
+			statusCode: 404,
+		})
+		expect(world.files[0].status).toBe('pending')
+	})
+})
+
 it.each([
 	['isom', true],
 	['mp42', true],

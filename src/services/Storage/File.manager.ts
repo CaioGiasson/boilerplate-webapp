@@ -210,10 +210,7 @@ export default class FileManager {
 	 * copiado para outra chave: quem reenviar não troca o que já foi conferido.
 	 */
 	async completeDirectUpload(input: { ownerId: string; fileId: string }): Promise<File> {
-		const file = await this.fileRepository.findById(input.fileId)
-		if (!file || file.ownerId !== input.ownerId || file.category !== DIRECT_UPLOAD_CATEGORY) {
-			throw new NotFoundError('Upload not found')
-		}
+		const file = await this.findDirectUpload(input)
 		if (file.status !== 'pending') return this.alreadyFinished(file)
 
 		const pendingKey = PENDING_UPLOAD_PREFIX + file.key
@@ -242,6 +239,20 @@ export default class FileManager {
 		// Se falhar, o `retention-purge` apaga.
 		await this.storageService.deleteObject(pendingKey).catch(() => undefined)
 		return { ...file, status: 'published' }
+	}
+
+	/** A pessoa desistiu: libera a reserva da cota. Não mexe no que já foi publicado. */
+	async discardDirectUpload(input: { ownerId: string; fileId: string }): Promise<void> {
+		const file = await this.findDirectUpload(input)
+		if (file.status === 'pending') await this.rejectDirectUpload(file.id, PENDING_UPLOAD_PREFIX + file.key)
+	}
+
+	private async findDirectUpload(input: { ownerId: string; fileId: string }): Promise<File> {
+		const file = await this.fileRepository.findById(input.fileId)
+		if (!file || file.ownerId !== input.ownerId || file.category !== DIRECT_UPLOAD_CATEGORY) {
+			throw new NotFoundError('Upload not found')
+		}
+		return file
 	}
 
 	private async rejectDirectUpload(fileId: string, pendingKey: string): Promise<void> {

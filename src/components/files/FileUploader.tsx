@@ -28,7 +28,8 @@ export function FileUploader({ onUploaded }: FileUploaderProps) {
 
 	const upload: UploadFn<UploadedFile> = async (file, options) => {
 		const uploaded = await uploadFile(file, options)
-		onUploadedRef.current(uploaded)
+		// Fora da promessa: um erro da tela não pode marcar como falho o que já foi publicado.
+		queueMicrotask(() => onUploadedRef.current(uploaded))
 		return uploaded
 	}
 	const { items, add, remove, retry } = useUploadQueue(upload)

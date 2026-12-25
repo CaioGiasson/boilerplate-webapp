@@ -36,9 +36,9 @@ it('entrega cada arquivo publicado e explica a falha pelo código', async () => 
 	await choose(container, 'cheio.pdf', 'errado.pdf', 'rede.pdf', 'bom.pdf')
 
 	expect([...container.querySelectorAll('[role="alert"]')].map((alert) => alert.textContent)).toEqual([
-		'files.quotaExceeded',
-		'files.rejected',
-		'apiError.network',
+		'cheio.pdf: files.quotaExceeded',
+		'errado.pdf: files.rejected',
+		'rede.pdf: apiError.network',
 	])
 	expect(onUploaded.mock.calls).toEqual([[{ id: 'bom.pdf' }]])
 	unmount()

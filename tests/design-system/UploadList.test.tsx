@@ -33,12 +33,13 @@ it('mostra o andamento de cada arquivo e só oferece repetir o que falhou', () =
 	const bars = container.querySelectorAll('[role="progressbar"]')
 	expect(bars).toHaveLength(1)
 	expect(bars[0].getAttribute('aria-valuenow')).toBe('43')
-	expect(container.querySelector('[role="alert"]')?.textContent).toBe('Sem espaço')
+	expect(container.querySelector('[role="alert"]')?.textContent).toBe('d: Sem espaço')
 	expect(
 		[...container.querySelectorAll('[aria-label^="Repetir"]')].map(
 			(b) => b.ariaLabel ?? b.getAttribute('aria-label')
 		)
 	).toEqual(['Repetir d'])
+	expect(container.querySelector('[role="status"]')?.textContent).toBe('c: Enviado')
 	expect(container.textContent).toContain('Na fila')
 	expect(container.textContent).toContain('Enviado')
 	unmount()

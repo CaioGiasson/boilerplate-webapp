@@ -30,17 +30,38 @@ async function sendFile(file: File, { onProgress, signal }: UploadFileOptions): 
 	})
 	const { upload } = await parseApiResponse<{ upload: AuthorizedUpload }>(authorized)
 
-	await putFile(file, upload, { onProgress, signal })
+	const url = `/api/v1/files/uploads/${upload.fileId}`
+	try {
+		await putFile(file, upload, { onProgress, signal })
+		return await completeUpload(`${url}/complete`, signal)
+	} catch (error) {
+		// Sem isto, o tamanho fica reservado na cota por 1 hora. `keepalive` porque a pessoa pode estar saindo da página.
+		void fetch(url, { method: 'DELETE', credentials: 'include', keepalive: true }).catch(() => undefined)
+		throw error
+	}
+}
 
-	const completed = await postWhenAllowed(`/api/v1/files/uploads/${upload.fileId}/complete`, { signal })
-	return (await parseApiResponse<{ file: UploadedFile }>(completed)).file
+const COMPLETE_RETRY_MS = [2_000, 5_000]
+
+/** Repete a confirmação que se perdeu: o servidor pode já ter publicado, e recomeçar o envio duplicaria o arquivo. */
+async function completeUpload(url: string, signal?: AbortSignal): Promise<UploadedFile> {
+	for (let attempt = 0; ; attempt += 1) {
+		try {
+			const response = await postWhenAllowed(url, { signal })
+			return (await parseApiResponse<{ file: UploadedFile }>(response)).file
+		} catch (error) {
+			const lost = error instanceof ApiClientError && (error.kind === 'network' || error.kind === 'server')
+			if (!lost || attempt === COMPLETE_RETRY_MS.length) throw error
+			await sleep(COMPLETE_RETRY_MS[attempt], signal)
+		}
+	}
 }
 
 const MAX_WAIT_SECONDS = 60
 const MAX_WAITS = 3
 
 /** Num lote grande, o limite por minuto do servidor chega: espera o que ele pede (`Retry-After`) e repete. */
-async function postWhenAllowed(url: string, init: RequestInit): Promise<Response> {
+export async function postWhenAllowed(url: string, init: RequestInit): Promise<Response> {
 	for (let waits = 0; ; waits += 1) {
 		const response = await fetchApi(url, { ...init, method: 'POST', credentials: 'include' })
 		if (response.status !== 429 || waits === MAX_WAITS) return response

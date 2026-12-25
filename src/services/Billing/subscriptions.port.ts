@@ -7,7 +7,7 @@ export type SubscriptionsPort = {
 	createCustomer(input: { userId: string; email: string; previousId: string | null }): Promise<string>
 	/** A assinatura que vale: a que está em dia, senão a que ainda está aberta, senão a mais recente. */
 	read(customerId: string): Promise<SubscriptionState>
-	/** Cancela a renovação de todas. O que já foi pago vale até o fim. */
+	/** Para de cobrar em todas. O que já foi pago vale até o fim; a que está com pagamento atrasado termina na hora. */
 	stopRenewals(customerId: string): Promise<void>
 	/** Fecha as páginas de assinatura abertas antes e abre outra. */
 	openCheckout(input: {

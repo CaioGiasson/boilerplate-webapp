@@ -62,12 +62,18 @@ export default class StripeSubscriptionsService implements SubscriptionsPort {
 
 	async stopRenewals(customerId: string): Promise<void> {
 		for (const subscription of await this.list(customerId)) {
-			if (!isOpenSubscription(subscription.status) || stateOf(subscription).endsAt) continue
+			const { id, status } = subscription
+			if (!isOpenSubscription(status)) continue
+			// O período atual não foi pago, e a Stripe continuaria tentando cobrar: termina já.
+			const unpaid = status === 'past_due' || status === 'unpaid'
+			if (!unpaid && stateOf(subscription).endsAt) continue
 			// Uma troca marcada para o fim do período impede o cancelamento.
 			const scheduleId = idOf(subscription.schedule)
 			if (scheduleId) await this.client.call((stripe) => stripe.subscriptionSchedules.release(scheduleId))
 			await this.client.call((stripe) =>
-				stripe.subscriptions.update(subscription.id, { cancel_at_period_end: true })
+				unpaid
+					? stripe.subscriptions.cancel(id)
+					: stripe.subscriptions.update(id, { cancel_at_period_end: true })
 			)
 		}
 	}
@@ -115,10 +121,21 @@ export default class StripeSubscriptionsService implements SubscriptionsPort {
 	}
 
 	private async list(customerId: string): Promise<Stripe.Subscription[]> {
-		const { data } = await this.client
-			.call((stripe) => stripe.subscriptions.list({ customer: customerId, status: 'all', limit: 100 }))
-			.catch(throwNotFoundOr)
-		return data
+		try {
+			const { data } = await this.client.call((stripe) =>
+				stripe.subscriptions.list({ customer: customerId, status: 'all', limit: 100 })
+			)
+			return data
+		} catch (error: unknown) {
+			if (refusalOf(error)?.code !== 'resource_missing') throw error
+			// Cliente apagado no painel não tem mais assinatura. O de outra conta da Stripe segue como erro: uma chave
+			// trocada por engano não pode encerrar os planos de todo mundo.
+			const customer = await this.client
+				.call((stripe) => stripe.customers.retrieve(customerId))
+				.catch(throwNotFoundOr)
+			if (customer.deleted) return []
+			throw error
+		}
 	}
 
 	private once(key: string, create: () => Promise<string>): Promise<string> {
@@ -188,7 +205,8 @@ export default class StripeSubscriptionsService implements SubscriptionsPort {
 					payment_method_update: { enabled: true },
 					subscription_cancel: { enabled: true, mode: 'at_period_end' },
 					subscription_update: {
-						enabled: true,
+						// Sem plano à venda não há para onde trocar, mas cancelar continua valendo.
+						enabled: products.length > 0,
 						default_allowed_updates: ['price'],
 						proration_behavior: 'always_invoice',
 						schedule_at_period_end: {

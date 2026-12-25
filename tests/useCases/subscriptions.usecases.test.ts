@@ -85,7 +85,7 @@ function setup({ row = rowOf() as SubscriptionRecord | null, remote = active, us
 		stripe,
 		emailService as never
 	)
-	return { state, stripe, sync, upsert, updateMany }
+	return { state, person, stripe, sync, upsert, updateMany }
 }
 
 const titles = () => createNotification.run.mock.calls.map(([input]) => input.title)
@@ -110,7 +110,7 @@ describe('conferir a assinatura', () => {
 			'Subscription active',
 			'Subscription payment declined',
 			'Subscription payment declined',
-			'Subscription ended',
+			'Plan inactive',
 		])
 		expect(emailService.send).toHaveBeenCalledTimes(4)
 	})
@@ -120,12 +120,26 @@ describe('conferir a assinatura', () => {
 		await sync.run({ userId: USER_ID })
 		expect(stripe.stopRenewals).toHaveBeenCalledWith('cus_1')
 		expect(state.row).toMatchObject({ status: 'active', endsAt: LATER })
+		expect(titles()).toEqual([])
 	})
 
 	it('não toca na renovação de quem está no ar', async () => {
 		const { stripe, sync } = setup()
 		await sync.run({ userId: USER_ID })
 		expect(stripe.stopRenewals).not.toHaveBeenCalled()
+	})
+
+	it('conta apagada durante a conferência: ela perde a gravação e para a renovação', async () => {
+		const { person, stripe, sync, state } = setup()
+		stripe.read.mockImplementationOnce(async () => {
+			person.deletedAt = NOW
+			// O que `requestCheck` faz na transação da exclusão.
+			state.row!.version += 1
+			return active
+		})
+		await sync.run({ userId: USER_ID })
+		expect(stripe.stopRenewals).toHaveBeenCalledTimes(1)
+		expect(state.row).toMatchObject({ endsAt: LATER })
 	})
 
 	it('quem leu a Stripe antes de outra gravação lê de novo', async () => {
@@ -231,7 +245,7 @@ it('webhook de assinatura acha a pessoa pelo cliente e ignora cliente de outro s
 	expect(state.row).toMatchObject({ status: 'active' })
 })
 
-it('a tarefa periódica confere as assinaturas, e a que falha vai para o fim da fila', async () => {
+it('a tarefa periódica confere as assinaturas, e a que falha volta em uma hora', async () => {
 	const { state, stripe, sync, updateMany } = setup()
 	const sweep = () => new SweepBilling({} as SyncPurchase, sync).run()
 	await expect(sweep()).resolves.toEqual({ checked: 1, failed: 0 })
@@ -239,8 +253,7 @@ it('a tarefa periódica confere as assinaturas, e a que falha vai para o fim da 
 
 	stripe.read.mockRejectedValue(new Error('fora do ar'))
 	await expect(sweep()).resolves.toEqual({ checked: 0, failed: 1 })
-	expect(updateMany).toHaveBeenLastCalledWith({
-		where: { userId: USER_ID },
-		data: { checkedAt: expect.any(Date) },
-	})
+	const { checkedAt } = updateMany.mock.lastCall![0].data as { checkedAt: Date }
+	const hoursUntilRetry = 24 - (Date.now() - checkedAt.getTime()) / 3_600_000
+	expect(hoursUntilRetry).toBeCloseTo(1, 1)
 })

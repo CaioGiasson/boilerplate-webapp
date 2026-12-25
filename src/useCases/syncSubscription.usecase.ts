@@ -1,6 +1,6 @@
 import UseCaseMasterPort, { Injectables } from '@/masterPorts/UseCase.masterport'
 import { ConcurrentWriteError, NotFoundError, ValidationError } from '@/errors'
-import { isActiveSubscription, isPlanKey, PLAN_INTERVALS, PLANS } from '@/constants/plans'
+import { isActiveSubscription, isPlanKey } from '@/constants/plans'
 import { messagesByLocale } from '@/constants/texts'
 import SubscriptionRepository, {
 	type SubscriptionRecord,
@@ -74,9 +74,8 @@ export default class SyncSubscription extends UseCaseMasterPort<Input, Subscript
 		const notice = noticeOf(before, after)
 		// Quem encerrou perde o plano na Stripe também: o nome vem de antes.
 		const planKey = after.planKey ?? before.planKey ?? ''
-		if (notice && isPlanKey(planKey)) {
-			const { currency, prices } = PLANS[planKey]
-			const interval = PLAN_INTERVALS.find((item) => item === after.interval) ?? 'month'
+		const isOffline = Boolean(user.deletedAt || user.bannedAt)
+		if (notice && isPlanKey(planKey) && !(isOffline && notice === 'subscriptionStarted')) {
 			sendBillingNotices(
 				injectables,
 				{ createNotification: this.createNotification, emailService: this.emailService },
@@ -85,9 +84,11 @@ export default class SyncSubscription extends UseCaseMasterPort<Input, Subscript
 						user,
 						notice,
 						path: '/store',
-						productName: (locale) => messagesByLocale[locale].billing.plans[planKey].name,
-						amountCents: prices[interval],
-						currency,
+						// Sem valor: quem assinou antes de uma mudança de preço paga o antigo.
+						details: (locale) => ({
+							product: messagesByLocale[locale].billing.plans[planKey].name,
+							amount: '',
+						}),
 					},
 				]
 			)

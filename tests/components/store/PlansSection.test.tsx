@@ -77,6 +77,7 @@ it('na volta de quem assinou, pergunta à Stripe até o plano ficar ativo', asyn
 	const { unmount } = render({ returned: 'started' })
 	await wait(0)
 	expect(text()).toContain('returnAwaiting')
+	expect(document.querySelectorAll('li button:not([disabled])')).toHaveLength(0)
 	await wait(3000)
 	expect(text()).toContain('returnError')
 	await wait(3000)

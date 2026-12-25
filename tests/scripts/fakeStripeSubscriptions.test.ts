@@ -12,13 +12,14 @@ const { startFakeServices } = require('../../scripts/lib/fakeServices.cjs')
 const HOUR_MS = 3_600_000
 
 describe('StripeSubscriptionsService contra a Stripe simulada', () => {
+	let origin: string
 	let close: () => Promise<void>
 	let connect: () => StripeSubscriptionsService
 	let service: StripeSubscriptionsService
 
 	beforeAll(async () => {
 		const fake = await startFakeServices()
-		close = fake.close
+		;({ origin, close } = fake)
 		connect = () =>
 			new StripeSubscriptionsService({ secretKey: 'sk_test_x', webhookSecret: 'x', fakeUrl: fake.origin })
 		service = connect()
@@ -100,6 +101,25 @@ describe('StripeSubscriptionsService contra a Stripe simulada', () => {
 		const id = await newCustomer('duda')
 		expect(await newCustomer('duda')).toBe(id)
 		expect(await newCustomer('duda', id)).not.toBe(id)
+	})
+
+	it('com pagamento atrasado, parar de cobrar encerra na hora, mesmo já cancelada para o fim do período', async () => {
+		const customerId = await newCustomer('eva')
+		await act(await checkout(customerId), 'subscribe')
+		const page = await portal(customerId)
+		await act(page, 'cancel')
+		await act(page, 'fail_payment')
+		await service.stopRenewals(customerId)
+		await expect(service.read(customerId)).resolves.toMatchObject({ status: 'canceled' })
+	})
+
+	it('cliente apagado no painel fica sem assinatura', async () => {
+		const customerId = await newCustomer('gil')
+		await act(await checkout(customerId), 'subscribe')
+		await fetch(`${origin}/v1/customers/${customerId}`, { method: 'DELETE' })
+		await expect(service.read(customerId)).resolves.toMatchObject({ status: null, planKey: null })
+		await expect(service.stopRenewals(customerId)).resolves.toBeUndefined()
+		await expect(checkout(customerId)).rejects.toBeInstanceOf(PaymentNotFoundError)
 	})
 
 	it('cliente que a Stripe não conhece tem erro próprio em todas as chamadas', async () => {

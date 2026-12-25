@@ -118,7 +118,10 @@ describe('DeleteUserAccount', () => {
 		expect(userUpdate.mock.calls[0][0].data.email).toBeUndefined()
 		expect(userUpdate.mock.calls[0][0].data.passwordHash).toBeUndefined()
 		expect(deleteManySessions).toHaveBeenCalled()
-		expect(requestCheck).toHaveBeenCalledWith({ where: { userId: USER_ID }, data: { checkedAt: new Date(0) } })
+		expect(requestCheck).toHaveBeenCalledWith({
+			where: { userId: USER_ID },
+			data: { checkedAt: new Date(0), version: { increment: 1 } },
+		})
 		expect(sendMail).toHaveBeenCalledWith(
 			expect.objectContaining({
 				to: 'ada@example.com',

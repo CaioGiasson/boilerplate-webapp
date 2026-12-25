@@ -150,8 +150,7 @@ export const EMAIL_TEXTS: Record<AppLocale, EmailTexts> = {
 		subscriptionStarted: {
 			subject: `Assinatura ativa no ${app}`,
 			title: 'Assinatura ativa',
-			body: ({ product, amount }) =>
-				`Seu plano ${product} está ativo, por ${amount}. Você pode trocar ou cancelar quando quiser.`,
+			body: ({ product }) => `Seu plano ${product} está ativo. Você pode trocar ou cancelar quando quiser.`,
 			action: 'Ver minha assinatura',
 		},
 		subscriptionPaymentFailed: {
@@ -162,10 +161,10 @@ export const EMAIL_TEXTS: Record<AppLocale, EmailTexts> = {
 			action: 'Conferir o pagamento',
 		},
 		subscriptionEnded: {
-			subject: `Sua assinatura do ${app} terminou`,
-			title: 'Assinatura encerrada',
+			subject: `Seu plano no ${app} não está mais ativo`,
+			title: 'Plano inativo',
 			body: ({ product }) =>
-				`O plano ${product} terminou. Seus arquivos continuam guardados, e você pode assinar de novo quando quiser.`,
+				`O plano ${product} não está mais ativo. Seus arquivos continuam guardados. Veja na loja como voltar a usá-lo.`,
 			action: 'Ver os planos',
 		},
 		purchasePaid: {
@@ -315,8 +314,7 @@ export const EMAIL_TEXTS: Record<AppLocale, EmailTexts> = {
 		subscriptionStarted: {
 			subject: `Your ${app} subscription is active`,
 			title: 'Subscription active',
-			body: ({ product, amount }) =>
-				`Your ${product} plan is active, for ${amount}. You can switch or cancel whenever you want.`,
+			body: ({ product }) => `Your ${product} plan is active. You can switch or cancel whenever you want.`,
 			action: 'See my subscription',
 		},
 		subscriptionPaymentFailed: {
@@ -327,10 +325,10 @@ export const EMAIL_TEXTS: Record<AppLocale, EmailTexts> = {
 			action: 'Check the payment',
 		},
 		subscriptionEnded: {
-			subject: `Your ${app} subscription ended`,
-			title: 'Subscription ended',
+			subject: `Your ${app} plan is no longer active`,
+			title: 'Plan inactive',
 			body: ({ product }) =>
-				`The ${product} plan ended. Your files are still stored, and you can subscribe again whenever you want.`,
+				`The ${product} plan is no longer active. Your files are still stored. See in the store how to use it again.`,
 			action: 'See the plans',
 		},
 		purchasePaid: {
@@ -480,8 +478,7 @@ export const EMAIL_TEXTS: Record<AppLocale, EmailTexts> = {
 		subscriptionStarted: {
 			subject: `Tu suscripción a ${app} está activa`,
 			title: 'Suscripción activa',
-			body: ({ product, amount }) =>
-				`Tu plan ${product} está activo, por ${amount}. Puedes cambiarlo o cancelarlo cuando quieras.`,
+			body: ({ product }) => `Tu plan ${product} está activo. Puedes cambiarlo o cancelarlo cuando quieras.`,
 			action: 'Ver mi suscripción',
 		},
 		subscriptionPaymentFailed: {
@@ -492,10 +489,10 @@ export const EMAIL_TEXTS: Record<AppLocale, EmailTexts> = {
 			action: 'Revisar el pago',
 		},
 		subscriptionEnded: {
-			subject: `Tu suscripción a ${app} terminó`,
-			title: 'Suscripción terminada',
+			subject: `Tu plan en ${app} ya no está activo`,
+			title: 'Plan inactivo',
 			body: ({ product }) =>
-				`El plan ${product} terminó. Tus archivos siguen guardados y puedes suscribirte de nuevo cuando quieras.`,
+				`El plan ${product} ya no está activo. Tus archivos siguen guardados. Mira en la tienda cómo volver a usarlo.`,
 			action: 'Ver los planes',
 		},
 		purchasePaid: {

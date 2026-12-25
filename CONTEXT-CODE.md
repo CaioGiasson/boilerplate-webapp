@@ -51,7 +51,7 @@ Todos recebem `Prisma.TransactionClient` e lançam `RepositoryError` em falha de
 - **`ModerationCase`**: `findById`, `findByContent`, `listPage`, `listByOwner`, `create`, `countReport`, `addDecision`, `addAppeal`
 - **`ContentReport`**: `existsForReporter`, `create`, `listByCase`, `listByReporter`
 - **`Purchase`**: `create`, `findById`, `findIdByPaymentIntent`, `findLatestOpen`, `listPage`, `listByUser`, `listIdsToCheck`, `saveState` (só com a versão lida), `markChecked`
-- **`Subscription`**: `findByUser`, `findUserIdByCustomer`, `findActivePlan` (os benefícios de agora), `saveCheckout`, `saveState` (só com a versão lida), `listUserIdsToCheck`, `requestCheck`, `markChecked`
+- **`Subscription`**: `findByUser`, `findUserIdByCustomer`, `findActivePlan` (os benefícios de agora), `saveCheckout`, `saveState` (só com a versão lida), `listUserIdsToCheck`, `requestCheck`, `markChecked` (falhou: volta em 1 h)
 - **`AiLog`**: `create`, `countByUserSince`, `sumTokensByUserSince`, `listByUser`
 - **`Notification`**: `create`, `listByUser`, `countUnread`, `markRead`, `markAllRead`, `listAllByUser`
 - **`PushSubscription`**: `upsertByEndpoint`, `listByUser`, `countByUser`, `deleteByEndpoint`, `deleteExpiredByEndpoint`

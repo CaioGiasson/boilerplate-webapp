@@ -1,6 +1,7 @@
 /**
  * Assinaturas da Stripe simulada: só o que `src/services/Billing/StripeSubscriptions.service.ts` usa, com página de
- * assinar e portal do cliente. Trocas de plano valem na hora e não há cobrança proporcional.
+ * assinar e portal do cliente. Trocar para um plano mais barato espera o fim do período, como no portal de verdade; não
+ * há cobrança proporcional.
  */
 const DAY = 24 * 60 * 60
 const PERIOD_DAYS = { month: 30, year: 365 }
@@ -40,6 +41,14 @@ const ACTIONS = {
 			subscription.status = 'unpaid'
 		},
 	},
+	renew: {
+		label: 'Virar o período',
+		when: ({ status, cancel_at_period_end: ending }) => status === 'active' && !ending,
+		run: (subscription) => {
+			subscription.items = subscription.next ?? subscription.items
+			clearSchedule(subscription)
+		},
+	},
 	end: {
 		label: 'Encerrar agora',
 		when: () => true,
@@ -47,6 +56,11 @@ const ACTIONS = {
 			subscription.status = 'canceled'
 		},
 	},
+}
+
+function clearSchedule(subscription) {
+	subscription.schedule = null
+	subscription.next = undefined
 }
 
 function setEnding(subscription, ending) {
@@ -70,7 +84,16 @@ function createFakeSubscriptions({ escapeHtml, page, newId, now, deliver, Stripe
 		map.set(value.id, value)
 		return value
 	}
-	const customerOf = (id) => get(customers, id)
+	const customerOf = (id) => {
+		const customer = get(customers, id)
+		if (customer.deleted) throw new StripeRefusal(`No such customer: ${id}`, 'resource_missing')
+		return customer
+	}
+	const findSubscription = (matches) => {
+		const found = [...customers.values()].flatMap((item) => item.subscriptions).find(matches)
+		if (!found) throw new StripeRefusal('No such subscription', 'resource_missing')
+		return found
+	}
 	const subscriptionsOf = (id) => customerOf(id).subscriptions
 	const isOpen = ({ status }) => status !== 'canceled'
 	const current = (id) => subscriptionsOf(id).find(isOpen)
@@ -87,6 +110,13 @@ function createFakeSubscriptions({ escapeHtml, page, newId, now, deliver, Stripe
 			const customer = add(customers, { id: newId('cus'), object: 'customer', email: form.email })
 			// Fora da resposta: a Stripe não devolve as assinaturas junto.
 			Object.defineProperty(customer, 'subscriptions', { value: [] })
+			return customer
+		},
+		'GET customers': ({ id }) => get(customers, id),
+		'DELETE customers': ({ id }) => {
+			const customer = customerOf(id)
+			for (const subscription of customer.subscriptions) subscription.status = 'canceled'
+			customer.deleted = true
 			return customer
 		},
 		'POST products': ({ form }) => {
@@ -131,10 +161,19 @@ function createFakeSubscriptions({ escapeHtml, page, newId, now, deliver, Stripe
 		},
 		'GET subscriptions': ({ query }) => listOf([...subscriptionsOf(query.get('customer'))].reverse()),
 		'POST subscriptions': ({ id, form }) => {
-			const subscription = [...customers.values()].flatMap((item) => item.subscriptions).find((s) => s.id === id)
-			if (!subscription) throw new StripeRefusal(`No such subscription: ${id}`, 'resource_missing')
+			const subscription = findSubscription((item) => item.id === id)
+			if (subscription.schedule) throw new StripeRefusal('The subscription is managed by a subscription schedule')
 			setEnding(subscription, form.cancel_at_period_end === 'true')
 			return subscription
+		},
+		'DELETE subscriptions': ({ id }) => {
+			const subscription = findSubscription((item) => item.id === id)
+			subscription.status = 'canceled'
+			return subscription
+		},
+		'POST subscription_schedules/release': ({ id }) => {
+			clearSchedule(findSubscription(({ schedule }) => schedule === id))
+			return { id, object: 'subscription_schedule', status: 'released' }
 		},
 		'GET billing_portal/configurations': () => listOf([...configurations.values()]),
 		'POST billing_portal/configurations': ({ id, form }) =>
@@ -207,12 +246,19 @@ function createFakeSubscriptions({ escapeHtml, page, newId, now, deliver, Stripe
 		)
 	}
 
+	function switchTo(subscription, price) {
+		const items = listOf([itemFor(price)])
+		clearSchedule(subscription)
+		if (price.unit_amount >= subscription.items.data[0].price.unit_amount) subscription.items = items
+		else Object.assign(subscription, { schedule: newId('sub_sched'), next: items })
+	}
+
 	async function change(customer, params) {
 		const subscription = current(customer.id)
 		const action = Object.hasOwn(ACTIONS, params.action ?? '') ? ACTIONS[params.action] : null
 		const price = prices.get(params.action)
 		if (!subscription || !(price || action?.when(subscription))) throw new StripeRefusal('Ação inválida')
-		if (price) subscription.items = listOf([itemFor(price)])
+		if (price) switchTo(subscription, price)
 		else action.run(subscription)
 		if (params.webhook !== 'off' && customer.returnUrl) {
 			const event = isOpen(subscription) ? 'updated' : 'deleted'
@@ -233,7 +279,7 @@ function createFakeSubscriptions({ escapeHtml, page, newId, now, deliver, Stripe
 
 	const dashboard = () =>
 		[...customers.values()]
-			.filter(({ id }) => current(id))
+			.filter(({ id, deleted }) => !deleted && current(id))
 			.map(
 				({ id, email }) =>
 					`<article><p>${describe(current(id).items.data[0].price)}</p><small>${current(id).status}</small> <a href="/stripe/portal/${id}">Portal de ${escapeHtml(email)}</a></article>`

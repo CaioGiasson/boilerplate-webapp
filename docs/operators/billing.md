@@ -31,7 +31,7 @@ Venda de produtos de **compra única** e de **planos por assinatura**, com cart�
 - **Sem conta:** `npm run demo` traz uma Stripe simulada ([demo](demo.md)).
 - **Com o modo de teste da Stripe:** use a chave `sk_test_…` e repasse os eventos com a [CLI da Stripe](https://docs.stripe.com/stripe-cli): `stripe listen --forward-to localhost:3000/api/v1/webhooks/stripe`. Ela mostra o `whsec_…` a usar. O cartão `4242 4242 4242 4242` sempre passa.
 
-Faça ao menos uma compra, um reembolso, um pagamento recusado, uma assinatura, uma troca de plano e um cancelamento no modo de teste antes de vender.
+Faça ao menos uma compra, um reembolso, um pagamento recusado, uma assinatura, uma troca de plano, um cancelamento e a exclusão de uma conta que assina, com a mesma chave restrita que vai para produção, no modo de teste antes de vender.
 
 ## Como funciona
 
@@ -64,12 +64,12 @@ A Stripe é a fonte da verdade. O webhook, a volta da pessoa à loja, o admin e 
 Cada pessoa tem uma assinatura, por mês ou por ano. Ela assina na página da Stripe e faz o resto no **portal da Stripe**, pelo botão "Gerenciar assinatura": trocar de plano, cancelar, trocar o cartão e ver as faturas.
 
 - **Você não cadastra nada na Stripe.** O app cria produtos, preços e a configuração do portal a partir de `src/constants/plans.ts`, na primeira vez em que são usados. Mudanças feitas pelo painel nessa configuração do portal são desfeitas quando os planos mudam no código.
-- **Ligue no painel da Stripe** a opção de limitar cada cliente a uma assinatura (configurações do Checkout). O app já fecha a página anterior ao abrir outra; essa opção cobre o resto.
+- **Ligue no painel da Stripe** a opção de limitar cada cliente a uma assinatura (configurações do Checkout). O app já fecha a página anterior ao abrir outra; essa opção evita a **cobrança em dobro** quando a pessoa abre duas ao mesmo tempo.
 - **Mais de um app na mesma conta da Stripe:** troque `STRIPE_PLAN_PREFIX` antes da primeira venda, e nunca depois.
 - **Troca de plano:** para um mais caro vale na hora, com a diferença cobrada; para um mais barato, ou de ano para mês, no fim do período.
 - **Cancelamento:** o plano vale até o fim do que já foi pago.
 - **Pagamento recusado:** a pessoa é avisada e mantém o plano enquanto a Stripe tenta de novo. Quantas vezes, e o que acontece depois, você escolhe no painel (configurações de cobrança). Assinatura suspensa ou encerrada perde os benefícios; os arquivos ficam.
-- **Conta excluída ou banida:** a renovação é cancelada pela `billing.sweep`, em até 15 minutos. Nada é devolvido sozinho. Se a conta volta, a pessoa desfaz o cancelamento no portal.
+- **Conta excluída ou banida:** a renovação é cancelada pela `billing.sweep`, em até 15 minutos; se a Stripe estiver fora do ar, o app tenta de novo a cada hora. Com pagamento atrasado, a assinatura termina na hora. Nada é devolvido sozinho. Se a conta volta, a pessoa desfaz o cancelamento no portal ou assina de novo.
 - **Reembolso e contestação de uma mensalidade** se resolvem no painel da Stripe e não mexem no plano: para tirar o acesso, cancele a assinatura lá. A aba **Compras** do admin mostra só compras únicas.
 - **`billing.sweep`** confere as assinaturas uma vez por dia, e a cada 15 minutos quem abriu a página de assinar nas últimas 2 horas, até 50 por vez. Isso basta para umas 4.500 assinaturas; acima disso, aumente `BATCH`.
 
@@ -86,14 +86,14 @@ Cada pessoa tem uma assinatura, por mês ou por ano. Ela assina na página da St
 
 ## Problemas
 
-| Sintoma                                                        | Causa provável                                                                                                  |
-| -------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
-| O app não inicia: `STRIPE_… must be set together`              | falta uma das chaves                                                                                            |
-| O painel da Stripe mostra 400 no webhook (`INVALID_SIGNATURE`) | `STRIPE_WEBHOOK_SECRET` de outro destino, ou um proxy que altera o corpo                                        |
-| Compra paga demora até 15 minutos para ser entregue            | o webhook não chega: confira o destino, os eventos e se `JOBS_WORKER` está ligado, porque foi ele que a acertou |
-| 502, com `Stripe failed: StripePermissionError`                | falta permissão na chave restrita                                                                               |
-| 502, com `Stripe failed: StripeAuthenticationError`            | chave revogada ou errada                                                                                        |
-| 503, com `stripe is temporarily unavailable`                   | falhas seguidas, com o motivo nas linhas anteriores; o app volta a tentar em 30 s                               |
-| `Payment not found at the provider` no log                     | a compra é de outra conta ou de outro modo (teste ou produção) da Stripe. Não impede uma compra nova            |
+| Sintoma                                                        | Causa provável                                                                                                                                                               |
+| -------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| O app não inicia: `STRIPE_… must be set together`              | falta uma das chaves                                                                                                                                                         |
+| O painel da Stripe mostra 400 no webhook (`INVALID_SIGNATURE`) | `STRIPE_WEBHOOK_SECRET` de outro destino, ou um proxy que altera o corpo                                                                                                     |
+| Compra paga demora até 15 minutos para ser entregue            | o webhook não chega: confira o destino, os eventos e se `JOBS_WORKER` está ligado, porque foi ele que a acertou                                                              |
+| 502, com `Stripe failed: StripePermissionError`                | falta permissão na chave restrita                                                                                                                                            |
+| 502, com `Stripe failed: StripeAuthenticationError`            | chave revogada ou errada                                                                                                                                                     |
+| 503, com `stripe is temporarily unavailable`                   | falhas seguidas, com o motivo nas linhas anteriores; o app volta a tentar em 30 s                                                                                            |
+| `Payment not found at the provider` no log                     | a compra ou a assinatura é de outra conta ou de outro modo (teste ou produção) da Stripe. Não impede uma compra nova; a assinatura fica como estava até a chave certa voltar |
 
 `npm run healthcheck` confere se as duas chaves existem, sem chamar a Stripe.

@@ -70,7 +70,8 @@ export function PlansSection({ impersonating, returned }: PlansSectionProps) {
 				/>
 			) : (
 				<PlanList
-					disabled={impersonating || opening}
+					// Assinar de novo enquanto a Stripe confirma cobraria em dobro.
+					disabled={impersonating || opening || notice === 'checking' || notice === 'awaiting'}
 					onSubscribe={(planKey, interval) =>
 						void goTo(
 							async () => (await startSubscriptionRequest({ planKey, interval, locale })).checkoutUrl

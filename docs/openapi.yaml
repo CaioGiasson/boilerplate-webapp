@@ -2611,6 +2611,10 @@ paths:
                                                       type: array
                                                       description: Compras do titular, sem os ids da Stripe
                                                       items: { type: object }
+                                                  subscription:
+                                                      nullable: true
+                                                      allOf:
+                                                          - $ref: '#/components/schemas/Subscription'
                                                   aiLogs:
                                                       type: array
                                                       description: Chamadas de IA do titular dentro da janela de retenção (prompt, resposta, tokens)

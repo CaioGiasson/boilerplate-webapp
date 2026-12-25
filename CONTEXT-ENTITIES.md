@@ -64,7 +64,7 @@ Sem relações Prisma declaradas: o vínculo é por `ObjectId` guardado (`userId
 ### `File`
 
 - `key` único: `{ownerId}/{categoria}/{hash}.webp` (e `{hash}.thumb.webp` em `thumbnailKey`). Legados podem ter outras extensões e não ter thumbnail.
-- `sizeBytes` = principal + thumbnail; só `status = published` conta na cota (1 GiB mais `User.extraStorageMb`).
+- `sizeBytes` = principal + thumbnail; só `status = published` conta na cota (1 GiB mais `User.extraStorageMb` e o plano: `findStorageQuotaBytes`).
 - Ciclo: `pending` → `published` | `failed`; `orphan` quando substituído/removido; o `retention-purge` apaga os objetos de órfãos com mais de 7 dias (as **duas** chaves).
 
 ### `Job`
@@ -101,7 +101,7 @@ Sem relações Prisma declaradas: o vínculo é por `ObjectId` guardado (`userId
 
 - Cópia do que a Stripe diz: só `SyncSubscription` grava a situação, com `version` conferida. `status` é o da Stripe; o que dá direito ao plano está em `src/constants/plans.ts` (`isActiveSubscription`), e benefício se lê com `findActivePlan`, nunca pela coluna.
 - `planKey` nunca é renomeada nem apagada (`retired` tira de venda). `endsAt` preenchido = não renova.
-- Conta apagada ou banida: `requestCheck` na mesma transação, e a próxima `billing.sweep` cancela a renovação. Outro caminho que tire a conta do ar precisa chamá-la.
+- Conta apagada ou banida: `requestCheck` na mesma transação, e a próxima `billing.sweep` para a cobrança. Outro caminho que tire a conta do ar precisa chamá-la.
 - A linha fica depois do hard purge, como `Purchase`.
 
 ### `AiLog`, `Notification`, `PushSubscription`

@@ -29,6 +29,10 @@ export const NO_SUBSCRIPTION: SubscriptionState = {
 	endsAt: null,
 }
 
+/** De quanto em quanto tempo uma assinatura aberta é conferida. */
+export const RECHECK_MS = 24 * 60 * 60 * 1000
+const RETRY_MS = 60 * 60 * 1000
+
 export default class SubscriptionRepository {
 	constructor(private readonly prisma: Prisma.TransactionClient) {}
 
@@ -117,13 +121,17 @@ export default class SubscriptionRepository {
 		}
 	}
 
-	/** Põe na frente da fila da conferência periódica: conta apagada ou banida não pode ser cobrada de novo. */
+	/**
+	 * Põe na frente da fila da conferência periódica: conta apagada ou banida não pode ser cobrada de novo. A versão muda
+	 * para que uma conferência em andamento, que leu a conta ainda no ar, perca a gravação e leia de novo.
+	 */
 	async requestCheck(userId: string): Promise<void> {
-		await this.update(userId, { checkedAt: new Date(0) })
+		await this.update(userId, { checkedAt: new Date(0), version: { increment: 1 } })
 	}
 
+	/** A conferência falhou: volta à fila em uma hora, sem esperar o dia inteiro. */
 	async markChecked(userId: string): Promise<void> {
-		await this.update(userId, { checkedAt: new Date() })
+		await this.update(userId, { checkedAt: new Date(Date.now() - RECHECK_MS + RETRY_MS) })
 	}
 
 	private async update(userId: string, data: Prisma.SubscriptionUpdateManyMutationInput): Promise<void> {

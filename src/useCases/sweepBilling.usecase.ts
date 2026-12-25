@@ -2,7 +2,7 @@ import UseCaseMasterPort, { Injectables } from '@/masterPorts/UseCase.masterport
 import { CHECKOUT_TTL_MS, OPEN_PURCHASE_STATUSES } from '@/constants/products'
 import LogManager from '@/managers/Log.manager'
 import PurchaseRepository from '@/repositories/Purchase.repository'
-import SubscriptionRepository from '@/repositories/Subscription.repository'
+import SubscriptionRepository, { RECHECK_MS } from '@/repositories/Subscription.repository'
 import type SyncPurchase from '@/useCases/syncPurchase.usecase'
 import type SyncSubscription from '@/useCases/syncSubscription.usecase'
 
@@ -52,7 +52,7 @@ export default class SweepBilling extends UseCaseMasterPort<void, Output> {
 			limit: BATCH,
 		})
 		const subscribers = await subscriptions.listUserIdsToCheck({
-			openCheckedBefore: yesterday,
+			openCheckedBefore: new Date(now - RECHECK_MS),
 			// Dobro do prazo da página, para sobrar uma conferência depois do último pagamento possível.
 			checkoutAfter: new Date(now - 2 * CHECKOUT_TTL_MS),
 			checkoutCheckedBefore: recently,

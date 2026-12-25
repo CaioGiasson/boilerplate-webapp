@@ -160,4 +160,13 @@ test('assinatura: webhook dá o espaço, troca de plano, uma por pessoa, e exclu
 	expect(removed.ok()).toBe(true)
 	const row = await prismaClient().subscription.findUniqueOrThrow({ where: { userId: user.id } })
 	expect(row.checkedAt.getTime()).toBe(0)
+
+	// A troca para um plano mais barato fica marcada para o fim do período, e o aviso dela já encontra a conta excluída.
+	const plusMonthly = /value="(price_\w+)">Trocar para Plus: [\d.]+ BRL\/month/.exec(
+		await (await request.get(portalUrl)).text()
+	)![1]
+	await act(request, portalUrl, plusMonthly)
+	const stopped = await prismaClient().subscription.findUniqueOrThrow({ where: { userId: user.id } })
+	expect(stopped).toMatchObject({ planKey: 'pro', status: 'active' })
+	expect(stopped.endsAt).toBeInstanceOf(Date)
 })

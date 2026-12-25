@@ -37,6 +37,6 @@ Ver `docs/operators/cron.md` — passo de contas com `deletedAt` &gt; 30 dias.
 
 ## Limitações documentadas
 
-- Backups e dumps fora do app não são apagados por este fluxo.
+- Backups e dumps fora do app não são apagados por este fluxo. Depois de restaurar um, refaça as exclusões: [`backup.md`](backup.md#depois-de-restaurar).
 - Falha de e-mail não impede a quarentena.
 - Legal hold é processo separado.

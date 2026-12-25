@@ -14,6 +14,8 @@
 		"check:lockfile-native": "node scripts/check-lockfile-native.mjs",
 		"cron": "node scripts/cron/run.mjs",
 		"cron:retention": "node scripts/cron/jobs/retention-purge.mjs",
+		"db:backup": "node scripts/db-backup.mjs",
+		"db:restore": "node scripts/db-restore.mjs",
 		"demo": "node scripts/demo.mjs",
 		"demo:screenshots": "node scripts/demo-screenshots.mjs",
 		"dev": "npm run prisma-merge && prisma generate && node scripts/next-port.mjs dev",

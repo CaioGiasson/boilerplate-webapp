@@ -201,22 +201,22 @@ Para cada área: **estado** (o que já funciona), **liga/desliga** (como se conf
 
 Avaliado no tribalRPGBot e deixado de fora ([`docs/issues/porte-tribal-backlog.md`](docs/issues/porte-tribal-backlog.md)); pergunte se o sistema precisa de cada um:
 
-| Capacidade                                   | Pergunta                                                   |
-| -------------------------------------------- | ---------------------------------------------------------- |
-| Níveis/planos e cotas por plano              | Há planos? Quais limites?                                  |
-| Cobrança e checkout                          | Há pagamento? Qual provedor?                               |
-| Reportar bug / pedir feature (`UserRequest`) | Precisa de canal de suporte dentro do app?                 |
-| Offline-first (dados, fila de escrita)       | O usuário precisa trabalhar sem internet?                  |
-| Tempo real (WebSocket/SSE)                   | Há chat, colaboração ao vivo, painel que atualiza sozinho? |
-| Landing page, sobre, changelog público       | O produto tem site público e notas de versão?              |
-| Deploy automatizado e restore de banco       | Como será o deploy e o backup?                             |
-| Multi-tenant / organizações                  | Há empresas/equipes isoladas?                              |
-| Permissões granulares                        | Além de `USER`/`ADMIN`, que perfis existem?                |
-| Arquivos que não são imagem                  | PDF, vídeo, planilhas, anexos?                             |
-| Busca, relatórios, gráficos                  | O que o usuário precisa consultar?                         |
-| Webhooks e API pública para terceiros        | Outros sistemas consomem este?                             |
-| SSO corporativo (SAML/OIDC)                  | Há exigência de login único corporativo?                   |
-| E-mail marketing, analytics, A/B             | Há medição de produto ou campanhas?                        |
+| Capacidade                                   | Pergunta                                                                       |
+| -------------------------------------------- | ------------------------------------------------------------------------------ |
+| Níveis/planos e cotas por plano              | Há planos? Quais limites?                                                      |
+| Cobrança e checkout                          | Há pagamento? Qual provedor?                                                   |
+| Reportar bug / pedir feature (`UserRequest`) | Precisa de canal de suporte dentro do app?                                     |
+| Offline-first (dados, fila de escrita)       | O usuário precisa trabalhar sem internet?                                      |
+| Tempo real (WebSocket/SSE)                   | Há chat, colaboração ao vivo, painel que atualiza sozinho?                     |
+| Landing page, sobre, changelog público       | O produto tem site público e notas de versão?                                  |
+| Deploy automatizado e backup agendado        | Como será o deploy? Quem agenda `npm run db:backup`, e onde ficam os arquivos? |
+| Multi-tenant / organizações                  | Há empresas/equipes isoladas?                                                  |
+| Permissões granulares                        | Além de `USER`/`ADMIN`, que perfis existem?                                    |
+| Arquivos que não são imagem                  | PDF, vídeo, planilhas, anexos?                                                 |
+| Busca, relatórios, gráficos                  | O que o usuário precisa consultar?                                             |
+| Webhooks e API pública para terceiros        | Outros sistemas consomem este?                                                 |
+| SSO corporativo (SAML/OIDC)                  | Há exigência de login único corporativo?                                       |
+| E-mail marketing, analytics, A/B             | Há medição de produto ou campanhas?                                            |
 
 ---
 

@@ -7,7 +7,8 @@ O que muda para quem usa ou opera o app, por versão. Processo: [`docs/operators
 ### Adicionado
 
 - `npm run demo`: o app completo com dados de exemplo, sem `.env`, Docker nem contas externas, com caixa de e-mails local. `npm run demo:screenshots` tira prints das telas em desktop e celular, claro e escuro ([`docs/operators/demo.md`](docs/operators/demo.md)).
-- `SPACES_ENDPOINT` aceita um armazenamento local por `http://` (ex.: MinIO), recusado com `ENVIRONMENT=prod`.
+- `npm run db:backup` e `npm run db:restore`: cópia do banco num arquivo e restauração, que só grava com o nome do banco em `--confirm` ([`docs/operators/backup.md`](docs/operators/backup.md)).
+- Armazenamento de imagens local, opcional: `docker compose --profile storage up -d` e `SPACES_ENDPOINT` com `http://`, recusado com `ENVIRONMENT=prod`.
 
 ### Alterado
 

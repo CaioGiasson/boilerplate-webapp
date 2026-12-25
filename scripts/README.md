@@ -29,10 +29,12 @@ Mapeamento `npm run …` → efeito. Setup geral: [`README.md`](../README.md). G
 
 ## MongoDB local
 
-| Comando                         | Script                       | Efeito                                       | Flags | Prod?           |
-| ------------------------------- | ---------------------------- | -------------------------------------------- | ----- | --------------- |
-| `npm run mongo:keyfile`         | `generate-mongo-keyfile.mjs` | Gera `secrets/mongo-keyfile` (gitignored)    | —     | 🟢 local        |
-| `npm run mongo:migrate-to-auth` | `mongo-migrate-to-auth.mjs`  | Cria/atualiza user admin no container Docker | —     | 🔴 local Docker |
+| Comando                         | Script                       | Efeito                                                                     | Flags               | Prod?           |
+| ------------------------------- | ---------------------------- | -------------------------------------------------------------------------- | ------------------- | --------------- |
+| `npm run mongo:keyfile`         | `generate-mongo-keyfile.mjs` | Gera `secrets/mongo-keyfile` (gitignored)                                  | —                   | 🟢 local        |
+| `npm run mongo:migrate-to-auth` | `mongo-migrate-to-auth.mjs`  | Cria/atualiza user admin no container Docker                               | —                   | 🔴 local Docker |
+| `npm run db:backup`             | `db-backup.mjs`              | Copia o banco para `backups/`; só lê ([guia](../docs/operators/backup.md)) | `--out`             | 🟢              |
+| `npm run db:restore`            | `db-restore.mjs`             | Substitui as coleções pelas do arquivo                                     | `--confirm=<banco>` | 🔴              |
 
 ## DigitalOcean Spaces
 

@@ -170,9 +170,19 @@ Atualize este arquivo após correções que um agente poderia repetir. Processo:
 
 **Sintoma:** `Failed to type check` com erros só em `tests/`, embora `npm run typecheck` passe.
 
-**Causa:** o build usa o `tsconfig.json` inteiro, e os testes nunca passaram pela verificação de tipos.
+**Causa:** o Next 15 descartava erros de tipo em `*.test.*` e `*.spec.*`; o Next 16.5 roda o `tsc` com o `tsconfig.json` inteiro, sem esse filtro. O Jest só transpila (`isolatedModules`), então os erros antigos nunca apareceram.
 
-**Prevenção:** o `tsconfig.json` da raiz exclui `tests/`, que tem o próprio `tests/tsconfig.json` (editor).
+**Prevenção:** o `tsconfig.json` da raiz exclui `tests/`, que tem o próprio `tests/tsconfig.json`. Para conferir os testes: `npx tsc --noEmit -p tests/tsconfig.json`.
+
+---
+
+## Atualização do Next muda textos e ferramentas sem quebrar o build
+
+**Sintoma:** `public/error-guard.js` deixou de reconhecer a tela de erro padrão, e `npm run analyze` terminava com sucesso sem gerar relatório.
+
+**Causa:** o Next 16 trocou o texto da tela padrão e passou a construir com Turbopack, que o `@next/bundle-analyzer` não suporta.
+
+**Prevenção:** o teste do guard lê o `global-error.js` do Next instalado, em vez de comparar a constante com ela mesma. Ao atualizar o Next, rode também os scripts fora do CI (`analyze`).
 
 ---
 

@@ -104,7 +104,7 @@ A app Next roda com build estático/server (`next start`). O MongoDB **não** de
 
 ### Pré-requisitos
 
-- Node.js LTS compatível com Next 15
+- Node.js 24.24.0 (ver [`.nvmrc`](.nvmrc))
 - MongoDB com replica set e autenticação (credenciais dedicadas à app)
 - DigitalOcean Spaces (ou S3-compatível) configurado
 - TLS terminado no reverse proxy (nginx, Caddy, etc.)

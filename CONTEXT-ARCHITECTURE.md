@@ -29,7 +29,7 @@ HTTP: app/api → controller → useCase → (services | repositories)
 
 ## Bibliotecas
 
-Next 16.5 · React 19 · TypeScript strict · Tailwind 4 · Radix UI (`src/components/ui`) · `next-intl` 4 · Prisma 6 (MongoDB) · Zod · `jose` (JWT) · `argon2` · `sharp` · `ipaddr.js` · `openai` · `web-push` · `react-easy-crop` · AWS SDK v3 (S3/Spaces) · Jest 29 + `ts-jest` (jsdom por docblock) · ESLint 9 · Prettier · Husky + lint-staged. Node `24.24.0`.
+Next 16.5 (build de produção com Turbopack; `npm run analyze` usa webpack) · React 19 · TypeScript strict · Tailwind 4 · Radix UI (`src/components/ui`) · `next-intl` 4 · Prisma 6 (MongoDB) · Zod · `jose` (JWT) · `argon2` · `sharp` · `ipaddr.js` · `openai` · `web-push` · `react-easy-crop` · AWS SDK v3 (S3/Spaces) · Jest 29 + `ts-jest` (jsdom por docblock) · ESLint 9 · Prettier · Husky + lint-staged. Node `24.24.0`.
 
 ## Variáveis de ambiente
 

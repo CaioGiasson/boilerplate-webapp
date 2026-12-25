@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { messagesByLocale } from '@/constants/texts'
+import { NEXT_DEFAULT_ERROR_SNIPPET } from '@/lib/errors/appErrorCopy'
 import { isFatalClientLoadError } from '@/lib/errors/isFatalClientLoadError'
 
 const errorHtml = readFileSync(join(process.cwd(), 'public', 'error.html'), 'utf8')
@@ -27,7 +28,7 @@ describe('public/error-guard.js', () => {
 			'Failed to fetch dynamically imported module',
 			'error loading dynamically imported module',
 			'Unable to preload CSS',
-			'Application error: a client-side exception',
+			NEXT_DEFAULT_ERROR_SNIPPET,
 		]
 		for (const sample of samples) {
 			expect(isFatalClientLoadError({ message: sample })).toBe(true)
@@ -35,7 +36,15 @@ describe('public/error-guard.js', () => {
 		expect(errorGuard).toContain('Failed to fetch dynamically imported module')
 		expect(errorGuard).toContain('error loading dynamically imported module')
 		expect(errorGuard).toContain('Unable to preload CSS')
-		expect(errorGuard).toContain('Application error: a client-side exception')
+		expect(errorGuard).toContain(NEXT_DEFAULT_ERROR_SNIPPET)
 		expect(errorGuard).toContain('Loading chunk')
+	})
+
+	it('procura o texto que o Next instalado mostra na tela de erro padrão', () => {
+		const nextGlobalError = readFileSync(
+			require.resolve('next/dist/client/components/builtin/global-error.js'),
+			'utf8'
+		)
+		expect(nextGlobalError).toContain(NEXT_DEFAULT_ERROR_SNIPPET)
 	})
 })

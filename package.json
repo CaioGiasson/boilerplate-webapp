@@ -6,7 +6,7 @@
 		"node": "24.24.0"
 	},
 	"scripts": {
-		"analyze": "ANALYZE=true next build",
+		"analyze": "ANALYZE=true next build --webpack",
 		"build": "npm run prisma-merge && prisma generate && next build",
 		"change-user-password": "node scripts/change-user-password.mjs",
 		"change-user-role": "node scripts/change-user-role.mjs",

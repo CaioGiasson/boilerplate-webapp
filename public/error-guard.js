@@ -1,6 +1,7 @@
 ;(function () {
 	var ERROR_PATH = '/error.html'
-	var SNIPPET = 'Application error: a client-side exception'
+	// Texto da tela de erro padrão do Next no cliente; muda entre versões (há teste contra o Next instalado).
+	var SNIPPET = 'Reload to try again, or go back.'
 	var FRAME_ID = 'app-error-fallback-frame'
 	var covering = false
 

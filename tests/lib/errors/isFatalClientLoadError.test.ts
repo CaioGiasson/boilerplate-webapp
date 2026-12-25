@@ -1,3 +1,4 @@
+import { NEXT_DEFAULT_ERROR_SNIPPET } from '@/lib/errors/appErrorCopy'
 import { isFatalClientLoadError, shouldOpenStaticErrorPage } from '@/lib/errors/isFatalClientLoadError'
 
 describe('isFatalClientLoadError', () => {
@@ -7,7 +8,7 @@ describe('isFatalClientLoadError', () => {
 		[{ message: 'Failed to fetch dynamically imported module: /_next/x.js' }],
 		[{ message: 'error loading dynamically imported module' }],
 		[{ message: 'Unable to preload CSS for /_next/static/css/a.css' }],
-		[{ message: 'Application error: a client-side exception has occurred' }],
+		[{ message: `This page couldn’t load ${NEXT_DEFAULT_ERROR_SNIPPET}` }],
 	])('trata %p como fatal online', (input) => {
 		expect(isFatalClientLoadError(input)).toBe(true)
 	})
@@ -15,9 +16,7 @@ describe('isFatalClientLoadError', () => {
 	it('ignora falha de chunk quando offline, mas não o erro padrão do Next', () => {
 		expect(isFatalClientLoadError({ name: 'ChunkLoadError', offline: true })).toBe(false)
 		expect(isFatalClientLoadError({ message: 'Loading chunk 9 failed', offline: true })).toBe(false)
-		expect(isFatalClientLoadError({ message: 'Application error: a client-side exception', offline: true })).toBe(
-			true
-		)
+		expect(isFatalClientLoadError({ message: NEXT_DEFAULT_ERROR_SNIPPET, offline: true })).toBe(true)
 	})
 
 	it('não trata erro comum como fatal', () => {

@@ -1,6 +1,8 @@
 import { z } from 'zod'
 import { NextRequest, NextResponse } from 'next/server'
 import CompleteGoogleRegistration from '@/useCases/completeGoogleRegistration.usecase'
+import { locales } from '@/constants/texts'
+import { resolveRequestLocale } from '@/utils/requestLocale'
 import ApiPresenter from '@/utils/Api.presenter'
 import { ValidationError } from '@/errors'
 import { handleRoute, parseJsonBodyUnknown } from '@/utils/routeHandler'
@@ -17,6 +19,7 @@ const bodySchema = z.object({
 	birthDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Invalid birth date'),
 	acceptedTerms: z.literal(true),
 	acceptedPrivacy: z.literal(true),
+	locale: z.enum(locales).optional(),
 })
 
 export default async function completeGoogleRegistrationRoute(
@@ -35,6 +38,7 @@ export default async function completeGoogleRegistrationRoute(
 
 		const result = await dependencies.completeGoogleRegistrationUseCase.run({
 			...parsed.data,
+			locale: resolveRequestLocale(request, parsed.data.locale),
 			pendingCookie: readGoogleOAuthPendingCookie(request.cookies),
 			deviceCookie: readDeviceCookieValue(request.cookies),
 		})

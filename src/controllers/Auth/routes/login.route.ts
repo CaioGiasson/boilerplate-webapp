@@ -11,6 +11,7 @@ import type { CaptchaPort } from '@/services/Captcha/captcha.port'
 import { readDeviceCookieValue } from '@/utils/session'
 import { PASSWORD_MAX_LENGTH } from '@/utils/passwordPolicy'
 import { respondWithCompletedLogin } from './loginResponse'
+import { resolveRequestLocale } from '@/utils/requestLocale'
 
 type Dependencies = {
 	loginUserUseCase: LoginUser
@@ -38,6 +39,7 @@ export default async function loginRoute(request: NextRequest, dependencies: Dep
 		const result = await dependencies.loginUserUseCase.run({
 			...parsed.data,
 			deviceCookie: readDeviceCookieValue(request.cookies),
+			locale: resolveRequestLocale(request),
 		})
 
 		if (result.kind === 'two_factor_required') {

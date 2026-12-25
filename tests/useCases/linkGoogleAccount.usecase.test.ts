@@ -70,6 +70,7 @@ jest.mock('@/utils/googleOAuthCookies', () => {
 	}
 })
 
+import { EMAIL_TEXTS } from '@/constants/emailTexts'
 import LinkGoogleAccount from '@/useCases/linkGoogleAccount.usecase'
 import { mockPrismaRuntime } from '../helpers/mockDbCommander'
 import { UnauthorizedError } from '@/errors'
@@ -143,6 +144,7 @@ describe('LinkGoogleAccount', () => {
 			password: 'Secret1!',
 			pendingCookie: 'pending',
 			deviceCookie: KNOWN_DEVICE,
+			locale: 'es',
 		})
 
 		expect(findByEmail).not.toHaveBeenCalled()
@@ -151,6 +153,7 @@ describe('LinkGoogleAccount', () => {
 		expect(result.returnUrl).toBe('/')
 		expect(result.token).toBe('session-token')
 		expect(email.send).toHaveBeenCalledTimes(1)
+		expect(email.send).toHaveBeenCalledWith(expect.objectContaining({ subject: EMAIL_TEXTS.es.newLogin.subject }))
 	})
 
 	it('após senha, limpa verified quando Google não verificou o e-mail', async () => {

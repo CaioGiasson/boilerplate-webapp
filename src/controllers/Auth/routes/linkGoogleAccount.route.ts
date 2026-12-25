@@ -9,6 +9,7 @@ import { assertSameOrigin } from '@/utils/csrfOrigin'
 import { clearGoogleOAuthPendingCookie, readGoogleOAuthPendingCookie } from '@/utils/googleOAuthCookies'
 import { applyDeviceCookie, applySessionCookie, readDeviceCookieValue } from '@/utils/session'
 import { PASSWORD_MAX_LENGTH } from '@/utils/passwordPolicy'
+import { resolveRequestLocale } from '@/utils/requestLocale'
 
 type Dependencies = {
 	linkGoogleAccountUseCase: LinkGoogleAccount
@@ -36,6 +37,7 @@ export default async function linkGoogleAccountRoute(
 			password: parsed.data.password,
 			pendingCookie: readGoogleOAuthPendingCookie(request.cookies),
 			deviceCookie: readDeviceCookieValue(request.cookies),
+			locale: resolveRequestLocale(request),
 		})
 
 		const response = NextResponse.json(

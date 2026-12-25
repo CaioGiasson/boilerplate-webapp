@@ -1,3 +1,4 @@
+import { DEFAULT_LOCALE, type AppLocale } from '@/constants/texts'
 import LogManager from '@/managers/Log.manager'
 import UseCaseMasterPort, { Injectables } from '@/masterPorts/UseCase.masterport'
 import ActiveSessionRepository from '@/repositories/ActiveSession.repository'
@@ -23,6 +24,8 @@ type Input = {
 	acceptedPrivacy: boolean
 	pendingCookie?: string | null
 	deviceCookie?: string | null
+	/** Idioma da tela do cadastro: vira a preferência da conta. */
+	locale?: AppLocale
 }
 
 type Output = {
@@ -133,7 +136,7 @@ export default class CompleteGoogleRegistration extends UseCaseMasterPort<Input,
 			photoUrl: null,
 			googleLinkedAt: acceptedAt,
 			emailVerifiedAt: pending.emailVerified ? acceptedAt : null,
-			settings: defaultSettings(),
+			settings: defaultSettings(input.locale),
 			acceptedTermsAt: acceptedAt,
 			acceptedPrivacyAt: acceptedAt,
 			termsVersion: LEGAL_VERSIONS.terms,
@@ -203,9 +206,9 @@ export default class CompleteGoogleRegistration extends UseCaseMasterPort<Input,
 	}
 }
 
-function defaultSettings(): SettingEntry[] {
+function defaultSettings(locale: AppLocale = DEFAULT_LOCALE): SettingEntry[] {
 	let user = { settings: [] as SettingEntry[] }
 	user = { settings: SettingsManager.set(user, SETTINGS_KEYS.DARK_MODE, false) }
-	user = { settings: SettingsManager.set(user, SETTINGS_KEYS.LANGUAGE, 'pt') }
+	user = { settings: SettingsManager.set(user, SETTINGS_KEYS.LANGUAGE, locale) }
 	return SettingsManager.list(user)
 }

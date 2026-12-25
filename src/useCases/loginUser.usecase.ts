@@ -1,3 +1,4 @@
+import type { AppLocale } from '@/constants/texts'
 import UseCaseMasterPort, { Injectables } from '@/masterPorts/UseCase.masterport'
 import UserRepository from '@/repositories/User.repository'
 import { ServiceUnavailableError, UnauthorizedError, ValidationError } from '@/errors'
@@ -16,6 +17,8 @@ type Input = {
 	password: string
 	/** UUID do cookie HttpOnly `app-device` (server-side). Ignorar body do cliente. */
 	deviceCookie?: string | null
+	/** Idioma do pedido, usado no e-mail quando a pessoa não escolheu um nas configurações. */
+	locale?: AppLocale
 }
 
 /** Senha correta em conta com 2FA: ainda não há sessão; o cliente envia o código a `POST /auth/2fa/verify`. */
@@ -80,6 +83,12 @@ export default class LoginUser extends UseCaseMasterPort<Input, Output> {
 			return { kind: 'two_factor_required', challengeToken: await signTwoFactorChallenge(user) }
 		}
 
-		return completeLogin({ user, deviceCookie: input.deviceCookie, injectables, emailService: this.emailService })
+		return completeLogin({
+			user,
+			deviceCookie: input.deviceCookie,
+			locale: input.locale,
+			injectables,
+			emailService: this.emailService,
+		})
 	}
 }

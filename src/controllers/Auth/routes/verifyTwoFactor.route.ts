@@ -8,6 +8,7 @@ import { assertSameOrigin } from '@/utils/csrfOrigin'
 import { readDeviceCookieValue } from '@/utils/session'
 import { verifyTwoFactorChallenge } from '@/utils/twoFactorChallenge'
 import { respondWithCompletedLogin } from './loginResponse'
+import { resolveRequestLocale } from '@/utils/requestLocale'
 
 type Dependencies = {
 	verifyTwoFactorLoginUseCase: VerifyTwoFactorLogin
@@ -40,6 +41,7 @@ export default async function verifyTwoFactorRoute(
 		const result = await dependencies.verifyTwoFactorLoginUseCase.run({
 			...parsed.data,
 			deviceCookie: readDeviceCookieValue(request.cookies),
+			locale: resolveRequestLocale(request),
 		})
 
 		return respondWithCompletedLogin(request, result)

@@ -28,6 +28,7 @@ jest.mock('@/repositories/User.repository', () => {
 	}
 })
 
+import { EMAIL_TEXTS } from '@/constants/emailTexts'
 import ForgotPassword from '@/useCases/forgotPassword.usecase'
 import { mockPrismaRuntime } from '../helpers/mockDbCommander'
 import LogManager from '@/managers/Log.manager'
@@ -133,8 +134,8 @@ describe('ForgotPassword', () => {
 		expect(emailService.send).toHaveBeenCalledWith(
 			expect.objectContaining({
 				to: 'ada@example.com',
-				subject: expect.any(String),
-				text: expect.stringMatching(/password reset code is:\n\n[A-Z0-9]{8}\n/),
+				subject: EMAIL_TEXTS.pt.passwordReset.subject,
+				text: expect.stringMatching(/\n\n[A-Z0-9]{8}\n\n/),
 			})
 		)
 		expect(emailService.send).toHaveBeenCalledWith(

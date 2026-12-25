@@ -1,3 +1,6 @@
+import SettingsManager from '@/managers/Settings.manager'
+import { getAppBaseUrl } from '@/config/env'
+import type { AppLocale } from '@/constants/texts'
 import { runExternalCallThenTransaction } from '@/utils/workUnitPhases'
 import LogManager from '@/managers/Log.manager'
 import UseCaseMasterPort, { Injectables } from '@/masterPorts/UseCase.masterport'
@@ -31,6 +34,8 @@ type Input = {
 	state?: string | null
 	stateCookie?: string | null
 	deviceCookie?: string | null
+	/** Idioma do pedido, usado no e-mail quando a pessoa não escolheu um nas configurações. */
+	locale?: AppLocale
 }
 
 export type GoogleOAuthCallbackSessionResult = {
@@ -163,7 +168,7 @@ export default class HandleGoogleOAuthCallback extends UseCaseMasterPort<Input, 
 			working = await userRepository.linkGoogle(working.id)
 		}
 
-		return this.sessionResult(working, input.deviceCookie, returnUrl, flags, injectables)
+		return this.sessionResult(working, input, returnUrl, flags, injectables)
 	}
 
 	private async pendingResult(
@@ -231,12 +236,12 @@ export default class HandleGoogleOAuthCallback extends UseCaseMasterPort<Input, 
 
 	private async sessionResult(
 		user: UserEntity,
-		deviceCookie: string | null | undefined,
+		input: Input,
 		returnUrl: string,
 		flags: GoogleCallbackFlags,
 		injectables: Injectables
 	): Promise<GoogleOAuthCallbackSessionResult> {
-		const device = resolveSessionDeviceId(deviceCookie)
+		const device = resolveSessionDeviceId(input.deviceCookie)
 		const { token, jti, exp } = await signSessionToken({
 			userId: user.id,
 			device,
@@ -254,11 +259,13 @@ export default class HandleGoogleOAuthCallback extends UseCaseMasterPort<Input, 
 		if (user.emailVerifiedAt) {
 			injectables.afterCommit(async () => {
 				try {
-					const mail = buildNewLoginMail()
+					const mail = buildNewLoginMail({
+						appBaseUrl: getAppBaseUrl(),
+						locale: SettingsManager.locale(user, input.locale),
+					})
 					await this.emailService.send({
 						to: user.email,
-						subject: mail.subject,
-						text: mail.text,
+						...mail,
 					})
 				} catch (error: unknown) {
 					LogManager.error('Failed to send new-login email after Google login', error)

@@ -80,4 +80,21 @@ describe('serviços simulados, usados pelos serviços de verdade', () => {
 		expect(inbox).toContain('<a href="http://localhost:3200/x?token=1&#38;b=2">')
 		expect(inbox).not.toContain('<script>')
 	})
+
+	it('mostra o e-mail em HTML isolado da página', async () => {
+		await fetch(`${origin}/v3/smtp/email`, {
+			method: 'POST',
+			body: JSON.stringify({
+				to: [{ email: 'a@example.test' }],
+				subject: 'x',
+				htmlContent: '<b title="a">oi</b>',
+				textContent: 'oi',
+			}),
+		})
+
+		const inbox = await (await fetch(origin)).text()
+		expect(inbox).toContain(
+			'sandbox="allow-popups allow-popups-to-escape-sandbox" srcdoc="&#60;b title=&#34;a&#34;&#62;oi&#60;/b&#62;"'
+		)
+	})
 })

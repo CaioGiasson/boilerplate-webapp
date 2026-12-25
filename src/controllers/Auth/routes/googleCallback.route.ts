@@ -9,6 +9,7 @@ import {
 } from '@/utils/googleOAuthCookies'
 import { getPublicOrigin } from '@/utils/publicOrigin'
 import { applyDeviceCookie, applySessionCookie, readDeviceCookieValue } from '@/utils/session'
+import { resolveRequestLocale } from '@/utils/requestLocale'
 
 type Dependencies = {
 	handleGoogleOAuthCallbackUseCase: HandleGoogleOAuthCallback
@@ -28,6 +29,7 @@ export default async function googleCallbackRoute(
 			state,
 			stateCookie: readGoogleOAuthStateCookie(request.cookies),
 			deviceCookie: readDeviceCookieValue(request.cookies),
+			locale: resolveRequestLocale(request),
 		})
 
 		const redirectUrl = new URL(result.redirectPath, getPublicOrigin(request))

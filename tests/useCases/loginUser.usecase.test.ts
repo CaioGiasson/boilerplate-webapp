@@ -61,6 +61,7 @@ jest.mock('@/repositories/User.repository', () => {
 	}
 })
 
+import { EMAIL_TEXTS } from '@/constants/emailTexts'
 import LoginUser from '@/useCases/loginUser.usecase'
 import { mockPrismaRuntime } from '../helpers/mockDbCommander'
 import { ValidationError } from '@/errors'
@@ -149,6 +150,26 @@ describe('LoginUser', () => {
 		expect(verifyPasswordOrDummy).toHaveBeenCalled()
 	})
 
+	it('sem idioma escolhido, o aviso de novo login sai no idioma do pedido', async () => {
+		;(UserRepository as unknown as jest.Mock).mockImplementation(() => ({
+			findByNicknameIncludingDeleted: jest.fn().mockResolvedValue({
+				...baseUser,
+				emailVerifiedAt: new Date('2026-01-01T00:00:00.000Z'),
+				lastLoginDevice: null,
+				settings: [],
+			}),
+			findByEmailIncludingDeleted: jest.fn(),
+			updateLastLoginDevice: jest.fn().mockResolvedValue(undefined),
+		}))
+
+		const emailService = new EmailService()
+		await new LoginUser(emailService).run({ identifier: 'alice', password: 'Abcdef12', locale: 'pt' })
+
+		expect(emailService.send).toHaveBeenCalledWith(
+			expect.objectContaining({ subject: EMAIL_TEXTS.pt.newLogin.subject })
+		)
+	})
+
 	it('envia e-mail de novo login quando a conta está verificada e o device é novo', async () => {
 		const updateLastLoginDevice = jest.fn().mockResolvedValue(undefined)
 		;(UserRepository as unknown as jest.Mock).mockImplementation(() => ({
@@ -156,6 +177,7 @@ describe('LoginUser', () => {
 				...baseUser,
 				emailVerifiedAt: new Date('2026-01-01T00:00:00.000Z'),
 				lastLoginDevice: null,
+				settings: [{ key: 'language', value: 'es' }],
 			}),
 			findByEmailIncludingDeleted: jest.fn(),
 			updateLastLoginDevice,
@@ -163,13 +185,13 @@ describe('LoginUser', () => {
 
 		const emailService = new EmailService()
 		const useCase = new LoginUser(emailService)
-		await useCase.run({ identifier: 'alice', password: 'Abcdef12' })
+		await useCase.run({ identifier: 'alice', password: 'Abcdef12', locale: 'pt' })
 
 		expect(emailService.send).toHaveBeenCalledWith(
 			expect.objectContaining({
 				to: 'alice@example.com',
-				subject: 'New login to your App account',
-				text: expect.stringContaining('Someone just signed in'),
+				subject: EMAIL_TEXTS.es.newLogin.subject,
+				html: expect.stringContaining('<html lang="es">'),
 			})
 		)
 		expect(updateLastLoginDevice).toHaveBeenCalledWith('user-1', expect.stringMatching(UUID_PATTERN))

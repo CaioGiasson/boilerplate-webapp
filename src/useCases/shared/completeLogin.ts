@@ -1,3 +1,5 @@
+import { getAppBaseUrl } from '@/config/env'
+import type { AppLocale } from '@/constants/texts'
 import LogManager from '@/managers/Log.manager'
 import type { Injectables } from '@/masterPorts/UseCase.masterport'
 import ActiveSessionRepository from '@/repositories/ActiveSession.repository'
@@ -42,6 +44,7 @@ export type CompletedLogin = SessionOutput | DeletionDecisionOutput
 export async function completeLogin(input: {
 	user: UserEntity
 	deviceCookie?: string | null
+	locale?: AppLocale
 	injectables: Injectables
 	emailService: EmailPort
 }): Promise<CompletedLogin> {
@@ -66,8 +69,11 @@ export async function completeLogin(input: {
 	if (user.emailVerifiedAt && isNewDevice) {
 		injectables.afterCommit(async () => {
 			try {
-				const mail = buildNewLoginMail()
-				await input.emailService.send({ to: user.email, subject: mail.subject, text: mail.text })
+				const mail = buildNewLoginMail({
+					appBaseUrl: getAppBaseUrl(),
+					locale: SettingsManager.locale(user, input.locale),
+				})
+				await input.emailService.send({ to: user.email, ...mail })
 			} catch (error: unknown) {
 				LogManager.error('Failed to send new-login email', error)
 			}

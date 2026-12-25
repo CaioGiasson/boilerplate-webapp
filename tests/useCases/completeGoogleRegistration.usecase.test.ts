@@ -131,8 +131,10 @@ describe('CompleteGoogleRegistration', () => {
 	}
 
 	it('cria usuário Google sem senha e emite sessão', async () => {
-		mockRepository()
-		const result = await new CompleteGoogleRegistration().run(input)
+		const repository = mockRepository()
+		const result = await new CompleteGoogleRegistration().run({ ...input, locale: 'es' })
+
+		expect(repository.create.mock.calls[0][0].settings).toContainEqual({ key: 'language', value: 'es' })
 
 		expect(result.returnUrl).toBe('/welcome')
 		expect(result.token).toBe('session-token')

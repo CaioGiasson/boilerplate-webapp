@@ -1,7 +1,7 @@
 'use client'
 
 import * as React from 'react'
-import { useTranslations } from 'next-intl'
+import { useLocale, useTranslations } from 'next-intl'
 import { Button, TextInput, Title, useToast } from '@/design-system'
 import { applyCloudSettingsToLocal, completeGoogleRegistrationRequest, ApiClientError } from '@/lib/auth-client'
 import { resolveApiErrorMessage } from '@/lib/api-error'
@@ -20,6 +20,7 @@ export function GoogleRegisterOnboardingForm() {
 	const { toast } = useToast()
 	const { setUser } = useAuth()
 	const router = useRouter()
+	const locale = useLocale() as AppLocale
 	const { setTheme } = useTheme()
 	const [birthDate, setBirthDate] = React.useState('')
 	const [birthDateError, setBirthDateError] = React.useState<string | null>(null)
@@ -67,6 +68,7 @@ export function GoogleRegisterOnboardingForm() {
 				birthDate,
 				acceptedTerms: true,
 				acceptedPrivacy: true,
+				locale,
 			})
 			setUser(result.user)
 			const applied = applyCloudSettingsToLocal(result.user.settings)

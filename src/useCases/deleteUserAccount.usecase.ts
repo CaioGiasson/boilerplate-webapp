@@ -112,8 +112,7 @@ export default class DeleteUserAccount extends UseCaseMasterPort<Input, Output> 
 				})
 				await this.emailService.send({
 					to: user.email,
-					subject: mail.subject,
-					text: mail.text,
+					...mail,
 				})
 			} catch (error: unknown) {
 				LogManager.error('Failed to send account deletion quarantine email', error)

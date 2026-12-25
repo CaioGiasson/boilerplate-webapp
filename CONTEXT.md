@@ -44,7 +44,7 @@ Aceitas em `PATCH /api/v1/users/{id}/settings`, **uma chave por vez**: `darkMode
 
 ## Armazenamento e cota
 
-Bucket DigitalOcean Spaces **privado**; leitura por URL assinada (ADR-002). Toda imagem passa pelo `SharpImageProcessor`: WebP, avatar quadrado de 512 px, galeria até 1600 px, **thumbnail de 200 px**; recusa SVG e imagens com mais de 40 milhões de pixels. Cota por usuário: **1 GiB** de `File.sizeBytes` (principal + thumbnail) com `status = published`. Foto de perfil: recorte no cliente (`ImageCropModal`) e envio de até 3 MB. [`docs/operators/images.md`](docs/operators/images.md).
+Bucket DigitalOcean Spaces **privado**; leitura por URL assinada (ADR-002). Toda imagem passa pelo `SharpImageProcessor`: WebP, avatar quadrado de 512 px, galeria até 1600 px, **thumbnail de 200 px**; recusa SVG e imagens com mais de 40 milhões de pixels. Cota por usuário: **1 GiB** de `File.sizeBytes` (principal + thumbnail) com `status = published`, mais as reservas de envio direto da última hora. Foto de perfil: recorte no cliente (`ImageCropModal`) e envio de até 3 MB. [`docs/operators/images.md`](docs/operators/images.md). PDF (50 MB) e MP4 (200 MB) vão direto do navegador ao bucket, pela API e por `uploadFile`; nenhuma tela usa ainda. [`docs/operators/direct-upload.md`](docs/operators/direct-upload.md).
 
 ## Integrações opcionais (todas desligadas por padrão)
 

@@ -45,6 +45,7 @@ Mapeamento `npm run …` → efeito. Setup geral: [`README.md`](../README.md). G
 | `npm run spaces:make-private`  | `migrate-spaces-private.mjs` | ACL `private` em objetos legados              | `--dry-run` · `--confirm` | 🔴    |
 | `npm run spaces:migrate-keys`  | `migrate-spaces-keys.mjs`    | CopyObject + update Mongo + delete key antiga | `--dry-run` · `--confirm` | 🔴    |
 | `npm run spaces:purge-orphans` | `purge-orphan-files.mjs`     | Alias → retention purge                       | `--dry-run` · `--confirm` | 🔴    |
+| `npm run spaces:cors`          | `configure-spaces-cors.mjs`  | Libera no bucket o envio direto do navegador  | `--dry-run` · `--confirm` | 🔴    |
 
 Doc migração de keys: [`docs/operators/spaces-key-migration.md`](../docs/operators/spaces-key-migration.md).
 

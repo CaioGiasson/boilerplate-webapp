@@ -77,6 +77,15 @@ export function spacesImageSrcOrigins(env: SecurityHeaderEnv = {}): string[] {
 	return uniqueOrigins(origins)
 }
 
+/** O envio direto (`/api/v1/files/uploads`) vai do navegador para o bucket, não para o CDN. */
+function uploadConnectOrigins(env: SecurityHeaderEnv): string[] {
+	const endpoint = (env.spacesEndpoint ?? process.env.SPACES_ENDPOINT ?? '').trim()
+	const bucket = (env.spacesBucket ?? process.env.SPACES_BUCKET ?? '').trim()
+	if (!endpoint || !bucket) return []
+	const { url, pathStyle } = resolveStorageEndpoint(endpoint)
+	return uniqueOrigins([originFromUrl(pathStyle ? url : `https://${bucket}.${endpoint}`) ?? ''])
+}
+
 type CspDirectives = Record<string, string[]>
 
 function serializeCsp(directives: CspDirectives): string {
@@ -95,7 +104,7 @@ function cspDirectives(env: SecurityHeaderEnv): CspDirectives {
 		'style-src': ["'self'", "'unsafe-inline'"],
 		'img-src': ["'self'", 'data:', 'blob:', ...spacesImageSrcOrigins(env)],
 		'font-src': ["'self'", 'data:'],
-		'connect-src': ["'self'", ...(isDev ? ['ws:', 'wss:'] : [])],
+		'connect-src': ["'self'", ...uploadConnectOrigins(env), ...(isDev ? ['ws:', 'wss:'] : [])],
 		'frame-src': ["'self'", ...turnstile],
 		'object-src': ["'none'"],
 		'base-uri': ["'self'"],

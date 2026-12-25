@@ -81,6 +81,26 @@ test.describe('CSP em modo de bloqueio', () => {
 		expect(violations).toEqual([])
 	})
 
+	test('envio direto do navegador ao armazenamento não viola a política', async ({ page }) => {
+		const violations = await watchViolations(page)
+		expect((await register(page.request, newUser())).status()).toBe(201)
+		await page.goto('/pt')
+
+		const status = await page.evaluate(async () => {
+			const body = '%PDF-1.7'
+			const asked = await fetch('/api/v1/files/uploads', {
+				method: 'POST',
+				headers: { 'Content-Type': 'application/json' },
+				body: JSON.stringify({ mimeType: 'application/pdf', sizeBytes: body.length }),
+			})
+			const { upload } = (await asked.json()).data
+			await fetch(upload.uploadUrl, { method: 'PUT', headers: upload.headers, body })
+			return (await fetch(`/api/v1/files/uploads/${upload.fileId}/complete`, { method: 'POST' })).status
+		})
+		expect(status).toBe(200)
+		expect(violations).toEqual([])
+	})
+
 	test('origem fora da lista é bloqueada', async ({ page }) => {
 		const violations = await watchViolations(page)
 		await page.goto('/pt')

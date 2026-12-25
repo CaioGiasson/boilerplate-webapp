@@ -19,11 +19,11 @@ function createManager(overrides?: {
 	markFailed?: jest.Mock
 	upload?: jest.Mock
 	deleteObject?: jest.Mock
-	sumPublishedBytesByOwner?: jest.Mock
+	sumReservedBytesByOwner?: jest.Mock
 	processor?: ImageProcessorPort
 }) {
 	const findByKey = overrides?.findByKey ?? jest.fn(async () => null)
-	const sumPublishedBytesByOwner = overrides?.sumPublishedBytesByOwner ?? jest.fn(async () => 0)
+	const sumReservedBytesByOwner = overrides?.sumReservedBytesByOwner ?? jest.fn(async () => 0)
 	const createPending = overrides?.createPending ?? jest.fn(async () => ({ id: 'file-1' }))
 	const markPublished = overrides?.markPublished ?? jest.fn(async () => undefined)
 	const markFailed = overrides?.markFailed ?? jest.fn(async () => undefined)
@@ -38,7 +38,7 @@ function createManager(overrides?: {
 
 	const manager = new FileManager(
 		{ upload, buildPublicUrl, deleteObject } as never,
-		{ findByKey, createPending, markPublished, markFailed, sumPublishedBytesByOwner } as never,
+		{ findByKey, createPending, markPublished, markFailed, sumReservedBytesByOwner } as never,
 		overrides?.processor ?? fakeProcessor
 	)
 
@@ -144,8 +144,8 @@ describe('FileManager', () => {
 	})
 
 	it('rejeita upload acima da cota de 1 GiB contando o thumbnail', async () => {
-		const sumPublishedBytesByOwner = jest.fn(async () => USER_STORAGE_QUOTA_BYTES - MAIN.byteLength)
-		const { manager, upload } = createManager({ sumPublishedBytesByOwner })
+		const sumReservedBytesByOwner = jest.fn(async () => USER_STORAGE_QUOTA_BYTES - MAIN.byteLength)
+		const { manager, upload } = createManager({ sumReservedBytesByOwner })
 
 		await expect(manager.storeImage({ buffer: Buffer.from('x'), ownerId: OWNER_ID })).rejects.toBeInstanceOf(
 			ForbiddenError

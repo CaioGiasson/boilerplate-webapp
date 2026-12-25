@@ -18,13 +18,14 @@ npm run spaces:purge-orphans -- --dry-run
 
 Alinha `docs/operators/retention.md`:
 
-| Passo | Ação                                                                                               |
-| ----- | -------------------------------------------------------------------------------------------------- |
-| 1     | Imagens com `deletedAt` > 30 dias: `DeleteObject` no Spaces + `File` → `orphan`                    |
-| 2     | `DeleteObject` no Spaces para `File` com `status=orphan` e `updatedAt` > 7 dias                    |
-| 3     | Apaga `SessionEvent` com `exp` no passado                                                          |
-| 4     | Apaga `ActiveSession` com `exp` no passado                                                         |
-| 5     | Contas com `User.deletedAt` > 30 dias: hard purge (Spaces + soft-delete imagens + anonimizar stub) |
+| Passo | Ação                                                                                                     |
+| ----- | -------------------------------------------------------------------------------------------------------- |
+| 0     | Envios diretos não confirmados (`pending/`) > 1 dia: `DeleteObject`; o `File` ainda `pending` → `orphan` |
+| 1     | Imagens com `deletedAt` > 30 dias: `DeleteObject` no Spaces + `File` → `orphan`                          |
+| 2     | `DeleteObject` no Spaces para `File` com `status=orphan` e `updatedAt` > 7 dias                          |
+| 3     | Apaga `SessionEvent` com `exp` no passado                                                                |
+| 4     | Apaga `ActiveSession` com `exp` no passado                                                               |
+| 5     | Contas com `User.deletedAt` > 30 dias: hard purge (Spaces + soft-delete imagens + anonimizar stub)       |
 
 Linhas Mongo de `File` orphan **não** são apagadas (trilha). Mutações exigem `--confirm`.
 

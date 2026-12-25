@@ -1,5 +1,6 @@
+import type { GetObjectCommandOutput } from '@aws-sdk/client-s3'
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner'
-import type { StoragePort } from '@/services/Storage/storage.port'
+import type { StorageObjectStart, StoragePort } from '@/services/Storage/storage.port'
 import { getStorageConfig, type StorageConfig } from '@/config/env'
 import { resolveStorageEndpoint } from '@/config/storageEndpoint.cjs'
 import { ServiceError } from '@/errors'
@@ -107,6 +108,95 @@ export default class StorageService {
 		}
 	}
 
+	async getPresignedPutUrl(input: {
+		key: string
+		contentType: string
+		sizeBytes: number
+		ttlSeconds: number
+	}): Promise<string> {
+		const { PutObjectCommand } = await this.getS3Module()
+		const client = await this.getClient()
+
+		try {
+			return await getSignedUrl(
+				client as never,
+				new PutObjectCommand({
+					Bucket: this.config.spacesBucket,
+					Key: input.key,
+					ContentType: input.contentType,
+					ContentLength: input.sizeBytes,
+				}),
+				// O SDK não assina o tipo por conta própria.
+				{ expiresIn: input.ttlSeconds, signableHeaders: new Set(['host', 'content-type', 'content-length']) }
+			)
+		} catch (error: unknown) {
+			LogManager.error('Storage upload presign failed', error)
+			throw new ServiceError('Failed to presign storage upload URL', error)
+		}
+	}
+
+	async readObjectStart(key: string, bytes: number): Promise<StorageObjectStart | null> {
+		const { GetObjectCommand } = await this.getS3Module()
+		const client = await this.getClient()
+
+		try {
+			return await this.runWithResilience('readStart', () =>
+				nullWhenMissingOrChanged(async () => {
+					const response = (await client.send(
+						new GetObjectCommand({
+							Bucket: this.config.spacesBucket,
+							Key: key,
+							Range: `bytes=0-${bytes - 1}`,
+						})
+					)) as GetObjectCommandOutput
+					const total = response.ContentRange?.split('/')[1]
+					if (!total || !response.ETag || !response.Body) throw new Error('Storage ignored the byte range')
+					return {
+						sizeBytes: Number(total),
+						etag: response.ETag,
+						start: Buffer.from(await response.Body.transformToByteArray()),
+					}
+				})
+			)
+		} catch (error: unknown) {
+			LogManager.error('Storage read failed', error)
+			throw new ServiceError('Failed to read file from storage', error)
+		}
+	}
+
+	async copyIfUnchanged(input: {
+		fromKey: string
+		toKey: string
+		etag: string
+		contentType: string
+	}): Promise<boolean> {
+		const { CopyObjectCommand } = await this.getS3Module()
+		const client = await this.getClient()
+
+		try {
+			const copied = await this.runWithResilience('copy', () =>
+				nullWhenMissingOrChanged(() =>
+					client.send(
+						new CopyObjectCommand({
+							Bucket: this.config.spacesBucket,
+							Key: input.toKey,
+							CopySource: `${this.config.spacesBucket}/${input.fromKey}`,
+							CopySourceIfMatch: input.etag,
+							MetadataDirective: 'REPLACE',
+							ContentType: input.contentType,
+							// Arquivo de usuário é baixado, não aberto como página.
+							ContentDisposition: 'attachment',
+						})
+					)
+				)
+			)
+			return copied !== null
+		} catch (error: unknown) {
+			LogManager.error('Storage copy failed', error)
+			throw new ServiceError('Failed to copy file in storage', error)
+		}
+	}
+
 	async setObjectAclPrivate(key: string): Promise<void> {
 		const { PutObjectAclCommand } = await this.getS3Module()
 		const client = await this.getClient()
@@ -202,6 +292,8 @@ export default class StorageService {
 					secretAccessKey: this.config.spacesSecretAccessKey,
 				},
 				forcePathStyle: endpoint.pathStyle,
+				// No padrão do SDK, a URL de envio leva o checksum de um corpo vazio, e o arquivo é recusado.
+				requestChecksumCalculation: 'WHEN_REQUIRED',
 				// Quem repete é o `retryWithJitter`, em volta de cada chamada.
 				maxAttempts: 1,
 				requestHandler: {
@@ -212,6 +304,17 @@ export default class StorageService {
 			})
 		}
 		return this.client
+	}
+}
+
+/** Falta do objeto é resposta normal: como erro, contaria para o circuit breaker e um usuário o abriria para todos. */
+async function nullWhenMissingOrChanged<T>(operation: () => Promise<T>): Promise<T | null> {
+	try {
+		return await operation()
+	} catch (error: unknown) {
+		const status = (error as { $metadata?: { httpStatusCode?: number } })?.$metadata?.httpStatusCode
+		if (status === 404 || status === 412) return null
+		throw error
 	}
 }
 

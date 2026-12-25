@@ -18,6 +18,8 @@ Manual API smoke tests for `src/app/api/**`. Use with the [REST Client](https://
 | `targetUserId`       | —                       | Target user id for admin routes                         |
 | `impersonationToken` | —                       | Token from `POST /admin/users/{id}/impersonation-token` |
 | `imageId`            | —                       | Image id for CRUD routes                                |
+| `fileId`             | —                       | File id from `POST /files/uploads`                      |
+| `uploadUrl`          | —                       | Signed upload URL from `POST /files/uploads`            |
 | `sessionId`          | —                       | Session id from `GET /users/me/sessions`                |
 | `nickname`           | `alice`                 | Nickname to check availability                          |
 
@@ -37,6 +39,7 @@ After login/register, the session cookie (`app-session`) is stored automatically
 | [admin/admin.http](./admin/admin.http)                                 | Admin users list, audit log, impersonation token, `POST /auth/impersonate`   |
 | [ai/ai.http](./ai/ai.http)                                             | `POST /api/v1/ai/summaries` (Server-Sent Events)                             |
 | [images/images.http](./images/images.http)                             | List, create, CRUD, visibility, report, import, tags                         |
+| [files/files.http](./files/files.http)                                 | Direct upload to the storage: ask for the URL, confirm                       |
 | [examples/recoverOrGenerate.http](./examples/recoverOrGenerate.http)   | `GET /api/v1/examples` (dev only)                                            |
 
 ## Route inventory (`src/app/api`)
@@ -87,6 +90,8 @@ After login/register, the session cookie (`app-session`) is stored automatically
 | POST   | `/api/v1/images/[id]/report`                   | Yes                    | `v1/images/[id]/report/route.ts`                   |
 | POST   | `/api/v1/images/from-url`                      | Yes                    | `v1/images/from-url/route.ts`                      |
 | GET    | `/api/v1/images/tags`                          | Conditional            | `v1/images/tags/route.ts`                          |
+| POST   | `/api/v1/files/uploads`                        | Yes                    | `v1/files/uploads/route.ts`                        |
+| POST   | `/api/v1/files/uploads/[id]/complete`          | Yes (owner)            | `v1/files/uploads/[id]/complete/route.ts`          |
 | GET    | `/api/v1/nickname/[nickname]`                  | Yes                    | `v1/nickname/[nickname]/route.ts`                  |
 | GET    | `/api/v1/users/[id]`                           | Yes (self)             | `v1/users/[id]/route.ts`                           |
 | PATCH  | `/api/v1/users/[id]`                           | Yes (self)             | `v1/users/[id]/route.ts`                           |

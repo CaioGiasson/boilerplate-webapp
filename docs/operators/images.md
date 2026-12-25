@@ -1,6 +1,6 @@
 # Pipeline de imagem (sharp)
 
-Contexto: [ADR-002](../adr/002-spaces-private-acl.md) (bucket privado + URL assinada) e [ADR-007](../adr/007-storage-phases-outside-transaction.md).
+Contexto: [ADR-002](../adr/002-spaces-private-acl.md) (bucket privado + URL assinada) e [ADR-007](../adr/007-storage-phases-outside-transaction.md). PDF e vídeo não passam por aqui: [`direct-upload.md`](direct-upload.md).
 
 ## O que acontece no upload
 

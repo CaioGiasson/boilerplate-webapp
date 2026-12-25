@@ -24,4 +24,7 @@ function defaultStoragePublicBaseUrl(bucket, endpoint) {
 	return pathStyle ? `${url}/${bucket}` : `https://${bucket}.${endpoint}`
 }
 
-module.exports = { resolveStorageEndpoint, defaultStoragePublicBaseUrl }
+/** Onde o navegador grava antes da conferência. O `retention-purge` apaga daqui o que passar de um dia. */
+const PENDING_UPLOAD_PREFIX = 'pending/'
+
+module.exports = { resolveStorageEndpoint, defaultStoragePublicBaseUrl, PENDING_UPLOAD_PREFIX }

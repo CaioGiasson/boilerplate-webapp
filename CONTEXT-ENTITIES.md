@@ -23,20 +23,20 @@ Sem relações Prisma declaradas: o vínculo é por `ObjectId` guardado (`userId
 
 ## Coleções
 
-| Model                   | Papel                                                                                                              |
-| ----------------------- | ------------------------------------------------------------------------------------------------------------------ |
-| `User`                  | Conta. Soft delete por `deletedAt` (quarentena de 30 dias); depois anonimizada                                     |
-| `ActiveSession`         | Sessões JWT listáveis (`jtiHash` único, `exp`)                                                                     |
-| `SessionEvent`          | Revogações/logouts por `token` (hash do jti) com `exp`; consultado a cada requisição autenticada                   |
-| `File`                  | Registro de objeto no Spaces (`key` único, `status`, `sizeBytes`, `thumbnailKey/Url`)                              |
-| `FeatureFlag`           | Append-only por `key`; vigente = mais recente                                                                      |
-| `TwoFactorRecoveryCode` | Código de recuperação do 2FA (só o hash SHA-256; `usedAt` no uso; `@@unique([userId, codeHash])`)                  |
-| `Job`                   | Fila de jobs (`type`, `payload`, `status`, `attempts`, `runAt`, `lockedUntil`). Sem relação com `User`. Ver abaixo |
-| `AuditEvent`            | Trilha de auditoria append-only (ação, ator, alvo, IP, `requestId`). Ver abaixo                                    |
-| `AiLog`                 | Auditoria de chamada de IA (fornecedor, modelo, prompt, resposta, tokens, tempo). Conteúdo do usuário              |
-| `Notification`          | Sino in-app                                                                                                        |
-| `PushSubscription`      | Aparelho inscrito no Web Push (`endpoint` único)                                                                   |
-| `Example`               | Exemplo de arquitetura (não é domínio)                                                                             |
+| Model                   | Papel                                                                                                                          |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| `User`                  | Conta. Soft delete por `deletedAt` (quarentena de 30 dias); depois anonimizada                                                 |
+| `ActiveSession`         | Sessões JWT listáveis (`jtiHash` único, `exp`)                                                                                 |
+| `SessionEvent`          | Revogações/logouts por `token` (hash do jti) com `exp`; consultado a cada requisição autenticada                               |
+| `File`                  | Registro de objeto no Spaces (`key` único, `status`, `sizeBytes`, `thumbnailKey/Url`); `pending` = envio direto não confirmado |
+| `FeatureFlag`           | Append-only por `key`; vigente = mais recente                                                                                  |
+| `TwoFactorRecoveryCode` | Código de recuperação do 2FA (só o hash SHA-256; `usedAt` no uso; `@@unique([userId, codeHash])`)                              |
+| `Job`                   | Fila de jobs (`type`, `payload`, `status`, `attempts`, `runAt`, `lockedUntil`). Sem relação com `User`. Ver abaixo             |
+| `AuditEvent`            | Trilha de auditoria append-only (ação, ator, alvo, IP, `requestId`). Ver abaixo                                                |
+| `AiLog`                 | Auditoria de chamada de IA (fornecedor, modelo, prompt, resposta, tokens, tempo). Conteúdo do usuário                          |
+| `Notification`          | Sino in-app                                                                                                                    |
+| `PushSubscription`      | Aparelho inscrito no Web Push (`endpoint` único)                                                                               |
+| `Example`               | Exemplo de arquitetura (não é domínio)                                                                                         |
 
 ## Invariantes
 

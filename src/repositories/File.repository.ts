@@ -72,6 +72,19 @@ export default class FileRepository {
 		}
 	}
 
+	/** `false` quando o envio já saiu de `pending`. */
+	async finishPending(id: string, status: 'published' | 'failed'): Promise<boolean> {
+		try {
+			const { count } = await this.prisma.file.updateMany({
+				where: { id, status: FileStatus.pending },
+				data: { status },
+			})
+			return count === 1
+		} catch (error: unknown) {
+			throw new RepositoryError('Failed to finish pending file', error)
+		}
+	}
+
 	async markOrphanByUrl(url: string): Promise<void> {
 		try {
 			await this.prisma.file.updateMany({
@@ -135,6 +148,25 @@ export default class FileRepository {
 			})
 		} catch (error: unknown) {
 			throw new RepositoryError('Failed to count published files by owner', error)
+		}
+	}
+
+	/** O que conta na cota: os publicados e os envios em andamento, pedidos depois de `pendingSince`. */
+	async sumReservedBytesByOwner(ownerId: string, pendingSince: Date): Promise<number> {
+		try {
+			const result = await this.prisma.file.aggregate({
+				where: {
+					ownerId,
+					OR: [
+						{ status: FileStatus.published },
+						{ status: FileStatus.pending, createdAt: { gt: pendingSince } },
+					],
+				},
+				_sum: { sizeBytes: true },
+			})
+			return result._sum.sizeBytes ?? 0
+		} catch (error: unknown) {
+			throw new RepositoryError('Failed to sum reserved storage', error)
 		}
 	}
 

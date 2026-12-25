@@ -36,10 +36,12 @@ describe('ExportUserData', () => {
 			userId: 'user-1',
 			contextId: null,
 			query: 'summarize',
+			vendor: null,
 			model: 'gpt-5.4-mini',
 			prompt: 'texto',
 			response: 'resumo',
 			tokenCost: 42,
+			latencyMs: null,
 			createdAt: new Date('2026-08-20T00:00:00.000Z'),
 		}
 
@@ -162,6 +164,7 @@ describe('ExportUserData', () => {
 			{
 				id: 'log-1',
 				query: 'summarize',
+				vendor: null,
 				model: 'gpt-5.4-mini',
 				prompt: 'texto',
 				response: 'resumo',

@@ -5,10 +5,12 @@ export type CreateAiLogInput = {
 	userId?: string
 	contextId?: string
 	query: string
+	vendor: string
 	model: string
 	prompt: string
 	response: string
 	tokenCost: number
+	latencyMs: number
 }
 
 export type AiLogRecord = {
@@ -16,10 +18,12 @@ export type AiLogRecord = {
 	userId: string | null
 	contextId: string | null
 	query: string
+	vendor: string | null
 	model: string
 	prompt: string
 	response: string
 	tokenCost: number
+	latencyMs: number | null
 	createdAt: Date
 }
 
@@ -40,10 +44,12 @@ export default class AiLogRepository {
 					userId: input.userId?.trim() || null,
 					contextId: input.contextId?.trim() || null,
 					query: input.query.trim(),
+					vendor: input.vendor,
 					model: input.model.trim(),
 					prompt: input.prompt,
 					response: input.response,
 					tokenCost: Math.max(0, Math.floor(input.tokenCost)),
+					latencyMs: input.latencyMs,
 				},
 			})
 		} catch (error: unknown) {

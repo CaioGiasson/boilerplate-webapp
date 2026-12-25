@@ -47,14 +47,14 @@ Bucket DigitalOcean Spaces **privado**; leitura por URL assinada (ADR-002). Toda
 
 ## Integrações opcionais (todas desligadas por padrão)
 
-| Recurso          | Como liga                                                                         | Sem ele                                    |
-| ---------------- | --------------------------------------------------------------------------------- | ------------------------------------------ |
-| E-mail (Brevo)   | `EMAIL_PROVIDER=brevo` + `BREVO_API_KEY` + `EMAIL_FROM` (obrigatório em produção) | `none`/`disabled` só fora de produção      |
-| Login com Google | `GOOGLE_OAUTH_CLIENT_ID/SECRET/REDIRECT_URI`                                      | O botão "Continuar com Google" não aparece |
-| IA (AI Service)  | `AI_PROVIDER=openai` + `OPENAI_API_KEY` **e** a feature flag `ai_enabled`         | `503`; não há rota HTTP de IA (use cases)  |
-| Web Push         | `VAPID_PUBLIC_KEY` + `VAPID_PRIVATE_KEY` + `VAPID_SUBJECT` (as três)              | Só o sino in-app; toggle explica o motivo  |
-| 2FA (TOTP)       | `TWO_FACTOR_ENCRYPTION_KEY` (32 bytes em base64; `npm run two-factor:key`)        | Seção do perfil some; ninguém ativa        |
-| Swagger UI       | `SWAGGER_ENABLED=true` + `SWAGGER_USER`/`SWAGGER_PASSWORD`                        | `/api/docs` responde 404                   |
+| Recurso          | Como liga                                                                                             | Sem ele                                    |
+| ---------------- | ----------------------------------------------------------------------------------------------------- | ------------------------------------------ |
+| E-mail (Brevo)   | `EMAIL_PROVIDER=brevo` + `BREVO_API_KEY` + `EMAIL_FROM` (obrigatório em produção)                     | `none`/`disabled` só fora de produção      |
+| Login com Google | `GOOGLE_OAUTH_CLIENT_ID/SECRET/REDIRECT_URI`                                                          | O botão "Continuar com Google" não aparece |
+| IA (AI Service)  | `AI_PROVIDER` (`anthropic`, `openai` ou os dois) + chave de cada um **e** a feature flag `ai_enabled` | `503`; não há rota HTTP de IA (use cases)  |
+| Web Push         | `VAPID_PUBLIC_KEY` + `VAPID_PRIVATE_KEY` + `VAPID_SUBJECT` (as três)                                  | Só o sino in-app; toggle explica o motivo  |
+| 2FA (TOTP)       | `TWO_FACTOR_ENCRYPTION_KEY` (32 bytes em base64; `npm run two-factor:key`)                            | Seção do perfil some; ninguém ativa        |
+| Swagger UI       | `SWAGGER_ENABLED=true` + `SWAGGER_USER`/`SWAGGER_PASSWORD`                                            | `/api/docs` responde 404                   |
 
 Feature flags (`ai_enabled`): coleção append-only, valor vigente = registro mais recente, cache de 30 s por instância. `npm run toggle-feature-flag -- <key>`. ADR-011.
 

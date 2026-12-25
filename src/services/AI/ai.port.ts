@@ -1,3 +1,4 @@
+import type { AiVendorName } from '@/config/env'
 import type {
 	AiCallContext,
 	AiLogEntry,
@@ -7,8 +8,12 @@ import type {
 	SummarizeOptions,
 } from '@/services/AI/ai.types'
 
-/** Fornecedor de modelo (OpenAI, etc.). Só chama a API e devolve o resultado; não monta prompt nem grava log. */
+/**
+ * Fornecedor de modelo (Anthropic, OpenAI). Só chama a API e devolve o resultado; não monta prompt nem grava log.
+ * Falha sai como `AiVendorError`, que diz se vale tentar o próximo fornecedor.
+ */
 export interface AiVendorPort {
+	readonly name: AiVendorName
 	generateText(request: AiTextRequest): Promise<AiTextResult>
 }
 

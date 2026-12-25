@@ -3,12 +3,13 @@ import type { AiLogEntry, AiTextRequest, AiTextResult } from '@/services/AI/ai.t
 
 /** Vendor falso: devolve `text` fixo (ou o resultado de `respond`) e guarda os pedidos recebidos. */
 export class FakeAIVendor implements AiVendorPort {
+	readonly name = 'openai'
 	readonly requests: AiTextRequest[] = []
 
 	constructor(
 		private readonly respond: (request: AiTextRequest) => Promise<AiTextResult> | AiTextResult = () => ({
 			text: 'resposta',
-			vendor: 'FAKE',
+			vendor: 'openai',
 			model: 'fake-model',
 			tokenCost: 7,
 		})

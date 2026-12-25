@@ -321,11 +321,13 @@ async function checkAi() {
 	if (provider === 'none') {
 		return { name: 'ai', ok: true, detail: 'skipped (AI_PROVIDER=none)' }
 	}
-	if (provider !== 'openai') {
+	const names = provider.split(',').map((name) => name.trim())
+	if (names.some((name) => !['anthropic', 'openai'].includes(name))) {
 		return { name: 'ai', ok: false, detail: `unsupported AI_PROVIDER=${provider}` }
 	}
-	if (!process.env.OPENAI_API_KEY?.trim()) {
-		return { name: 'ai', ok: false, detail: 'OPENAI_API_KEY missing when AI_PROVIDER=openai' }
+	const missing = names.map((name) => `${name.toUpperCase()}_API_KEY`).filter((key) => !process.env[key]?.trim())
+	if (missing.length > 0) {
+		return { name: 'ai', ok: false, detail: `${missing.join(', ')} missing when AI_PROVIDER=${provider}` }
 	}
 
 	return { name: 'ai', ok: true, detail: 'configured (no remote call; toggle ai_enabled to use)' }

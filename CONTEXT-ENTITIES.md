@@ -33,7 +33,7 @@ Sem relações Prisma declaradas: o vínculo é por `ObjectId` guardado (`userId
 | `TwoFactorRecoveryCode` | Código de recuperação do 2FA (só o hash SHA-256; `usedAt` no uso; `@@unique([userId, codeHash])`)                  |
 | `Job`                   | Fila de jobs (`type`, `payload`, `status`, `attempts`, `runAt`, `lockedUntil`). Sem relação com `User`. Ver abaixo |
 | `AuditEvent`            | Trilha de auditoria append-only (ação, ator, alvo, IP, `requestId`). Ver abaixo                                    |
-| `AiLog`                 | Auditoria de chamada de IA (prompt, resposta, tokens). Conteúdo do usuário                                         |
+| `AiLog`                 | Auditoria de chamada de IA (fornecedor, modelo, prompt, resposta, tokens, tempo). Conteúdo do usuário              |
 | `Notification`          | Sino in-app                                                                                                        |
 | `PushSubscription`      | Aparelho inscrito no Web Push (`endpoint` único)                                                                   |
 | `Example`               | Exemplo de arquitetura (não é domínio)                                                                             |

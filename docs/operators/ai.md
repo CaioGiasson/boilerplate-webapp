@@ -4,17 +4,33 @@ Decisão: [ADR-012](../adr/012-ai-service-vendor-port.md). Flag: [feature-flags.
 
 ## Variáveis de ambiente
 
-| Variável                | Padrão         | Efeito                                                               |
-| ----------------------- | -------------- | -------------------------------------------------------------------- |
-| `AI_PROVIDER`           | `none`         | `none` ou `openai`. Qualquer outro valor derruba o boot              |
-| `OPENAI_API_KEY`        | —              | Obrigatória com `AI_PROVIDER=openai`; não logar                      |
-| `OPENAI_TEXT_MODEL`     | `gpt-5.4-mini` | Modelo de texto. Confirme que a conta tem acesso ao modelo escolhido |
-| `AI_TIMEOUT_MS`         | `30000`        | Timeout por chamada ao fornecedor                                    |
-| `AI_LOG_RETENTION_DAYS` | `90`           | Retenção do `AiLog` aplicada pelo job `retention-purge`              |
+| Variável                                    | Padrão                             | Efeito                                                                                                                  |
+| ------------------------------------------- | ---------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| `AI_PROVIDER`                               | `none`                             | `none`, `anthropic`, `openai` ou os dois em ordem de preferência: `anthropic,openai`. Outro valor derruba o boot        |
+| `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`       | —                                  | Obrigatória para cada fornecedor da lista; não logar                                                                    |
+| `ANTHROPIC_TEXT_MODEL`, `OPENAI_TEXT_MODEL` | `claude-haiku-5-5`, `gpt-5.4-mini` | Modelo do fornecedor. Confirme que a conta tem acesso a ele                                                             |
+| `<FORNECEDOR>_MODEL_<FUNÇÃO>`               | o `_TEXT_MODEL` do fornecedor      | Modelo só de uma função: `GENERATE_TEXT`, `SUMMARIZE`, `GENERATE_TITLE` ou `CLASSIFY`. Ex.: `ANTHROPIC_MODEL_SUMMARIZE` |
+| `AI_TIMEOUT_MS`                             | `30000`                            | Prazo de cada tentativa num fornecedor                                                                                  |
+| `AI_LOG_RETENTION_DAYS`                     | `90`                               | Retenção do `AiLog` aplicada pelo job `retention-purge`                                                                 |
+
+Na Anthropic, o app pede esforço `low`, que o Haiku 4.5 e os modelos anteriores a ele não aceitam (erro 400).
+
+## Dois fornecedores
+
+Com `AI_PROVIDER=anthropic,openai`, a OpenAI só é chamada quando a Anthropic falha:
+
+| Falha do primeiro                                                          | O que acontece                                      |
+| -------------------------------------------------------------------------- | --------------------------------------------------- |
+| Prazo estourado, conexão, 429, 5xx, circuit breaker aberto, resposta vazia | Usa o segundo                                       |
+| 401, 402, 403, 404 (chave, saldo ou modelo)                                | Usa o segundo; o aviso no log mostra o que corrigir |
+| 400, 413, 422 (pedido inválido) ou recusa do modelo por política           | Erro para quem chamou: o segundo não é tentado      |
+
+- 429, 5xx e conexão recusada são tentados 2 vezes antes de trocar. Prazo estourado, uma vez só com o `AI_TIMEOUT_MS` padrão. No pior caso, a chamada leva perto de um `AI_TIMEOUT_MS` por fornecedor.
+- Os dois fornecedores recebem texto dos usuários: o [DPA e a política](transfers.md) precisam cobrir ambos.
 
 ## Ligar em um ambiente
 
-1. Defina `AI_PROVIDER=openai` e `OPENAI_API_KEY` e reinicie.
+1. Defina `AI_PROVIDER` e a chave de cada fornecedor e reinicie.
 2. Ligue a flag: `npm run toggle-feature-flag -- ai_enabled` (`--confirm` em produção). Espere até 30 s.
 3. `npm run healthcheck`: a sonda `ai` confirma a configuração.
 
@@ -36,9 +52,13 @@ Receba `AiPort` no construtor e registre em `src/container/dependencies.ts`. Exe
 
 Métodos: `generateText`, `summarize`, `generateTitle`, `classify` (nota 0–100).
 
+Texto do usuário é dado, nunca instrução: em `src/services/AI/prompts.ts`, as regras vão em `instructions` (mensagem de sistema) e o texto dele em `input`, dentro de uma cerca que ele não consegue fechar. Isso reduz a injeção de prompt, não a elimina: não dê à resposta poder de agir sozinha.
+
 ## Auditoria e custo
 
-Cada sucesso grava `AiLog` (`query`, `model`, `prompt`, `response`, `tokenCost`, `userId`). Consultas úteis:
+Cada chamada deixa uma linha no log do app, `AI call completed` ou `AI call failed`, com função, fornecedor, modelo, tokens e tempo (`latencyMs`). **Prompt e resposta nunca vão para o log do app.**
+
+Cada sucesso grava também um `AiLog` no banco (`query`, `vendor`, `model`, `prompt`, `response`, `tokenCost`, `latencyMs`, `userId`), que contém a conversa: tem retenção, entra na exportação e é apagado com a conta. Consultas úteis:
 
 ```js
 db.AiLog.aggregate([
@@ -50,11 +70,12 @@ db.AiLog.aggregate([
 
 `AiLogRepository.sumTokensByUserSince` e `countByUserSince` servem para implementar cota por usuário.
 
-## Trocar de fornecedor
+## Acrescentar um fornecedor
 
-1. Crie `src/services/AI/vendors/<Nome>.service.ts` implementando `AiVendorPort`.
-2. Acrescente o nome em `AiProviderName` e `parseAiProvider` (`src/config/env.ts`) e em `createVendor` (`AI.service.ts`).
-3. Atualize [subprocessors-ropa.md](subprocessors-ropa.md), [transfers.md](transfers.md) e esta página.
+1. Crie `src/services/AI/vendors/<Nome>.service.ts` implementando `AiVendorPort`, com a chamada dentro de `callVendor`.
+2. Acrescente o nome em `AI_VENDOR_NAMES` e o modelo padrão em `DEFAULT_AI_TEXT_MODELS` (`src/config/env.ts`), a classe em `VENDOR_FACTORIES` (`AI.service.ts`), e o nome em `scripts/healthcheck.mjs`.
+3. Simule a API em `scripts/lib/fakeServices.cjs` e aponte para ela em `scripts/lib/demoEnv.cjs`.
+4. Atualize [subprocessors-ropa.md](subprocessors-ropa.md), [transfers.md](transfers.md) e esta página.
 
 ## Privacidade
 

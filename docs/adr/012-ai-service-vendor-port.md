@@ -32,6 +32,13 @@ O `tribalRPGBot` integra a OpenAI por um `AIService` que monta prompts, chama um
 - Propagação da flag `ai_enabled` leva até 30 s por instância.
 - `zod` foi atualizado de 3.24.2 para 3.25.76 por causa do peer opcional do SDK `openai` 6.x.
 
+## Atualização: dois fornecedores
+
+- `AI_PROVIDER` aceita uma lista em ordem de preferência. `generateWithFallback` passa ao seguinte quando o anterior está fora do ar, sem cota, com chave inválida ou devolve vazio. Pedido inválido e recusa por política não passam adiante: teriam o mesmo destino, e o segundo fornecedor não serve para contornar a política do primeiro.
+- As regras do prompt vão como mensagem de sistema, separadas do texto do usuário.
+- `AiVendorError` não guarda o erro original, porque a mensagem do fornecedor pode repetir o prompt e a causa de um erro vai para o log.
+- `AiLog` ganhou `vendor` e `latencyMs`, nulos nos registros antigos. Não há migração.
+
 ## Referências
 
 - `src/services/AI/`, `src/repositories/AiLog.repository.ts`, `src/useCases/summarizeText.usecase.ts`

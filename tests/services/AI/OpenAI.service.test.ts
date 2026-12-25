@@ -1,8 +1,9 @@
-import { IntegrationError } from '@/errors'
 import OpenAIService from '@/services/AI/vendors/OpenAI.service'
 import { resetExternalBreakersForTests } from '@/services/resilience/externalBreakers'
 
-const CONFIG = { provider: 'openai', apiKey: 'key', textModel: 'gpt-5.4-mini', timeoutMs: 1000 } as const
+import { vendorConfig } from '../../helpers/aiVendorConfig'
+
+const REQUEST = { operation: 'summarize', instructions: 'regras', input: 'oi' } as const
 
 function completion(content: string | null, totalTokens = 11) {
 	return { choices: [{ message: { content } }], usage: { total_tokens: totalTokens } }
@@ -10,7 +11,7 @@ function completion(content: string | null, totalTokens = 11) {
 
 function build(create: jest.Mock) {
 	const client = { chat: { completions: { create } } }
-	return new OpenAIService(CONFIG, client as never)
+	return new OpenAIService(vendorConfig('openai', { summarize: 'modelo-do-resumo' }), client as never)
 }
 
 describe('OpenAIService.generateText', () => {
@@ -18,27 +19,34 @@ describe('OpenAIService.generateText', () => {
 		resetExternalBreakersForTests()
 	})
 
-	it('usa o modelo padrão do config e devolve texto, modelo e tokens', async () => {
+	it('manda as regras como sistema, usa o modelo da função e soma os tokens', async () => {
 		const create = jest.fn(async () => completion('  olá  '))
 
-		const result = await build(create).generateText({ prompt: 'oi' })
+		const result = await build(create).generateText(REQUEST)
 
-		expect(create).toHaveBeenCalledWith({ model: 'gpt-5.4-mini', messages: [{ role: 'user', content: 'oi' }] })
-		expect(result).toEqual({ text: 'olá', vendor: 'OPENAI', model: 'gpt-5.4-mini', tokenCost: 11 })
+		expect(create).toHaveBeenCalledWith({
+			model: 'modelo-do-resumo',
+			messages: [
+				{ role: 'system', content: 'regras' },
+				{ role: 'user', content: 'oi' },
+			],
+		})
+		expect(result).toEqual({ text: 'olá', vendor: 'openai', model: 'modelo-do-resumo', tokenCost: 11 })
 	})
 
-	it('respeita o modelo pedido na chamada', async () => {
-		const create = jest.fn(async () => completion('ok'))
+	it('recusa do modelo não passa ao próximo fornecedor', async () => {
+		const create = jest.fn(async () => ({ choices: [{ message: { content: null, refusal: 'não posso' } }] }))
 
-		const result = await build(create).generateText({ prompt: 'oi', model: 'outro-modelo' })
-
-		expect(result.model).toBe('outro-modelo')
+		await expect(build(create).generateText(REQUEST)).rejects.toMatchObject({
+			failure: 'refused',
+			canFallback: false,
+		})
 	})
 
-	it('trata resposta vazia como IntegrationError', async () => {
+	it('resposta vazia passa ao próximo fornecedor', async () => {
 		const create = jest.fn(async () => completion('   '))
 
-		await expect(build(create).generateText({ prompt: 'oi' })).rejects.toBeInstanceOf(IntegrationError)
+		await expect(build(create).generateText(REQUEST)).rejects.toMatchObject({ failure: 'empty', canFallback: true })
 	})
 
 	it('retenta uma vez em erro 429 e devolve o resultado da segunda tentativa', async () => {
@@ -47,14 +55,14 @@ describe('OpenAIService.generateText', () => {
 			.mockRejectedValueOnce(Object.assign(new Error('rate limit'), { status: 429 }))
 			.mockResolvedValueOnce(completion('depois'))
 
-		await expect(build(create).generateText({ prompt: 'oi' })).resolves.toMatchObject({ text: 'depois' })
+		await expect(build(create).generateText(REQUEST)).resolves.toMatchObject({ text: 'depois' })
 		expect(create).toHaveBeenCalledTimes(2)
 	})
 
-	it('não retenta erro 400 e converte em IntegrationError', async () => {
+	it('não retenta nem passa adiante um pedido inválido (400)', async () => {
 		const create = jest.fn().mockRejectedValue(Object.assign(new Error('bad request'), { status: 400 }))
 
-		await expect(build(create).generateText({ prompt: 'oi' })).rejects.toBeInstanceOf(IntegrationError)
+		await expect(build(create).generateText(REQUEST)).rejects.toMatchObject({ status: 400, canFallback: false })
 		expect(create).toHaveBeenCalledTimes(1)
 	})
 })

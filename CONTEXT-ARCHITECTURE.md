@@ -10,20 +10,20 @@ Snapshot: **2026-12-25**.
 HTTP: app/api → controller → useCase → (services | repositories)
 ```
 
-| Camada           | Pasta                           | Regra                                                                                         |
-| ---------------- | ------------------------------- | --------------------------------------------------------------------------------------------- |
-| Rota Next        | `src/app/api/**/route.ts`       | Wrapper fino: chama o controller com `getDependencies()`                                      |
-| Controller       | `src/controllers/<Área>/`       | `X.controller.ts` + `routes/*.route.ts`: parse HTTP, Zod, auth, CSRF, rate limit, resposta    |
-| Use case         | `src/useCases/*.usecase.ts`     | Regra de domínio; estende `UseCaseMasterPort` (`validate` + `execute`)                        |
-| Repository       | `src/repositories/`             | **Único** lugar com Prisma; recebe `Prisma.TransactionClient`                                 |
-| Service          | `src/services/`                 | Integração externa (Spaces, Brevo, Google, OpenAI, Web Push) atrás de uma porta (`*.port.ts`) |
-| Manager          | `src/managers/`                 | Utilitários de processo (db, log, cookies, settings, feature flags)                           |
-| Composition root | `src/container/dependencies.ts` | Instancia e injeta (`getDependencies()` com cache de módulo)                                  |
+| Camada           | Pasta                           | Regra                                                                                                    |
+| ---------------- | ------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| Rota Next        | `src/app/api/**/route.ts`       | Wrapper fino: chama o controller com `getDependencies()`                                                 |
+| Controller       | `src/controllers/<Área>/`       | `X.controller.ts` + `routes/*.route.ts`: parse HTTP, Zod, auth, CSRF, rate limit, resposta               |
+| Use case         | `src/useCases/*.usecase.ts`     | Regra de domínio; estende `UseCaseMasterPort` (`validate` + `execute`)                                   |
+| Repository       | `src/repositories/`             | **Único** lugar com Prisma; recebe `Prisma.TransactionClient`                                            |
+| Service          | `src/services/`                 | Integração externa (Spaces, Brevo, Google, Anthropic, OpenAI, Web Push) atrás de uma porta (`*.port.ts`) |
+| Manager          | `src/managers/`                 | Utilitários de processo (db, log, cookies, settings, feature flags)                                      |
+| Composition root | `src/container/dependencies.ts` | Instancia e injeta (`getDependencies()` com cache de módulo)                                             |
 
 ## Transações (ADR-003, ADR-007)
 
 - `UseCaseMasterPort.run()` abre `$transaction` por padrão. Use case de **leitura** ou que **chama serviço externo** sobrescreve `get transactional() { return false }` (então `execute` recebe o client raiz).
-- **Chamada externa nunca dentro de `$transaction`** (Spaces, OpenAI, push): fases em `utils/workUnitPhases.ts` (`runStorageUploadThenTransaction`).
+- **Chamada externa nunca dentro de `$transaction`** (Spaces, IA, push): fases em `utils/workUnitPhases.ts` (`runStorageUploadThenTransaction`).
 - Em conflito de escrita (P2034) a transação roda de novo, até 5 tentativas no total, e depois responde 409 `CONCURRENT_WRITE`. Por isso e-mail e outros efeitos externos vão em `injectables.afterCommit(...)`, que roda uma vez, depois do commit; chamada externa que precisa vir antes usa `runExternalCallThenTransaction`. Não engula erro de escrita dentro da transação: o Mongo já a cancelou. `tests/conventions/effectsAfterCommit.test.ts` confere os efeitos.
 - Repository não chama `getPrismaClient()`/`new PrismaClient()` no meio de uma TX (lição "Root Prisma client fora da transação").
 - Registros que precisam sobreviver ao rollback (ex.: `AiLog`) usam `runWithoutTransaction` por um recorder próprio.
@@ -36,20 +36,20 @@ Next 16.5 (build de produção com Turbopack; `npm run analyze` abre o analisado
 
 Validadas no boot por `validateEnv()` (`src/config/env.ts`, chamada em `instrumentation-node.ts`). Exemplo comentado em `.env.example`.
 
-| Grupo        | Variáveis                                                                                                                                       |
-| ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------- |
-| Obrigatórias | `DATABASE_URL`, `JWT_SECRET` (≥ 32, não o placeholder), `CACHE_LIFETIME_SECONDS`, `SPACES_*`, `ENVIRONMENT`                                     |
-| Sessão       | `JWT_ISSUER`, `JWT_AUDIENCE`, `JWT_TTL_SECONDS`                                                                                                 |
-| E-mail       | `EMAIL_PROVIDER`, `EMAIL_FROM`, `BREVO_API_KEY`, `EMAIL_TIMEOUT_MS`                                                                             |
-| Google       | `GOOGLE_OAUTH_CLIENT_ID`, `GOOGLE_OAUTH_CLIENT_SECRET`, `GOOGLE_OAUTH_REDIRECT_URI`                                                             |
-| IA           | `AI_PROVIDER` (`none`\|`openai`), `OPENAI_API_KEY`, `OPENAI_TEXT_MODEL` (default `gpt-5.4-mini`), `AI_TIMEOUT_MS`, `AI_LOG_RETENTION_DAYS`      |
-| Web Push     | `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` (as três ou nenhuma), `WEB_PUSH_ALLOWED_HOSTS` (extra), `NOTIFICATION_RETENTION_DAYS`  |
-| 2FA          | `TWO_FACTOR_ENCRYPTION_KEY` (32 bytes em base64; opcional, mas **inválida recusa o boot**)                                                      |
-| Jobs         | `JOBS_WORKER` (`off` desliga), `JOBS_POLL_INTERVAL_MS`, `JOBS_SUCCEEDED_RETENTION_DAYS`, `JOBS_FAILED_RETENTION_DAYS`                           |
-| Retenção     | `AUDIT_LOG_RETENTION_DAYS` (365), `AI_LOG_RETENTION_DAYS`, `NOTIFICATION_RETENTION_DAYS`                                                        |
-| E2E          | `E2E_DATABASE_URL`, `E2E_PORT`                                                                                                                  |
-| Compose      | `COMPOSE_PROJECT_NAME`, `MONGO_PORT`, `MONGO_DATABASE`, `MONGO_ROOT_*` (lidas pelo Docker, não pelo app; o `init-project` preenche por projeto) |
-| Operação     | `HEALTHCHECK_TOKEN`, `SWAGGER_*`, `APP_BASE_URL`, `TRUSTED_PROXY`, `HSTS_INCLUDE_SUBDOMAINS`, `SERVER_PORT`, `LOG_LEVEL`, `LOG_FORMAT`          |
+| Grupo        | Variáveis                                                                                                                                                                                     |
+| ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Obrigatórias | `DATABASE_URL`, `JWT_SECRET` (≥ 32, não o placeholder), `CACHE_LIFETIME_SECONDS`, `SPACES_*`, `ENVIRONMENT`                                                                                   |
+| Sessão       | `JWT_ISSUER`, `JWT_AUDIENCE`, `JWT_TTL_SECONDS`                                                                                                                                               |
+| E-mail       | `EMAIL_PROVIDER`, `EMAIL_FROM`, `BREVO_API_KEY`, `EMAIL_TIMEOUT_MS`                                                                                                                           |
+| Google       | `GOOGLE_OAUTH_CLIENT_ID`, `GOOGLE_OAUTH_CLIENT_SECRET`, `GOOGLE_OAUTH_REDIRECT_URI`                                                                                                           |
+| IA           | `AI_PROVIDER` (`none` ou lista ordenada de `anthropic`, `openai`), `<FORNECEDOR>_API_KEY`, `<FORNECEDOR>_TEXT_MODEL`, `<FORNECEDOR>_MODEL_<FUNÇÃO>`, `AI_TIMEOUT_MS`, `AI_LOG_RETENTION_DAYS` |
+| Web Push     | `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` (as três ou nenhuma), `WEB_PUSH_ALLOWED_HOSTS` (extra), `NOTIFICATION_RETENTION_DAYS`                                                |
+| 2FA          | `TWO_FACTOR_ENCRYPTION_KEY` (32 bytes em base64; opcional, mas **inválida recusa o boot**)                                                                                                    |
+| Jobs         | `JOBS_WORKER` (`off` desliga), `JOBS_POLL_INTERVAL_MS`, `JOBS_SUCCEEDED_RETENTION_DAYS`, `JOBS_FAILED_RETENTION_DAYS`                                                                         |
+| Retenção     | `AUDIT_LOG_RETENTION_DAYS` (365), `AI_LOG_RETENTION_DAYS`, `NOTIFICATION_RETENTION_DAYS`                                                                                                      |
+| E2E          | `E2E_DATABASE_URL`, `E2E_PORT`                                                                                                                                                                |
+| Compose      | `COMPOSE_PROJECT_NAME`, `MONGO_PORT`, `MONGO_DATABASE`, `MONGO_ROOT_*` (lidas pelo Docker, não pelo app; o `init-project` preenche por projeto)                                               |
+| Operação     | `HEALTHCHECK_TOKEN`, `SWAGGER_*`, `APP_BASE_URL`, `TRUSTED_PROXY`, `HSTS_INCLUDE_SUBDOMAINS`, `SERVER_PORT`, `LOG_LEVEL`, `LOG_FORMAT`                                                        |
 
 ## Rotas HTTP
 
@@ -82,7 +82,7 @@ Envelope: `ApiPresenter` (`success` + `message` + `data` / `success: false` + `c
 - **Observabilidade:** `handleRoute` atribui um `requestId` (`x-request-id` de entrada válido ou UUID) que vai no header da resposta, no corpo dos erros e em todo log da requisição (`AsyncLocalStorage`, `src/lib/requestContext.ts`). `LogManager` emite JSON em produção (`LOG_FORMAT`). Destino externo de erros por `registerErrorReporter` (sem SDK embutido). [`docs/operators/observability.md`](docs/operators/observability.md).
 - **2FA:** `src/utils/totp.ts` (RFC 6238, base32, códigos de recuperação), `twoFactorCrypto.ts` (AES-256-GCM do segredo), `twoFactorChallenge.ts` (JWT de 5 min com audiência própria). `LoginUser` devolve `two_factor_required` em conta com 2FA; `completeLogin` (`useCases/shared/`) abre a sessão e é compartilhada com `VerifyTwoFactorLogin`. Sem a chave, conta com 2FA responde 503 (falha fechada). [`docs/operators/two-factor.md`](docs/operators/two-factor.md).
 - **Auditoria:** `AuditEventRepository.record` (append-only, nunca lança) é chamado nos use cases de ações sensíveis e nos scripts de operador (`scripts/lib/audit.mjs`); `ip` e `requestId` vêm do `AsyncLocalStorage` da requisição. Lista só para ADMIN em `GET /api/v1/admin/audit-events`. [`docs/operators/audit-log.md`](docs/operators/audit-log.md).
-- **Resiliência:** `circuitBreaker` + `retryWithJitter` (Brevo, Spaces, OpenAI); `idempotency.ts`.
+- **Resiliência:** `circuitBreaker` + `retryWithJitter` (Brevo, Spaces, Anthropic, OpenAI); `idempotency.ts`.
 
 ## Upload e Spaces
 
@@ -94,7 +94,7 @@ Rota que recebe arquivo lê o corpo dentro de `withUploadSlot` (2 por pessoa e 4
 
 ## IA
 
-`AIService` (fachada `AiPort`) → `OpenAIService` (`AiVendorPort`). Toda chamada: fornecedor configurado **e** `ai_enabled` ligada → vendor → `AiLog` fora da TX. Métodos: `generateText`, `summarize`, `generateTitle`, `classify`. Entrada limitada a 20 000 caracteres; texto do usuário vem delimitado no prompt. Sem rota HTTP: use cases `transactional = false` (exemplo: `summarizeText`). ADR-012, [`docs/operators/ai.md`](docs/operators/ai.md).
+`AIService` (fachada `AiPort`) → `generateWithFallback` → `AnthropicService` / `OpenAIService` (`AiVendorPort`), na ordem de `AI_PROVIDER`. Toda chamada: fornecedor configurado **e** `ai_enabled` ligada → fornecedor (ou o seguinte, se ele cair) → `AiLog` fora da TX. Log do app: fornecedor, modelo, tokens e tempo, nunca a conversa. Métodos: `generateText`, `summarize`, `generateTitle`, `classify`. Entrada limitada a 20 000 caracteres; regras vão como mensagem de sistema e o texto do usuário, cercado, à parte. Sem rota HTTP: use cases `transactional = false` (exemplo: `summarizeText`). ADR-012, [`docs/operators/ai.md`](docs/operators/ai.md).
 
 ## PWA, atualização e erro no cliente
 

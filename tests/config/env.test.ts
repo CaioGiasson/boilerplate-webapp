@@ -382,30 +382,61 @@ describe('getGoogleOAuthConfig / isGoogleOAuthReady', () => {
 })
 
 describe('getAiConfig', () => {
-	it('sem variáveis: provider none, modelo padrão gpt-5.4-mini e app sobe', () => {
-		const config = getAiConfig({})
-		expect(config).toEqual({ provider: 'none', apiKey: '', textModel: 'gpt-5.4-mini', timeoutMs: 30_000 })
+	const allOperations = (model: string) => ({
+		generateText: model,
+		summarize: model,
+		generateTitle: model,
+		classify: model,
+	})
+
+	it.each([undefined, '', 'none'])('AI_PROVIDER=%p: sem fornecedor, e o app sobe', (value) => {
+		const config = getAiConfig({ AI_PROVIDER: value })
+		expect(config).toEqual({ vendors: [] })
 		expect(isAIReady(config)).toBe(false)
 		expect(() => assertAiConfig(config)).not.toThrow()
 	})
 
-	it('lê provider, chave, modelo e timeout do env', () => {
+	it('só OpenAI, como antes do fallback', () => {
 		const config = getAiConfig({
 			AI_PROVIDER: ' OpenAI ',
 			OPENAI_API_KEY: ' sk-test ',
 			OPENAI_TEXT_MODEL: 'outro-modelo',
 			AI_TIMEOUT_MS: '5000',
 		})
-		expect(config).toEqual({ provider: 'openai', apiKey: 'sk-test', textModel: 'outro-modelo', timeoutMs: 5000 })
+		expect(config).toEqual({
+			vendors: [{ name: 'openai', apiKey: 'sk-test', models: allOperations('outro-modelo'), timeoutMs: 5000 }],
+		})
 		expect(isAIReady(config)).toBe(true)
 	})
 
-	it('recusa provider desconhecido', () => {
-		expect(() => getAiConfig({ AI_PROVIDER: 'foo' })).toThrow('AI_PROVIDER must be openai or none')
+	it('os dois fornecedores ficam na ordem escrita, com os modelos padrão', () => {
+		const config = getAiConfig({ AI_PROVIDER: 'openai, anthropic', OPENAI_API_KEY: 'a', ANTHROPIC_API_KEY: 'b' })
+		expect(config.vendors).toEqual([
+			{ name: 'openai', apiKey: 'a', models: allOperations('gpt-5.4-mini'), timeoutMs: 30_000 },
+			{ name: 'anthropic', apiKey: 'b', models: allOperations('claude-haiku-5-5'), timeoutMs: 30_000 },
+		])
 	})
 
-	it('exige OPENAI_API_KEY quando AI_PROVIDER=openai', () => {
+	it('modelo por função vence o modelo geral do fornecedor', () => {
+		const [vendor] = getAiConfig({
+			AI_PROVIDER: 'anthropic',
+			ANTHROPIC_TEXT_MODEL: 'geral',
+			ANTHROPIC_MODEL_SUMMARIZE: 'do-resumo',
+			ANTHROPIC_MODEL_GENERATE_TITLE: 'do-titulo',
+			OPENAI_MODEL_CLASSIFY: 'de-outro-fornecedor',
+		}).vendors
+		expect(vendor.models).toEqual({ ...allOperations('geral'), summarize: 'do-resumo', generateTitle: 'do-titulo' })
+	})
+
+	it.each(['foo', 'openai,foo', 'openai,openai', 'none,openai', 'openai,'])('recusa AI_PROVIDER=%p', (value) => {
+		expect(() => getAiConfig({ AI_PROVIDER: value })).toThrow('AI_PROVIDER must be none or a comma-separated list')
+	})
+
+	it('exige a chave de cada fornecedor da lista', () => {
 		expect(() => assertAiConfig(getAiConfig({ AI_PROVIDER: 'openai' }))).toThrow('OPENAI_API_KEY is required')
+		const onlyOne = getAiConfig({ AI_PROVIDER: 'openai,anthropic', OPENAI_API_KEY: 'a' })
+		expect(() => assertAiConfig(onlyOne)).toThrow('ANTHROPIC_API_KEY is required')
+		expect(isAIReady(onlyOne)).toBe(false)
 	})
 })
 

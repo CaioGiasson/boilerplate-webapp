@@ -1,10 +1,12 @@
-import { getAiConfig, type AiConfig } from '@/config/env'
+import { getAiConfig, type AiConfig, type AiVendorConfig, type AiVendorName } from '@/config/env'
+import { AI_OPERATIONS, type AiOperation } from '@/constants/ai'
 import { ServiceUnavailableError, ValidationError } from '@/errors'
 import { FEATURE_FLAGS, isFeatureActive } from '@/managers/FeatureFlag.manager'
 import LogManager from '@/managers/Log.manager'
 import AiLogRecorder from '@/services/AI/AiLog.recorder'
 import type { AiGatePort, AiLogRecorderPort, AiPort, AiVendorPort } from '@/services/AI/ai.port'
-import type { AiCallContext, AiLogEntry, ClassifyInput, SummarizeOptions } from '@/services/AI/ai.types'
+import type { AiCallContext, AiLogEntry, AiPrompt, ClassifyInput, SummarizeOptions } from '@/services/AI/ai.types'
+import { generateWithFallback } from '@/services/AI/generateWithFallback'
 import {
 	buildClassifyPrompt,
 	buildSummarizePrompt,
@@ -13,20 +15,12 @@ import {
 	TITLE_MAX_MESSAGES,
 	TITLE_MAX_WORDS,
 } from '@/services/AI/prompts'
+import AnthropicService from '@/services/AI/vendors/Anthropic.service'
 import OpenAIService from '@/services/AI/vendors/OpenAI.service'
 import { parseProbabilityScore } from '@/utils/parseProbabilityScore'
 
 /** Teto de entrada por chamada: limita custo e superfície de abuso. */
 export const AI_MAX_INPUT_CHARS = 20_000
-
-export const AI_OPERATIONS = {
-	GENERATE_TEXT: 'generateText',
-	SUMMARIZE: 'summarize',
-	GENERATE_TITLE: 'generateTitle',
-	CLASSIFY: 'classify',
-} as const
-
-type AiOperation = (typeof AI_OPERATIONS)[keyof typeof AI_OPERATIONS]
 
 const QUOTE_AND_MARKDOWN_EDGES = /^["'`*_#\s]+|["'`*_#\s]+$/g
 
@@ -37,30 +31,30 @@ export function sanitizeTitle(raw: string): string {
 }
 
 type AiServiceDependencies = {
-	/** `null` quando `AI_PROVIDER=none`. */
-	vendor: AiVendorPort | null
+	/** Em ordem de preferência; vazio quando `AI_PROVIDER=none`. */
+	vendors: readonly AiVendorPort[]
 	recorder: AiLogRecorderPort
 	gate: AiGatePort
 }
 
 /**
- * Fachada de IA. Fluxo de toda chamada: flag `ai_enabled` -> vendor -> `AiLog`.
+ * Fachada de IA. Fluxo de toda chamada: flag `ai_enabled` -> fornecedor (ou o seguinte, se ele cair) -> `AiLog`.
  * Use cases que chamam este serviço devem ser `transactional = false` (chamada externa fora de TX).
  */
 export default class AIService implements AiPort {
-	private readonly vendor: AiVendorPort | null
+	private readonly vendors: readonly AiVendorPort[]
 	private readonly recorder: AiLogRecorderPort
 	private readonly gate: AiGatePort
 
 	constructor(dependencies: AiServiceDependencies) {
-		this.vendor = dependencies.vendor
+		this.vendors = dependencies.vendors
 		this.recorder = dependencies.recorder
 		this.gate = dependencies.gate
 	}
 
 	async generateText(prompt: string, context: AiCallContext = {}): Promise<string> {
 		this.assertInputSize(prompt)
-		return this.run(AI_OPERATIONS.GENERATE_TEXT, prompt, context)
+		return this.run(AI_OPERATIONS.GENERATE_TEXT, { input: prompt }, context)
 	}
 
 	async summarize(text: string, options: SummarizeOptions = {}): Promise<string> {
@@ -98,23 +92,25 @@ export default class AIService implements AiPort {
 		}
 	}
 
-	private async run(operation: AiOperation, prompt: string, context: AiCallContext): Promise<string> {
+	private async run(operation: AiOperation, prompt: AiPrompt, context: AiCallContext): Promise<string> {
 		if (!(await this.gate.isEnabled())) {
 			throw new ServiceUnavailableError('AI is disabled')
 		}
-		if (!this.vendor) {
+		if (this.vendors.length === 0) {
 			throw new ServiceUnavailableError('AI provider is not configured')
 		}
 
-		const result = await this.vendor.generateText({ prompt })
+		const result = await generateWithFallback(this.vendors, { operation, ...prompt })
 		await this.recordSafely({
 			userId: context.userId,
 			contextId: context.contextId,
 			query: operation,
+			vendor: result.vendor,
 			model: result.model,
-			prompt,
+			prompt: [prompt.instructions, prompt.input].filter(Boolean).join('\n\n'),
 			response: result.text,
 			tokenCost: result.tokenCost,
+			latencyMs: result.latencyMs,
 		})
 
 		return result.text
@@ -135,15 +131,20 @@ export default class AIService implements AiPort {
 
 let sharedAiService: AIService | undefined
 
-function createVendor(config: AiConfig): AiVendorPort | null {
-	return config.provider === 'openai' ? new OpenAIService(config) : null
+const VENDOR_FACTORIES: Record<AiVendorName, (config: AiVendorConfig) => AiVendorPort> = {
+	anthropic: (config) => new AnthropicService(config),
+	openai: (config) => new OpenAIService(config),
+}
+
+export function createVendors(config: AiConfig): AiVendorPort[] {
+	return config.vendors.map((vendor) => VENDOR_FACTORIES[vendor.name](vendor))
 }
 
 /** Instância única por processo; com `AI_PROVIDER=none` o serviço responde 503. */
 export function getAIService(): AIService {
 	if (!sharedAiService) {
 		sharedAiService = new AIService({
-			vendor: createVendor(getAiConfig()),
+			vendors: createVendors(getAiConfig()),
 			recorder: new AiLogRecorder(),
 			gate: { isEnabled: () => isFeatureActive(FEATURE_FLAGS.AI_ENABLED) },
 		})

@@ -23,7 +23,7 @@ Este arquivo lista **tudo que o boilerplate já traz**, o estado padrão de cada
 3. **Cada pergunta deve levar a uma decisão**: manter, remover, configurar, estender ou construir. Se a resposta não muda nada no código, não pergunte.
 4. **Ofereça um padrão** e peça confirmação ("Sugiro manter o padrão X, porque Y. Serve?"). O responsável responde mais rápido a uma sugestão do que a uma pergunta aberta.
 5. **Não assuma.** Resposta vaga ("depende", "talvez") vira **pendência** na especificação, nunca decisão.
-6. **Marque o que precisa de terceiros**: jurídico (termos, privacidade, idade mínima, DPAs), contas (OpenAI, Brevo, Google, DigitalOcean), marca (nome, ícones, cores).
+6. **Marque o que precisa de terceiros**: jurídico (termos, privacidade, idade mínima, DPAs), contas (Anthropic ou OpenAI, Brevo, Google, DigitalOcean), marca (nome, ícones, cores).
 7. **Respeite as regras do repositório** ao propor trabalho: nada de tarefa ad-hoc — cada entrega vira **issue → branch → PR**; endpoint novo exige `requests/*.http` + `docs/openapi.yaml`; texto de UI nos três idiomas; dado pessoal novo exige exportação LGPD, retenção e exclusão.
 8. **Ao terminar**, devolva a especificação no formato da seção 7 e a lista de issues sugeridas (uma por entrega).
 
@@ -137,8 +137,8 @@ Para cada área: **estado** (o que já funciona), **liga/desliga** (como se conf
 
 ### 3.13 IA (opcional)
 
-- **Estado:** `AIService` com OpenAI (resumo, título, classificação, texto livre), atrás de `AI_PROVIDER=openai` **e** da feature flag `ai_enabled`; auditoria em `AiLog` (prompt, resposta, tokens; retenção de 90 dias). **Sem rota HTTP**: só use cases. Modelo por env (default `gpt-5.4-mini`).
-- **Perguntas:** o sistema usa IA? Para quê, exatamente (resumir, classificar, gerar texto, chat, busca semântica, extração de dados, imagens)? Quem pode usar e **quanto** (cota/custo por usuário)? Que dados do usuário vão ao fornecedor (PII, documentos)? OpenAI é aceitável juridicamente ou precisa de outro fornecedor/modelo local? Precisa de **chat com contexto**, RAG, ferramentas/agentes? → vários desses são **CONSTRUIR**.
+- **Estado:** `AIService` com Anthropic e OpenAI, uma como reserva da outra (resumo, título, classificação, texto livre), atrás de `AI_PROVIDER` **e** da feature flag `ai_enabled`; auditoria em `AiLog` (prompt, resposta, tokens; retenção de 90 dias). **Sem rota HTTP**: só use cases. Modelo por env, geral ou por função.
+- **Perguntas:** o sistema usa IA? Para quê, exatamente (resumir, classificar, gerar texto, chat, busca semântica, extração de dados, imagens)? Quem pode usar e **quanto** (cota/custo por usuário)? Que dados do usuário vão ao fornecedor (PII, documentos)? Anthropic e OpenAI são aceitáveis juridicamente ou precisa de outro fornecedor/modelo local? Precisa de **chat com contexto**, RAG, ferramentas/agentes? → vários desses são **CONSTRUIR**.
 
 ### 3.14 Feature flags
 

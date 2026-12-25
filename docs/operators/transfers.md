@@ -38,12 +38,12 @@ Não afirmar adequação UE–EUA inexistente ou não verificada; a salvaguarda 
 
 Com `VAPID_*` configurado, o texto das notificações passa pelo serviço de push do navegador do titular (Google FCM, Mozilla autopush ou Apple), normalmente fora do Brasil. É uma transferência internacional **iniciada pelo próprio titular** ao ativar o push no aparelho. Não coloque dado sensível no `title`/`text`. Desligado por padrão. Operação em `docs/operators/web-push.md`.
 
-## OpenAI (opcional)
+## Anthropic e OpenAI (opcional)
 
-Quando `AI_PROVIDER=openai` e a flag `ai_enabled` estão ligadas, o texto enviado pelos use cases que usam o AI Service sai do app host para a API da OpenAI (EUA). É uma **transferência internacional** adicional, separada do Spaces.
+Com `AI_PROVIDER` definido e a flag `ai_enabled` ligada, o texto enviado pelos use cases que usam o AI Service sai do app host para a API do fornecedor configurado, Anthropic ou OpenAI (EUA). Com os dois na lista, qualquer um pode receber o texto. É uma **transferência internacional** adicional, separada do Spaces.
 
 - Desligado por padrão (`AI_PROVIDER=none`); nenhum dado é enviado sem as duas travas.
-- Antes de habilitar em produção: aceitar o DPA da OpenAI, registrar aqui a salvaguarda (como feito para a DigitalOcean) e atualizar a política de privacidade. Revisão jurídica recomendada.
+- Antes de habilitar em produção: aceitar o DPA de cada fornecedor da lista, registrar aqui a salvaguarda (como feito para a DigitalOcean) e atualizar a política de privacidade. Revisão jurídica recomendada.
 - Não enviar dado pessoal que a tarefa não exija. Operação em `docs/operators/ai.md`.
 
 ## O que tipicamente não vai para os EUA via Spaces

@@ -64,7 +64,9 @@ function buildDemoEnv({ inherited, envKeys, databaseUrl, port, fakesOrigin }) {
 		GOOGLE_OAUTH_CLIENT_SECRET: 'demo',
 		GOOGLE_OAUTH_REDIRECT_URI: `${appOrigin}/api/v1/auth/google/callback`,
 		GOOGLE_OAUTH_FAKE_URL: `${fakesOrigin}/google`,
-		AI_PROVIDER: 'openai',
+		AI_PROVIDER: 'anthropic,openai',
+		ANTHROPIC_API_KEY: 'demo',
+		ANTHROPIC_BASE_URL: `${fakesOrigin}/anthropic`,
 		OPENAI_API_KEY: 'demo',
 		OPENAI_BASE_URL: `${fakesOrigin}/openai/v1`,
 	}

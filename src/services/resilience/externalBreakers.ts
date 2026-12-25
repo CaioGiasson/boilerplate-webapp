@@ -16,8 +16,14 @@ export const openAiCircuitBreaker = new CircuitBreaker('openai', {
 	resetTimeoutMs: 30_000,
 })
 
+export const anthropicCircuitBreaker = new CircuitBreaker('anthropic', {
+	failureThreshold: 5,
+	resetTimeoutMs: 30_000,
+})
+
 export function resetExternalBreakersForTests(): void {
 	brevoCircuitBreaker.resetForTests()
 	spacesCircuitBreaker.resetForTests()
+	anthropicCircuitBreaker.resetForTests()
 	openAiCircuitBreaker.resetForTests()
 }

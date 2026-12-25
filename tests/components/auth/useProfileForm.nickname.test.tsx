@@ -11,7 +11,11 @@ const auth = { user: { id: 'u1', nickname: 'ada', name: 'Ada' }, setUser: jest.f
 const router = { replace: jest.fn() }
 const t = (key: string) => key
 
-jest.mock('next-intl', () => ({ useTranslations: () => t, useLocale: () => 'pt' }))
+jest.mock('next-intl', () => ({
+	useTranslations: () => t,
+	useLocale: () => 'pt',
+	useFormatter: () => ({ dateTime: (date: Date) => date.toISOString() }),
+}))
 jest.mock('@/i18n/navigation', () => ({ useRouter: () => router }))
 jest.mock('@/design-system', () => ({ useToast: () => ({ toast: jest.fn() }) }))
 jest.mock('@/components/auth/AuthProvider', () => ({ useAuth: () => auth }))

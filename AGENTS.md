@@ -143,6 +143,7 @@ Antes de abrir PR com UI nova ou alterada:
 - [ ] Texto visível ao usuário vem de `src/constants/texts/` (pt, en, es) ou `next-intl`
 - [ ] Chaves novas adicionadas nos três catálogos + tipos em `types.ts`
 - [ ] Mensagens de erro de API expostas ao usuário também internacionalizadas quando couber
+- [ ] Data sai do `useFormatter` do `next-intl`, que usa `APP_TIME_ZONE`; `toLocaleString` e afins usam o fuso da máquina
 - [ ] Não introduzir string literal em JSX/TSX exceto dados dinâmicos (URLs, IDs, números)
 
 Catálogos: `src/constants/texts/{pt,en,es,types}.ts`. Locales: `pt`, `en`, `es`.

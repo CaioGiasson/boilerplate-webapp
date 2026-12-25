@@ -1,6 +1,7 @@
 import { getRequestConfig } from 'next-intl/server'
 import { hasLocale } from 'next-intl'
 import { routing } from '@/i18n/routing'
+import { APP_TIME_ZONE } from '@/constants/app'
 import { messagesByLocale, type AppLocale } from '@/constants/texts'
 
 export default getRequestConfig(async ({ requestLocale }) => {
@@ -10,5 +11,6 @@ export default getRequestConfig(async ({ requestLocale }) => {
 	return {
 		locale,
 		messages: messagesByLocale[locale as AppLocale],
+		timeZone: APP_TIME_ZONE,
 	}
 })

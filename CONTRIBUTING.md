@@ -11,7 +11,7 @@ Obrigado por contribuir. Este guia complementa [`README.md`](README.md) e [`AGEN
 
 ## Setup local
 
-**Node.js:** use a versão do projeto — [`22.19.0`](.nvmrc) (`nvm use` ou instalação equivalente).
+**Node.js:** use a versão do projeto — [`24.24.0`](.nvmrc) (`nvm use` ou instalação equivalente).
 
 ```bash
 cp .env.example .env

@@ -2,7 +2,7 @@
 
 Inventário para agentes de IA: pastas, repositories e métodos, services, managers, controllers, use cases e scripts. **Leia antes de refinar uma issue que cria ou altera** repository, service ou use case, para **reaproveitar** o que existe. Camadas e regras: [`CONTEXT-ARCHITECTURE.md`](CONTEXT-ARCHITECTURE.md).
 
-Snapshot: **2026-10-26**. Os nomes saem do código; método, service ou use case novo, renomeado ou removido atualiza esta lista na mesma entrega.
+Snapshot: **2026-12-25**. Os nomes saem do código; método, service ou use case novo, renomeado ou removido atualiza esta lista na mesma entrega.
 
 ## Pastas
 
@@ -22,6 +22,7 @@ src/
   managers/            Cookies Db Error FeatureFlag Log Settings
   masterPorts/         UseCase.masterport.ts
   middleware/          auth.middleware.ts, rateLimit.middleware.ts
+  proxy.ts             idioma na URL (next-intl); convenção do Next 16, antigo middleware.ts
   repositories/        acesso ao Prisma
   schemas/             Zod compartilhado (uploadPhoto, userSetting)
   services/            AI Email Example GoogleOAuth resilience Storage WebPush

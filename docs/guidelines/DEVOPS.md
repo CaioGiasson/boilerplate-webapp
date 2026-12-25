@@ -2,7 +2,7 @@
 
 ## 1. Node.js e tooling
 
-- **Node.js 22.19.0** — [`.nvmrc`](../../.nvmrc), `package.json` → `engines.node`.
+- **Node.js 24.24.0** — [`.nvmrc`](../../.nvmrc), `package.json` → `engines.node`.
 - **Pre-commit** — Husky + lint-staged (Prettier + ESLint).
 - **Antes de PR** — `npm test`, `npm run check`, `npm run build` (recomendado).
 

@@ -2,7 +2,7 @@ import { NextRequest } from 'next/server'
 import { getDependencies } from '@/container/dependencies'
 import UserController from '@/controllers/User/User.controller'
 
-// Next.js 15 App Router documents `export const maxDuration`, not a request body size cap.
+// Next.js App Router documents `export const maxDuration`, not a request body size cap.
 // Image routes enforce Content-Length (~4MB) and decoded size in the controller.
 
 type RouteContext = {

@@ -6,23 +6,23 @@ Mapeamento `npm run …` → efeito. Setup geral: [`README.md`](../README.md). G
 
 ## Desenvolvimento e build
 
-| Comando                        | Efeito                                                            | Flags              | Prod?              |
-| ------------------------------ | ----------------------------------------------------------------- | ------------------ | ------------------ |
-| `npm run dev`                  | Prisma merge/generate + Next dev (Turbopack); porta `SERVER_PORT` | —                  | 🟢                 |
-| `npm run build`                | Build de produção                                                 | —                  | 🟢                 |
-| `npm run start`                | Servidor após build (porta `SERVER_PORT`)                         | —                  | 🟢                 |
-| `npm run lint`                 | ESLint                                                            | —                  | 🟢                 |
-| `npm run typecheck`            | `tsc --noEmit` (app)                                              | —                  | 🟢                 |
-| `npm run analyze`              | Build com `@next/bundle-analyzer` (FE-05)                         | `ANALYZE=true`     | 🟡 local           |
-| `npm run check`                | Prettier write + ESLint                                           | —                  | 🟢                 |
-| `npm test`                     | Jest                                                              | —                  | 🟢                 |
-| `npm run prisma-merge`         | Merge `prisma/models/*.prisma`                                    | —                  | 🟢                 |
-| `npm run prisma:generate`      | Merge + `prisma generate`                                         | —                  | 🟢                 |
-| `npm run prisma:push`          | Sync schema → MongoDB                                             | —                  | 🔴 cuidado em prod |
-| `npm run healthcheck`          | Valida env, Mongo, Spaces, JWT (Google opcional)                  | —                  | 🟢                 |
-| `npm run test-environment`     | Valida deps + integração real Brevo e Google OAuth                | —                  | 🟢                 |
-| `npm run load:k6`              | Teste de carga k6 (list + login)                                  | `BASE_URL`, `K6_*` | 🟡 local/staging   |
-| `npm run smoke:multi-instance` | Smoke 2 processos (SCALE-04)                                      | `BASE_URL_A/B`     | 🟡 local           |
+| Comando                        | Efeito                                                                      | Flags              | Prod?              |
+| ------------------------------ | --------------------------------------------------------------------------- | ------------------ | ------------------ |
+| `npm run dev`                  | Prisma merge/generate + Next dev (Turbopack); porta `SERVER_PORT`           | —                  | 🟢                 |
+| `npm run build`                | Build de produção                                                           | —                  | 🟢                 |
+| `npm run start`                | Servidor após build (porta `SERVER_PORT`)                                   | —                  | 🟢                 |
+| `npm run lint`                 | ESLint                                                                      | —                  | 🟢                 |
+| `npm run typecheck`            | `tsc --noEmit` (app)                                                        | —                  | 🟢                 |
+| `npm run analyze`              | Build com webpack e `@next/bundle-analyzer` (FE-05); produção usa Turbopack | `ANALYZE=true`     | 🟡 local           |
+| `npm run check`                | Prettier write + ESLint                                                     | —                  | 🟢                 |
+| `npm test`                     | Jest                                                                        | —                  | 🟢                 |
+| `npm run prisma-merge`         | Merge `prisma/models/*.prisma`                                              | —                  | 🟢                 |
+| `npm run prisma:generate`      | Merge + `prisma generate`                                                   | —                  | 🟢                 |
+| `npm run prisma:push`          | Sync schema → MongoDB                                                       | —                  | 🔴 cuidado em prod |
+| `npm run healthcheck`          | Valida env, Mongo, Spaces, JWT (Google opcional)                            | —                  | 🟢                 |
+| `npm run test-environment`     | Valida deps + integração real Brevo e Google OAuth                          | —                  | 🟢                 |
+| `npm run load:k6`              | Teste de carga k6 (list + login)                                            | `BASE_URL`, `K6_*` | 🟡 local/staging   |
+| `npm run smoke:multi-instance` | Smoke 2 processos (SCALE-04)                                                | `BASE_URL_A/B`     | 🟡 local           |
 
 ## MongoDB local
 

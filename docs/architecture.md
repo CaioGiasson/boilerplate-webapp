@@ -4,7 +4,7 @@ Documento curto sobre camadas e fluxo de requisições. Setup e endpoints: [`REA
 
 ## Visão geral
 
-Aplicação **single-package** Next.js 15. A API REST vive em `src/app/api/v1/`. A UI usa App Router com locale (`src/app/[locale]/`).
+Aplicação **single-package** Next.js 16. A API REST vive em `src/app/api/v1/`. A UI usa App Router com locale (`src/app/[locale]/`).
 
 ## Deploy — máquina única (modelo atual)
 

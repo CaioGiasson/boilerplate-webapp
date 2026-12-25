@@ -8,8 +8,8 @@ Guia conciso para agentes de IA e contribuidores. Detalhes de setup local: [`REA
 
 ## Stack
 
-- **Node.js 22.19.0** (ver [`.nvmrc`](.nvmrc) e `package.json` → `engines`)
-- Next.js 15 (App Router) + React 19 + TypeScript strict
+- **Node.js 24.24.0** (ver [`.nvmrc`](.nvmrc) e `package.json` → `engines`)
+- Next.js 16 (App Router) + React 19 + TypeScript strict; a documentação da versão instalada fica em `node_modules/next/dist/docs/`
 - Prisma + MongoDB
 - Tailwind CSS, next-intl (pt/en/es)
 - Jest, ESLint, Prettier, Husky

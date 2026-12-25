@@ -10,7 +10,8 @@ export const IMPERSONATE_QUERY_PARAM = 'impersonate'
 
 /**
  * Consome o link `?impersonate=<token>`: remove o token da URL na hora (histórico/referrer) e inicia a sessão.
- * Roda no cliente porque o middleware não tem Prisma (Edge) e gravar cookie num GET deixaria o prefetch abrir a sessão.
+ * Roda no cliente porque o proxy não acessa o banco (camadas) e gravar cookie num GET deixaria o prefetch abrir
+ * a sessão.
  */
 export function ImpersonationConsumer() {
 	const t = useTranslations('impersonation')

@@ -2,7 +2,8 @@ import { DEFAULT_LOCALE, locales, messagesByLocale, type AppLocale } from '@/con
 
 export const APP_ERROR_HTML_PATH = '/error.html'
 
-export const NEXT_DEFAULT_ERROR_SNIPPET = 'Application error: a client-side exception'
+/** Texto da tela de erro padrão do Next no cliente; muda entre versões (há teste contra o Next instalado). */
+export const NEXT_DEFAULT_ERROR_SNIPPET = 'Reload to try again, or go back.'
 
 export function isAppLocale(value: string): value is AppLocale {
 	return (locales as readonly string[]).includes(value)

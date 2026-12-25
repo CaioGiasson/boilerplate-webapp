@@ -156,6 +156,36 @@ Atualize este arquivo após correções que um agente poderia repetir. Processo:
 
 ---
 
+## `next dev` reescreve o `AGENTS.md` e o `tsconfig.json` (Next 16)
+
+**Sintoma:** depois de rodar `npm run dev`, o `AGENTS.md` aparece alterado com blocos `nextjs-agent-rules` e `nextjs-agent-upgrade`; o build reformatava o `tsconfig.json` inteiro.
+
+**Causa:** o Next 16 grava as próprias instruções no `AGENTS.md` e completa o `tsconfig.json` quando faltam opções que ele exige (`jsx: react-jsx`, `.next/dev/types`).
+
+**Prevenção:** `next.config.ts` desliga `agentRules` e `experimental.agentUpgrade`, e o `tsconfig.json` já traz as opções exigidas. Depois de atualizar o Next, rode `dev` e `build` e confira o `git status`.
+
+---
+
+## `next build` do Next 16 verifica os tipos dos testes
+
+**Sintoma:** `Failed to type check` com erros só em `tests/`, embora `npm run typecheck` passe.
+
+**Causa:** o Next 15 descartava erros de tipo em `*.test.*` e `*.spec.*`; o Next 16.5 roda o `tsc` com o `tsconfig.json` inteiro, sem esse filtro. O Jest só transpila (`isolatedModules`), então os erros antigos nunca apareceram.
+
+**Prevenção:** o `tsconfig.json` da raiz exclui `tests/`, que tem o próprio `tests/tsconfig.json`. Para conferir os testes: `npx tsc --noEmit -p tests/tsconfig.json`.
+
+---
+
+## Atualização do Next muda textos e ferramentas sem quebrar o build
+
+**Sintoma:** `public/error-guard.js` deixou de reconhecer a tela de erro padrão, e `npm run analyze` terminava com sucesso sem gerar relatório.
+
+**Causa:** o Next 16 trocou o texto da tela padrão e passou a construir com Turbopack, que o `@next/bundle-analyzer` não suporta.
+
+**Prevenção:** o teste do guard lê o `global-error.js` do Next instalado, em vez de comparar a constante com ela mesma. Ao atualizar o Next, rode também os scripts fora do CI (`analyze`).
+
+---
+
 ## Heredoc do shell apaga a contrabarra em `'\\'` ao anexar JS a um arquivo
 
 **Sintoma:** `public/sw.js` quebrou com `SyntaxError: missing ) after argument list`; o lint apontou `Parsing error` numa linha com `link.includes('\')`.

@@ -51,8 +51,13 @@ async function waitUntilReady(app, origin) {
  */
 export async function startDemo({ port, log = console.log }) {
 	const cleanups = []
-	const stop = async () => {
-		while (cleanups.length > 0) await cleanups.pop()()
+	let stopping
+	/** Quem chama de novo espera o mesmo encerramento: sair antes deixaria o mongod rodando. */
+	const stop = () => {
+		stopping ??= (async () => {
+			while (cleanups.length > 0) await cleanups.pop()()
+		})()
+		return stopping
 	}
 
 	try {

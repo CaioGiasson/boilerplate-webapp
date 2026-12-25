@@ -43,6 +43,7 @@
 		"smoke:image": "node scripts/smoke-image.mjs",
 		"smoke:multi-instance": "node scripts/multi-instance-smoke.mjs",
 		"smoke:vm": "node scripts/smoke-vm.mjs",
+		"spaces:cors": "node scripts/configure-spaces-cors.mjs",
 		"spaces:make-private": "node scripts/migrate-spaces-private.mjs",
 		"spaces:migrate-keys": "node scripts/migrate-spaces-keys.mjs",
 		"spaces:purge-orphans": "node scripts/purge-orphan-files.mjs",

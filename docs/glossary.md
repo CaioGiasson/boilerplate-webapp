@@ -20,7 +20,7 @@ Termos de domínio e infra usados no código. Arquitetura: [`architecture.md`](a
 | **Device cookie**                   | UUID persistido para detectar novo login (`app-device`).                                                                                      |
 | **ActiveSession**                   | Registro server-side de sessões ativas (revogação, listagem).                                                                                 |
 | **SessionEvent**                    | Auditoria de eventos de sessão (login, logout, revoke).                                                                                       |
-| **File**                            | Metadado de objeto no Spaces (key, ownerId, category `images` \| `avatars`).                                                                  |
+| **File**                            | Metadado de objeto no Spaces (key, ownerId, category `images` \| `avatars` \| `files`).                                                       |
 | **Storage key**                     | Caminho no bucket: `{ownerId}/{category}/{32hex}.{ext}`.                                                                                      |
 | **Spaces**                          | DigitalOcean Spaces (S3-compatible) para fotos e avatares.                                                                                    |
 | **Presigned URL**                   | URL temporária assinada para download de objeto privado.                                                                                      |

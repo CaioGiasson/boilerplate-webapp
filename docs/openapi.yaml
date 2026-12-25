@@ -29,6 +29,7 @@ tags:
     - name: push
     - name: nickname
     - name: images
+    - name: files
     - name: ai
     - name: examples
 
@@ -1817,6 +1818,95 @@ paths:
                 '429':
                     $ref: '#/components/responses/RateLimited'
 
+    /api/v1/files/uploads:
+        post:
+            tags: [files]
+            summary: Pedir URL assinada para enviar um arquivo direto ao armazenamento
+            description: |
+                Reserva o tamanho na cota por 1 hora. Envie o arquivo com `PUT` para `uploadUrl`, com os `headers`
+                devolvidos, e depois confirme em `/complete`.
+            security:
+                - SessionCookie: []
+            parameters:
+                - $ref: '#/components/parameters/OriginHeader'
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema:
+                            type: object
+                            required: [mimeType, sizeBytes]
+                            properties:
+                                mimeType: { type: string, enum: [application/pdf, video/mp4] }
+                                sizeBytes:
+                                    type: integer
+                                    minimum: 1
+                                    description: Até 50 MB em PDF e 200 MB em MP4
+            responses:
+                '201':
+                    description: Envio autorizado
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/SuccessFileUpload'
+                '400':
+                    $ref: '#/components/responses/ValidationError'
+                '401':
+                    $ref: '#/components/responses/Unauthorized'
+                '403':
+                    description: Origem inválida ou `STORAGE_QUOTA_EXCEEDED`
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/ApiError'
+                '429':
+                    $ref: '#/components/responses/RateLimited'
+
+    /api/v1/files/uploads/{id}/complete:
+        post:
+            tags: [files]
+            summary: Conferir e publicar o arquivo enviado
+            description: Fora das regras, o arquivo é apagado. Repetir a chamada devolve o mesmo arquivo.
+            security:
+                - SessionCookie: []
+            parameters:
+                - $ref: '#/components/parameters/OriginHeader'
+                - name: id
+                  in: path
+                  required: true
+                  schema: { type: string }
+            responses:
+                '200':
+                    description: Arquivo publicado
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/SuccessFile'
+                '400':
+                    description: '`UPLOAD_REJECTED`, tipo ou tamanho diferente do anunciado'
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/ApiError'
+                '401':
+                    $ref: '#/components/responses/Unauthorized'
+                '403':
+                    $ref: '#/components/responses/InvalidOrigin'
+                '404':
+                    description: Envio inexistente, recusado ou de outra pessoa
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/ApiError'
+                '409':
+                    description: '`UPLOAD_NOT_RECEIVED` (o arquivo ainda não chegou) ou `UPLOAD_EXPIRED` (mais de 1 hora)'
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/ApiError'
+                '429':
+                    $ref: '#/components/responses/RateLimited'
+
     /api/v1/images:
         get:
             tags: [images]
@@ -2126,6 +2216,36 @@ components:
                         $ref: '#/components/schemas/ApiError'
 
     schemas:
+        SuccessFileUpload:
+            type: object
+            properties:
+                success: { type: boolean, example: true }
+                data:
+                    type: object
+                    properties:
+                        upload:
+                            type: object
+                            properties:
+                                fileId: { type: string }
+                                uploadUrl: { type: string, format: uri }
+                                headers:
+                                    type: object
+                                    additionalProperties: { type: string }
+                                expiresAt: { type: string, format: date-time }
+        SuccessFile:
+            type: object
+            properties:
+                success: { type: boolean, example: true }
+                data:
+                    type: object
+                    properties:
+                        file:
+                            type: object
+                            properties:
+                                id: { type: string, description: 'Guarde o id, não a URL' }
+                                url: { type: string, format: uri, description: 'Assinada, com validade curta' }
+                                mimeType: { type: string }
+                                sizeBytes: { type: integer }
         Locale:
             type: string
             enum: [pt, en, es]

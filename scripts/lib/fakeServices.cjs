@@ -2,6 +2,7 @@
  * Serviços externos simulados, em memória, só na própria máquina: e-mail (Brevo) com caixa de entrada, armazenamento de
  * imagens (S3), login do Google, IA (Anthropic e OpenAI) e captcha (Turnstile). Usado por `npm run demo` e pelos testes E2E. Guia: docs/operators/demo.md.
  */
+const { createHash } = require('node:crypto')
 const http = require('node:http')
 
 const HOST = '127.0.0.1'
@@ -161,6 +162,26 @@ function send(response, status, body, headers = {}) {
 	response.end(json ? JSON.stringify(body) : body)
 }
 
+/** O envio direto sai do navegador, de outra origem. O bucket real responde isto depois de `npm run spaces:cors`. */
+const STORAGE_CORS = {
+	'access-control-allow-origin': '*',
+	'access-control-allow-methods': 'PUT',
+	'access-control-allow-headers': 'content-type',
+}
+
+const etagOf = (body) => `"${createHash('md5').update(body).digest('hex')}"`
+
+function copyObject(request, response, key, objects) {
+	const source = objects.get(`/${decodeURIComponent(request.headers['x-amz-copy-source']).replace(/^\//, '')}`)
+	if (!source) return send(response, 404, '')
+	const expected = request.headers['x-amz-copy-source-if-match']
+	if (expected && expected !== etagOf(source.body)) return send(response, 412, '')
+	objects.set(key, { body: source.body, contentType: request.headers['content-type'] ?? source.contentType })
+	return send(response, 200, `<CopyObjectResult><ETag>${etagOf(source.body)}</ETag></CopyObjectResult>`, {
+		'content-type': 'application/xml',
+	})
+}
+
 /** `/bucket/chave`, sem conferir assinatura. O que o app não usa responde 501, para a falta aparecer. */
 function handleStorage(request, response, url, body, objects) {
 	const key = decodeURIComponent(url.pathname)
@@ -170,9 +191,13 @@ function handleStorage(request, response, url, body, objects) {
 		return send(response, 501, 'Operação de armazenamento não simulada')
 	}
 
+	if (request.method === 'OPTIONS') return send(response, 200, '', STORAGE_CORS)
+	if (request.method === 'PUT' && request.headers['x-amz-copy-source']) {
+		return copyObject(request, response, key, objects)
+	}
 	if (request.method === 'PUT') {
 		objects.set(key, { body, contentType: request.headers['content-type'] ?? 'application/octet-stream' })
-		return send(response, 200, '')
+		return send(response, 200, '', STORAGE_CORS)
 	}
 	if (request.method === 'DELETE') {
 		objects.delete(key)
@@ -180,6 +205,15 @@ function handleStorage(request, response, url, body, objects) {
 	}
 	const object = objects.get(key)
 	if (!object) return send(response, 404, 'Arquivo não encontrado')
+	const range = /^bytes=0-(\d+)$/.exec(request.headers.range ?? '')
+	if (range) {
+		const part = object.body.subarray(0, Number(range[1]) + 1)
+		return send(response, 206, part, {
+			'content-type': object.contentType,
+			'content-range': `bytes 0-${part.length - 1}/${object.body.length}`,
+			etag: etagOf(object.body),
+		})
+	}
 	return send(response, 200, request.method === 'HEAD' ? '' : object.body, {
 		'content-type': object.contentType,
 		'content-length': object.body.length,

@@ -1,6 +1,7 @@
 /**
  * PRIV-I03 retention purge:
  * 1. Spaces DeleteObject for File status=orphan older than 7 days
+ *    Envio direto abandonado há mais de 1 dia: apaga o objeto e marca o File como orphan
  * 2. Delete SessionEvent rows with exp in the past
  * 3. Delete ActiveSession rows with exp in the past
  * 4. Users with deletedAt older than 30 days → hard purge (Spaces + anonymize + AiLog do titular)
@@ -19,12 +20,13 @@
 import { pathToFileURL } from 'node:url'
 import { createHash, randomBytes } from 'node:crypto'
 import { PrismaClient } from '@prisma/client'
-import { DeleteObjectCommand } from '@aws-sdk/client-s3'
-import { createS3Client } from '../../lib/s3Client.mjs'
+import { DeleteObjectCommand, ListObjectsV2Command } from '@aws-sdk/client-s3'
+import { createS3Client, PENDING_UPLOAD_PREFIX } from '../../lib/s3Client.mjs'
 import { parseCronArgs, requireDryRunOrConfirm } from '../lib/args.mjs'
 import { loadRepoEnv, requiredEnv } from '../lib/env.mjs'
 
 const ORPHAN_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000
+const PENDING_UPLOAD_MAX_AGE_MS = 24 * 60 * 60 * 1000
 const ACCOUNT_QUARANTINE_MS = 30 * 24 * 60 * 60 * 1000
 const DAY_MS = 24 * 60 * 60 * 1000
 const DEFAULT_AI_LOG_RETENTION_DAYS = 90
@@ -82,6 +84,37 @@ async function deleteFileObjects(client, bucket, file) {
 }
 
 /**
+ * Apaga o que sobrou na área de envio. Lista o bucket, e não o banco, porque a URL de envio ainda aceita gravação por
+ * alguns minutos depois de o arquivo ser publicado ou recusado.
+ * @param {import('@aws-sdk/client-s3').S3Client} client
+ * @param {string} bucket
+ * @param {Date} cutoff
+ * @param {boolean} dryRun
+ */
+export async function purgePendingUploads(client, bucket, cutoff, dryRun) {
+	let deleted = 0
+	let failed = 0
+	let token
+	do {
+		const page = await client.send(
+			new ListObjectsV2Command({ Bucket: bucket, Prefix: PENDING_UPLOAD_PREFIX, ContinuationToken: token })
+		)
+		for (const { Key, LastModified } of page.Contents ?? []) {
+			if (!LastModified || LastModified >= cutoff) continue
+			try {
+				if (!dryRun) await client.send(new DeleteObjectCommand({ Bucket: bucket, Key }))
+				deleted += 1
+			} catch (error) {
+				failed += 1
+				console.error(`Failed DeleteObject key=${Key}`, error)
+			}
+		}
+		token = page.IsTruncated ? page.NextContinuationToken : undefined
+	} while (token)
+	return { deleted, failed }
+}
+
+/**
  * @param {{ dryRun?: boolean, confirm?: boolean }} [flags]
  */
 export async function runRetentionPurge(flags = parseCronArgs()) {
@@ -101,6 +134,8 @@ export async function runRetentionPurge(flags = parseCronArgs()) {
 	const client = createS3Client({ endpoint, accessKeyId, secretAccessKey })
 
 	const summary = {
+		pendingUploadsDeleted: 0,
+		pendingUploadsFailed: 0,
 		orphansFound: 0,
 		orphansDeleted: 0,
 		orphansFailed: 0,
@@ -117,6 +152,26 @@ export async function runRetentionPurge(flags = parseCronArgs()) {
 	}
 
 	try {
+		const pendingCutoff = new Date(Date.now() - PENDING_UPLOAD_MAX_AGE_MS)
+		try {
+			const pending = await purgePendingUploads(client, bucket, pendingCutoff, flags.dryRun)
+			summary.pendingUploadsDeleted = pending.deleted
+			summary.pendingUploadsFailed = pending.failed
+		} catch (error) {
+			summary.pendingUploadsFailed += 1
+			console.error('Failed to purge pending uploads', error)
+		}
+		console.log(
+			`${flags.dryRun ? '[dry-run] would delete' : '[retention-purge] deleted'} pending uploads: ${summary.pendingUploadsDeleted}`
+		)
+		if (!flags.dryRun) {
+			// Se o app caiu entre copiar e publicar, há um objeto final sem dono: o passo dos órfãos o apaga.
+			await prisma.file.updateMany({
+				where: { status: 'pending', createdAt: { lt: pendingCutoff } },
+				data: { status: 'orphan' },
+			})
+		}
+
 		const orphans = await prisma.file.findMany({
 			where: {
 				status: 'orphan',

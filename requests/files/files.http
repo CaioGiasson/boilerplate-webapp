@@ -1,0 +1,22 @@
+@baseUrl = http://localhost:3000
+@fileId =
+@uploadUrl =
+
+### Ask for a direct upload URL (session cookie from auth.http login)
+POST {{baseUrl}}/api/v1/files/uploads
+Content-Type: application/json
+Origin: {{baseUrl}}
+
+{ "mimeType": "application/pdf", "sizeBytes": 12345 }
+
+###
+### Send the file to the storage: uploadUrl and headers from the previous response, body with exactly sizeBytes
+PUT {{uploadUrl}}
+Content-Type: application/pdf
+
+< ./example.pdf
+
+###
+### Check and publish the file
+POST {{baseUrl}}/api/v1/files/uploads/{{fileId}}/complete
+Origin: {{baseUrl}}

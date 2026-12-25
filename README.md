@@ -227,6 +227,7 @@ Arquivos REST Client em `requests/`. Lista completa de rotas v1 (images, session
 - `npm run spaces:make-private -- --confirm` — torna privados objetos legados no Spaces (após bucket privado no painel)
 - `npm run spaces:migrate-keys -- --dry-run` — lista keys `dev|prod|test/…` que seriam migradas para `{ownerId}/…`
 - `npm run spaces:migrate-keys -- --confirm` — CopyObject + atualiza Mongo + DeleteObject (ver `docs/operators/spaces-key-migration.md`)
+- `npm run spaces:cors -- --dry-run|--confirm` — libera no bucket o envio direto do navegador (ver `docs/operators/direct-upload.md`)
 - `npm run list-users` — ferramenta de operador local (não rodar em produção); lista os 10 usuários mais recentes com e-mail mascarado
 - `npm run prisma:push` — sincroniza schema com MongoDB
 

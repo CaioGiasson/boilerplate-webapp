@@ -1,14 +1,22 @@
 import { randomBytes } from 'crypto'
-import { ConflictError, ForbiddenError, ServiceError, ValidationError } from '@/errors'
+import { ConflictError, ForbiddenError, NotFoundError, ServiceError, ValidationError } from '@/errors'
+import { PENDING_UPLOAD_PREFIX } from '@/config/storageEndpoint.cjs'
+import {
+	DIRECT_UPLOAD_RESERVATION_MS,
+	DIRECT_UPLOAD_SIGNATURE_BYTES,
+	DIRECT_UPLOAD_TYPES,
+	DIRECT_UPLOAD_URL_TTL_SECONDS,
+} from '@/constants/directUpload'
 import { USER_STORAGE_QUOTA_BYTES } from '@/constants/storageQuota'
 import FileRepository from '@/repositories/File.repository'
 import { SharpImageProcessor, type ImageProcessorPort, type ImageVariant } from '@/services/Storage/imageProcessor'
 import { getStorageService } from '@/services/Storage/Storage.service'
 import type { StoragePort } from '@/services/Storage/storage.port'
-import type { Prisma } from '@prisma/client'
+import type { File, Prisma } from '@prisma/client'
 
 const AVATAR_CATEGORY = 'avatars'
 const IMAGE_CATEGORY = 'images'
+const DIRECT_UPLOAD_CATEGORY = 'files'
 const KEY_ALLOCATION_ATTEMPTS = 5
 const OUTPUT_EXTENSION = 'webp'
 const THUMBNAIL_KEY_SUFFIX = '.thumb.webp'
@@ -19,9 +27,34 @@ export type StoredImage = {
 	fileId: string
 }
 
+export type DirectUpload = {
+	fileId: string
+	uploadUrl: string
+	/** O envio precisa ir com estes cabeçalhos: eles fazem parte da assinatura. */
+	headers: Record<string, string>
+	expiresAt: Date
+}
+
 /** Chave do thumbnail derivada da chave principal: nunca colide, pois a principal é única. */
 export function thumbnailKeyFor(key: string): string {
 	return key.replace(/\.webp$/, THUMBNAIL_KEY_SUFFIX)
+}
+
+function randomKey(ownerId: string, category: string, extension: string): string {
+	return `${ownerId}/${category}/${randomBytes(16).toString('hex')}.${extension}`
+}
+
+/** `Object.hasOwn`: o tipo vem do pedido, e `constructor` também é chave de todo objeto. */
+function directUploadType(mimeType: string) {
+	return Object.hasOwn(DIRECT_UPLOAD_TYPES, mimeType) ? DIRECT_UPLOAD_TYPES[mimeType] : undefined
+}
+
+function reservationCutoff(): Date {
+	return new Date(Date.now() - DIRECT_UPLOAD_RESERVATION_MS)
+}
+
+function quotaExceeded(): ForbiddenError {
+	return new ForbiddenError('Storage quota exceeded', 'STORAGE_QUOTA_EXCEEDED')
 }
 
 export default class FileManager {
@@ -54,8 +87,7 @@ export default class FileManager {
 
 	private async allocateUniqueKey(ownerId: string, category: string): Promise<string> {
 		for (let attempt = 0; attempt < KEY_ALLOCATION_ATTEMPTS; attempt++) {
-			const suffix = randomBytes(16).toString('hex')
-			const key = `${ownerId}/${category}/${suffix}.${OUTPUT_EXTENSION}`
+			const key = randomKey(ownerId, category, OUTPUT_EXTENSION)
 			const existing = await this.fileRepository.findByKey(key)
 			if (!existing) {
 				return key
@@ -78,9 +110,8 @@ export default class FileManager {
 		const processed = await this.imageProcessor.process(input.buffer, input.variant)
 		const sizeBytes = processed.main.byteLength + processed.thumbnail.byteLength
 
-		const used = await this.fileRepository.sumPublishedBytesByOwner(input.ownerId)
-		if (used + sizeBytes > USER_STORAGE_QUOTA_BYTES) {
-			throw new ForbiddenError('Storage quota exceeded')
+		if ((await this.reservedBytes(input.ownerId)) + sizeBytes > USER_STORAGE_QUOTA_BYTES) {
+			throw quotaExceeded()
 		}
 
 		for (let attempt = 0; attempt < KEY_ALLOCATION_ATTEMPTS; attempt++) {
@@ -133,6 +164,106 @@ export default class FileManager {
 		}
 
 		throw new ServiceError('Failed to allocate a unique storage key')
+	}
+
+	/** Reserva a cota e devolve a URL para o navegador enviar o arquivo direto ao bucket. */
+	async requestDirectUpload(input: { ownerId: string; mimeType: string; sizeBytes: number }): Promise<DirectUpload> {
+		const type = directUploadType(input.mimeType)
+		if (!type) {
+			throw new ValidationError('Unsupported file type')
+		}
+		if (!Number.isInteger(input.sizeBytes) || input.sizeBytes < 1 || input.sizeBytes > type.maxBytes) {
+			throw new ValidationError(`File must be between 1 byte and ${type.maxBytes / 1024 / 1024} MB`)
+		}
+
+		const key = randomKey(input.ownerId, DIRECT_UPLOAD_CATEGORY, type.extension)
+		const file = await this.fileRepository.createPending({
+			key,
+			url: this.storageService.buildPublicUrl(key),
+			category: DIRECT_UPLOAD_CATEGORY,
+			mimeType: input.mimeType,
+			sizeBytes: input.sizeBytes,
+			ownerId: input.ownerId,
+		})
+
+		// Soma depois de criar: de dois pedidos ao mesmo tempo, pelo menos um enxerga o outro.
+		if ((await this.reservedBytes(input.ownerId)) > USER_STORAGE_QUOTA_BYTES) {
+			await this.fileRepository.finishPending(file.id, 'failed')
+			throw quotaExceeded()
+		}
+
+		return {
+			fileId: file.id,
+			uploadUrl: await this.storageService.getPresignedPutUrl({
+				key: PENDING_UPLOAD_PREFIX + key,
+				contentType: input.mimeType,
+				sizeBytes: input.sizeBytes,
+				ttlSeconds: DIRECT_UPLOAD_URL_TTL_SECONDS,
+			}),
+			headers: { 'Content-Type': input.mimeType },
+			expiresAt: new Date(Date.now() + DIRECT_UPLOAD_URL_TTL_SECONDS * 1000),
+		}
+	}
+
+	/**
+	 * Confere o que chegou e publica. A URL de envio continua valendo por alguns minutos, então o arquivo aprovado é
+	 * copiado para outra chave: quem reenviar não troca o que já foi conferido.
+	 */
+	async completeDirectUpload(input: { ownerId: string; fileId: string }): Promise<File> {
+		const file = await this.fileRepository.findById(input.fileId)
+		if (!file || file.ownerId !== input.ownerId || file.category !== DIRECT_UPLOAD_CATEGORY) {
+			throw new NotFoundError('Upload not found')
+		}
+		if (file.status !== 'pending') return this.alreadyFinished(file)
+
+		const pendingKey = PENDING_UPLOAD_PREFIX + file.key
+		if (file.createdAt <= reservationCutoff()) {
+			await this.rejectDirectUpload(file.id, pendingKey)
+			throw new ConflictError('Upload expired', 'UPLOAD_EXPIRED')
+		}
+
+		const object = await this.storageService.readObjectStart(pendingKey, DIRECT_UPLOAD_SIGNATURE_BYTES)
+		if (!object) return this.finishedMeanwhile(file.id)
+
+		if (object.sizeBytes !== file.sizeBytes || !directUploadType(file.mimeType)?.matches(object.start)) {
+			await this.rejectDirectUpload(file.id, pendingKey)
+			throw new ValidationError('The file does not match the declared type and size', 'UPLOAD_REJECTED')
+		}
+
+		const copied = await this.storageService.copyIfUnchanged({
+			fromKey: pendingKey,
+			toKey: file.key,
+			etag: object.etag,
+			contentType: file.mimeType,
+		})
+		if (!copied) return this.finishedMeanwhile(file.id)
+
+		if (!(await this.fileRepository.finishPending(file.id, 'published'))) return this.finishedMeanwhile(file.id)
+		// Se falhar, o `retention-purge` apaga.
+		await this.storageService.deleteObject(pendingKey).catch(() => undefined)
+		return { ...file, status: 'published' }
+	}
+
+	private async rejectDirectUpload(fileId: string, pendingKey: string): Promise<void> {
+		await this.storageService.deleteObject(pendingKey)
+		// `orphan`, não `failed`: outra confirmação pode ter copiado o arquivo, e só dos órfãos o `retention-purge` cuida.
+		await this.fileRepository.finishPending(fileId, 'orphan')
+	}
+
+	/** O objeto não está mais lá: ou outra confirmação do mesmo envio terminou antes, ou nada foi enviado. */
+	private async finishedMeanwhile(fileId: string): Promise<File> {
+		const current = await this.fileRepository.findById(fileId)
+		if (current && current.status !== 'pending') return this.alreadyFinished(current)
+		throw new ConflictError('The file has not been uploaded yet', 'UPLOAD_NOT_RECEIVED')
+	}
+
+	private alreadyFinished(file: File): File {
+		if (file.status === 'published') return file
+		throw new NotFoundError('Upload not found')
+	}
+
+	private reservedBytes(ownerId: string): Promise<number> {
+		return this.fileRepository.sumReservedBytesByOwner(ownerId, reservationCutoff())
 	}
 
 	async orphanByUrl(url: string): Promise<void> {

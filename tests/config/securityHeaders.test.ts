@@ -41,7 +41,10 @@ describe('buildContentSecurityPolicy', () => {
 	it('restringe script, conexão e moldura', () => {
 		const csp = buildContentSecurityPolicy(production)
 		expect(csp).toContain("script-src 'self' 'unsafe-inline';")
-		expect(csp).toContain("connect-src 'self';")
+		expect(csp).toContain("connect-src 'self' https://app.nyc3.digitaloceanspaces.com;")
+		expect(buildContentSecurityPolicy({ nodeEnv: 'production', spacesEndpoint: '', spacesBucket: '' })).toContain(
+			"connect-src 'self';"
+		)
 		expect(csp).toContain("frame-ancestors 'none'")
 		expect(csp).toContain("object-src 'none'")
 	})

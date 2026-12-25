@@ -6,7 +6,7 @@
  *   npm run smoke:vm -- app:ci
  */
 import { execFileSync, spawn, spawnSync } from 'node:child_process'
-import { appendFileSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { appendFileSync, mkdtempSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
@@ -61,36 +61,55 @@ function mongo(script) {
 }
 
 /**
- * Faz pedidos sem parar enquanto `run` acontece e devolve quantos falharam. Roda em outro processo porque os comandos
- * daqui seguram este. Cada pedido abre a própria conexão, como o nginx da máquina.
+ * Visitantes durante a troca. Cada pedido abre a própria conexão, como o nginx da máquina. Os lentos levam 4 s para
+ * mandar o corpo: sempre há alguns no meio da troca, e o container antigo precisa terminá-los.
  */
-async function lostRequests(run) {
-	const code = `
-		const { get } = require('node:http')
-		let ok = 0, lost = 0, stop = false
-		process.stdin.on('data', () => { stop = true })
-		const ask = () => new Promise((done) => {
-			const failed = () => { lost++; done() }
-			get({ port: ${APP_PORT}, path: '/api/ping', agent: false, timeout: 10000 }, (response) => {
-				response.resume()
-				response.on('end', () => { response.statusCode === 200 ? ok++ : lost++; done() })
-			}).on('error', failed).on('timeout', function () { this.destroy(new Error('timeout')) })
+const VISITORS = `
+	const { request } = require('node:http')
+	const count = { ok: 0, slow: 0, lost: 0 }
+	let stop = false
+	process.stdin.on('data', () => { stop = true })
+	const ask = (options, isGood, kind, send) => new Promise((done) => {
+		const finish = (good) => { good ? count[kind]++ : count.lost++; done() }
+		const visit = request({ port: ${APP_PORT}, agent: false, timeout: 15000, ...options }, (response) => {
+			response.resume()
+			response.on('close', () => finish(response.complete && isGood(response.statusCode)))
 		})
-		const loop = async () => { while (!stop) await ask() }
-		Promise.all(Array.from({ length: 8 }, loop)).then(() => { console.log(JSON.stringify({ ok, lost })); process.exit() })
-	`
-	const visitor = spawn(process.execPath, ['-e', code], { stdio: ['pipe', 'pipe', 'inherit'] })
+		visit.on('error', () => finish(false)).on('timeout', () => visit.destroy(new Error('timeout')))
+		send(visit)
+	})
+	const quick = () => ask({ path: '/api/ping' }, (status) => status === 200, 'ok', (visit) => visit.end())
+	const slow = () => ask({
+		path: '/api/v1/auth/login', method: 'POST',
+		headers: {
+			'Content-Type': 'application/json', Origin: 'https://app.example.com',
+			'X-Forwarded-For': Array.from({ length: 4 }, () => 1 + Math.floor(Math.random() * 200)).join('.'),
+		},
+	}, (status) => status < 500, 'slow', (visit) => {
+		visit.write('{')
+		setTimeout(() => visit.end('}'), 4000)
+	})
+	const loop = async (visit) => { while (!stop) await visit() }
+	Promise.all([...Array(8).fill(quick), ...Array(4).fill(slow)].map(loop)).then(() => {
+		console.log(JSON.stringify(count))
+		process.exit()
+	})
+`
+
+/** Quantos pedidos se perderam enquanto `run` acontecia. Em outro processo, porque os comandos daqui seguram este. */
+async function lostRequests(run) {
+	const visitors = spawn(process.execPath, ['-e', VISITORS], { stdio: ['pipe', 'pipe', 'inherit'] })
 	let output = ''
-	visitor.stdout.on('data', (chunk) => (output += chunk))
-	const closed = new Promise((resolve) => visitor.on('close', resolve))
+	visitors.stdout.on('data', (chunk) => (output += chunk))
+	const closed = new Promise((resolve) => visitors.on('close', resolve))
 	try {
 		run()
 	} finally {
-		visitor.stdin.write('stop')
+		visitors.stdin.write('stop')
 		await closed
 	}
-	const { ok, lost } = JSON.parse(output)
-	if (ok < 100) throw new Error(`o ensaio fez só ${ok} pedidos: não prova nada`)
+	const { ok, slow, lost } = JSON.parse(output)
+	if (ok < 100 || slow < 4) throw new Error(`o ensaio fez poucos pedidos (${output.trim()}): não prova nada`)
 	return lost
 }
 
@@ -150,6 +169,22 @@ async function rehearse() {
 		app(['update'], { fails: true })
 		expect(runningVersion(), 'v1 healthy', 'depois da falha')
 	})
+	step('blue-green: sem os arquivos dele, ligar é recusado e nada muda', () => {
+		renameSync(join(dir, 'compose.blue-green.yaml'), join(dir, 'guardado.yaml'))
+		app(['blue-green', 'on'], { fails: true })
+		renameSync(join(dir, 'guardado.yaml'), join(dir, 'compose.blue-green.yaml'))
+		expect(runningVersion(), 'v1 healthy', 'depois da recusa')
+	})
+	step('blue-green: se o nginx não sobe, o app continua no ar', () => {
+		const file = join(dir, 'proxy/app.conf')
+		const good = readFileSync(file, 'utf8')
+		writeFileSync(file, 'errado;')
+		app(['blue-green', 'on'], { fails: true })
+		writeFileSync(file, good)
+		expect(runningVersion(), 'v1 healthy', 'depois da falha')
+		docker(['compose', 'exec', '-T', 'app', 'true'])
+		execFileSync('curl', ['-fsS', '-o', '/dev/null', `http://127.0.0.1:${APP_PORT}/api/ping`])
+	})
 	await step('blue-green: atualizar e voltar não perdem nenhum pedido', async () => {
 		app(['blue-green', 'on'])
 		expect(runningVersion(), 'v1 healthy', 'depois de ligar')
@@ -176,9 +211,21 @@ async function rehearse() {
 		app(['update', 'v1'])
 		expect(runningVersion(), 'v1 healthy', 'depois da restauração')
 	})
-	step('blue-green: container deixado por uma troca interrompida some na seguinte', () => {
+	await step('blue-green: troca interrompida antes de o nginx ler o arquivo se resolve na seguinte', async () => {
 		docker(['compose', 'up', '-d', '--no-deps', '--no-recreate', '--scale', 'app=2', 'app'])
-		app(['update', 'v1'])
+		const names = docker(['compose', 'ps', 'app', '--format', '{{.Name}}']).split('\n')
+		const file = join(dir, 'proxy/slot.conf')
+		const slot = readFileSync(file, 'utf8')
+		const active = slot.match(/default (\S+);/)[1]
+		docker(['compose', 'up', '-d', '--no-deps', '--no-recreate', '--wait', '--scale', 'app=2', 'app'])
+		writeFileSync(
+			file,
+			slot.replace(
+				active,
+				names.find((name) => name !== active)
+			)
+		)
+		expect(await lostRequests(() => app(['update', 'v1'])), 0, 'pedidos perdidos na troca seguinte')
 		expect(runningVersion(), 'v1 healthy', 'depois da troca seguinte')
 	})
 	step('blue-green off volta ao container único', () => {

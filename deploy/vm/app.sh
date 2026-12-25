@@ -112,6 +112,13 @@ active_slot() {
 	[[ ! -f proxy/slot.conf ]] || sed -n 's/.*default \(.*\);.*/\1/p' proxy/slot.conf
 }
 
+# Grava ao lado e troca de uma vez. O nginx do container pode rodar com outro usuário, e aqui não há segredo.
+write_slot() {
+	printf 'map "" $app_slot { default %s; }\n' "$1" >proxy/slot.tmp &&
+		chmod 644 proxy/slot.tmp &&
+		mv -f proxy/slot.tmp proxy/slot.conf
+}
+
 proxy_is_running() {
 	[[ -n $(compose '' ps -q --status running proxy) ]]
 }
@@ -123,12 +130,14 @@ slots() {
 
 # O nginx termina o que já começou com o container antigo; só depois ele pode parar.
 reload_proxy() {
-	compose '' exec -T proxy nginx -s reload 2>/dev/null || return 1
-	local attempt
+	compose '' exec -T proxy nginx -s reload || return 1
+	local attempt processes
 	for attempt in {1..30}; do
 		sleep 1
-		compose '' exec -T proxy ps | grep -q 'worker process is shutting down' || return 0
+		processes=$(compose '' exec -T proxy ps) || continue
+		[[ $processes == *'worker process is shutting down'* ]] || break
 	done
+	compose '' exec -T proxy wget -q -O /dev/null http://127.0.0.1/api/ping
 }
 
 wait_healthy() {
@@ -146,45 +155,49 @@ wait_healthy() {
 remove_slots() {
 	local name
 	for name in "$@"; do
-		docker stop "$name" >/dev/null
-		docker rm "$name" >/dev/null
+		docker stop "$name" >/dev/null && docker rm "$name" >/dev/null || return 1
 	done
 }
 
 # Sobe a versão ao lado da que está no ar, e só troca quando ela responde. Uma falha antes disso não muda nada.
+# Quem chama usa `if` ou `||`, e aí o `set -e` não vale: cada passo confere o próprio resultado.
 start_slot() {
 	local tag=$1 active slot
 	local -a old
-	active=$(active_slot)
+	active=$(active_slot) || return 1
+	# Baixado antes de mexer no app: ao ligar, a porta fica sem dono até o nginx subir.
+	compose "$tag" pull -q --policy missing proxy || return 1
+	compose "$tag" rm -f app >/dev/null || return 1
 	# Uma troca interrompida pode ter deixado um container a mais, ou o slot.conf escrito e ainda não lido.
-	compose "$tag" rm -f app >/dev/null
 	if proxy_is_running && slots | grep -qxF "$active"; then
 		reload_proxy || return 1
 		mapfile -t old < <(slots | grep -vxF "$active")
-		remove_slots "${old[@]}"
+		remove_slots "${old[@]}" || return 1
 	fi
 
 	mapfile -t old < <(slots)
 	compose "$tag" up -d --no-deps --no-recreate --scale app=$((${#old[@]} + 1)) app || return 1
-	slot=$(slots | grep -vxF -f <(printf '%s\n' "${old[@]}" '-'))
+	slot=$(slots | grep -vxF -f <(printf '%s\n' "${old[@]}" '-')) || return 1
 	if ! wait_healthy "$slot"; then
 		docker logs --tail 40 "$slot" >&2 || true
 		docker rm -f "$slot" >/dev/null
 		return 1
 	fi
 
-	printf 'map "" $app_slot { default %s; }\n' "$slot" >proxy/slot.conf
 	if proxy_is_running; then
-		if ! reload_proxy; then
-			[[ -z $active ]] || printf 'map "" $app_slot { default %s; }\n' "$active" >proxy/slot.conf
+		if ! write_slot "$slot" || ! reload_proxy; then
+			[[ -z $active ]] || { write_slot "$active" && reload_proxy; } || true
 			docker rm -f "$slot" >/dev/null
 			return 1
 		fi
 		remove_slots "${old[@]}"
 	else
-		# Na primeira vez a porta ainda é do container antigo.
-		remove_slots "${old[@]}"
-		compose "$tag" up -d --no-deps --wait proxy || return 1
+		if ! write_slot "$slot" || ! compose "$tag" run --rm --no-deps -T proxy nginx -t; then
+			docker rm -f "$slot" >/dev/null
+			return 1
+		fi
+		# A porta ainda é do container antigo.
+		remove_slots "${old[@]}" && compose "$tag" up -d --no-deps --wait --wait-timeout 60 proxy
 	fi
 }
 
@@ -223,12 +236,14 @@ remove_old_images() {
 }
 
 switch_to() {
-	local tag=$1 current
+	local tag=$1 current active
 	current=$(env_value APP_TAG)
+	active=$(active_slot)
 	if ! start_app "$tag"; then
 		[[ -n $current && $current != "$tag" ]] || die "A versão $tag não ficou saudável."
 		echo "A versão $tag não ficou saudável. Voltando para $current..." >&2
-		if is_blue_green && slots | grep -qxF "$(active_slot)"; then
+		# No blue/green, a que estava no ar continua, a menos que o nginx tenha caído.
+		if is_blue_green && [[ -n $active && $(active_slot) == "$active" ]] && proxy_is_running; then
 			restore_indexes "$current"
 		else
 			start_previous "$current"
@@ -277,20 +292,48 @@ rollback() {
 	echo "No ar: $tag"
 }
 
+# Volta ao container único. Não depende do overlay, que pode ter sumido da pasta.
+disable_blue_green() {
+	local base=${1:-} name
+	if [[ -n $base ]]; then
+		set_env COMPOSE_FILE "$base"
+	else
+		sed -i '/^COMPOSE_FILE=/d' .env
+	fi
+	for name in $(docker ps -aq --filter "label=com.docker.compose.project=$(env_value COMPOSE_PROJECT_NAME)" \
+		--filter label=com.docker.compose.service=proxy); do
+		docker rm -f "$name" >/dev/null
+	done
+	rm -f proxy/slot.conf
+}
+
 blue-green() {
 	require_env
-	local tag
+	local overlay=compose.blue-green.yaml tag files base
 	tag=$(env_value APP_TAG)
+	files=$(env_value COMPOSE_FILE)
 	case ${1:-} in
 	on)
-		set_env COMPOSE_FILE compose.yaml:compose.blue-green.yaml
-		[[ -z $tag ]] || start_app "$tag" || die 'O app não ficou saudável. Desfaça com: ./app.sh blue-green off'
+		! is_blue_green || die 'Já está ligado.'
+		[[ -f $overlay && -f proxy/app.conf && -w proxy ]] ||
+			die "Faltam arquivos nesta pasta ($overlay e proxy/). Copie de novo os da imagem: docs/operators/vm.md"
+		base=${files:-compose.yaml}
+		[[ -n $files || ! -f compose.override.yaml ]] || base=$base:compose.override.yaml
+		set_env COMPOSE_FILE "$base:$overlay"
+		if ! compose '' config -q || { [[ -n $tag ]] && ! start_app "$tag"; }; then
+			echo 'Não deu para ligar; o motivo está acima. Voltando ao container único...' >&2
+			disable_blue_green "$files"
+			[[ -z $tag ]] || start_app "$tag" || die 'O app não ficou saudável. Veja: docker compose logs app'
+			die 'Nada mudou: a troca sem interrupção segue desligada.'
+		fi
 		echo 'Ligado: as próximas trocas de versão não interrompem o app.'
 		;;
 	off)
-		compose '' rm -sf proxy app
-		rm -f proxy/slot.conf
-		set_env COMPOSE_FILE compose.yaml
+		is_blue_green || die 'Já está desligado.'
+		base=${files%":$overlay"}
+		[[ $base != compose.yaml && $base != compose.yaml:compose.override.yaml ]] || base=''
+		disable_blue_green "$base"
+		compose '' rm -sf app
 		[[ -z $tag ]] || start_app "$tag" || die 'O app não ficou saudável. Veja: docker compose logs app'
 		echo 'Desligado.'
 		;;

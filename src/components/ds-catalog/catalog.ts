@@ -231,7 +231,8 @@ export const DS_CATALOG: DsCatalogEntry[] = [
 		id: 'Toast',
 		name: 'Toast',
 		category: 'feedback',
-		description: 'Transient notifications. Mount ToastProvider and call useToast().toast().',
+		description:
+			'Notification above modals. Success closes after 6 s, shown in a bar that pauses on hover or focus; errors stay until dismissed. Call useToast().toast().',
 		importLine: "import { Toast, ToastProvider, useToast } from '@/design-system'",
 		keywords: ['notification', 'success', 'error'],
 	},

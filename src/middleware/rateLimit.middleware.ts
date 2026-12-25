@@ -1,4 +1,5 @@
 import { TooManyRequestsError } from '@/errors'
+import { extractClientIp, rateLimitIpKey } from '@/utils/clientIp'
 
 /**
  * In-memory rate limiter for Node API routes (not next-intl edge middleware).
@@ -182,30 +183,6 @@ export function resetAuthRateLimitStoreForTests(): void {
 	imageImportRateLimiter.clear()
 }
 
-export function extractClientIp(request: RateLimitRequest): string {
-	const trusted =
-		request.headers.get('do-connecting-ip')?.trim() ||
-		request.headers.get('cf-connecting-ip')?.trim() ||
-		request.headers.get('x-real-ip')?.trim()
-	if (trusted) {
-		return normalizeIp(trusted)
-	}
-
-	const forwarded = request.headers.get('x-forwarded-for')
-	if (forwarded) {
-		const hops = forwarded
-			.split(',')
-			.map((hop) => hop.trim())
-			.filter(Boolean)
-		const lastHop = hops.at(-1)
-		if (lastHop) {
-			return normalizeIp(lastHop)
-		}
-	}
-
-	return 'unknown'
-}
-
 export function normalizeRateLimitKeyPart(value: string): string {
 	return value.trim().toLowerCase()
 }
@@ -224,7 +201,7 @@ export function assertRateLimit(
 	suffix: string,
 	limiter: RateLimiter
 ): void {
-	const ip = extractClientIp(request)
+	const ip = rateLimitIpKey(extractClientIp(request))
 	const route = normalizeRateLimitKeyPart(routeKey)
 	const keySuffix = normalizeRateLimitKeyPart(suffix)
 	limiter.consume(`${ip}:${route}:${keySuffix}`)
@@ -260,12 +237,4 @@ export function assertImageUploadRateLimit(request: RateLimitRequest, userId: st
 
 export function assertImageImportRateLimit(request: RateLimitRequest, userId: string): void {
 	assertRateLimit(request, 'image-import', userId, imageImportRateLimiter)
-}
-
-function normalizeIp(ip: string): string {
-	const lowered = ip.toLowerCase()
-	if (lowered.startsWith('::ffff:')) {
-		return lowered.slice('::ffff:'.length)
-	}
-	return lowered
 }

@@ -41,7 +41,7 @@ test.describe('2FA (API)', () => {
 		expect(stored?.twoFactorSecretEnc?.startsWith('v1.')).toBe(true)
 		expect(stored?.twoFactorSecretEnc).not.toContain(secret)
 
-		const status = await request.get('/api/v1/users/me/2fa', { headers: { 'x-real-ip': user.ip } })
+		const status = await request.get('/api/v1/users/me/2fa', { headers: { 'x-forwarded-for': user.ip } })
 		expect((await json<{ data: object }>(status)).data).toEqual({
 			available: true,
 			enabled: true,

@@ -48,7 +48,7 @@ Validadas no boot por `validateEnv()` (`src/config/env.ts`, chamada em `instrume
 | Retenção     | `AUDIT_LOG_RETENTION_DAYS` (365), `AI_LOG_RETENTION_DAYS`, `NOTIFICATION_RETENTION_DAYS`                                                        |
 | E2E          | `E2E_DATABASE_URL`, `E2E_PORT`                                                                                                                  |
 | Compose      | `COMPOSE_PROJECT_NAME`, `MONGO_PORT`, `MONGO_DATABASE`, `MONGO_ROOT_*` (lidas pelo Docker, não pelo app; o `init-project` preenche por projeto) |
-| Operação     | `HEALTHCHECK_TOKEN`, `SWAGGER_*`, `APP_BASE_URL`, `SERVER_PORT`, `LOG_LEVEL`, `LOG_FORMAT`                                                      |
+| Operação     | `HEALTHCHECK_TOKEN`, `SWAGGER_*`, `APP_BASE_URL`, `TRUSTED_PROXY`, `SERVER_PORT`, `LOG_LEVEL`, `LOG_FORMAT`                                     |
 
 ## Rotas HTTP
 
@@ -71,7 +71,7 @@ Envelope: `ApiPresenter` (`success` + `message` + `data` / `success: false` + `c
 ## Borda HTTP de conta e segurança
 
 - **CSRF:** `assertSameOrigin` nas mutações de autenticação e nas rotas novas com cookie. A origem esperada é a de `APP_BASE_URL` (`getPublicOrigin`), nunca a de `request.nextUrl` nem `x-forwarded-host`: atrás de proxy a URL da request é a interna. O boot exige a variável, com https, em builds de produção.
-- **Rate limit:** em memória por processo (`rateLimit.middleware.ts`, `assertAuthRateLimit`); N réplicas não são previstas; as limitações estão em [`docs/known-issues/scalability.md`](docs/known-issues/scalability.md) (ESC-01…ESC-10).
+- **Rate limit:** em memória por processo (`rateLimit.middleware.ts`, `assertAuthRateLimit`), por IP (IPv6 por /64). O IP vem de `extractClientIp` (`src/utils/clientIp.ts`): cabeçalho de CDN só com `TRUSTED_PROXY`, senão o último endereço do `X-Forwarded-For` ([`docs/operators/reverse-proxy.md`](docs/operators/reverse-proxy.md)); N réplicas não são previstas; as limitações estão em [`docs/known-issues/scalability.md`](docs/known-issues/scalability.md) (ESC-01…ESC-10).
 - **Cookies:** `app-session` / `__Host-app-session`, `app-device`, `app-theme`, `app-locale`. Em produção o prefixo `__Host-` exige HTTPS.
 - **Headers:** `src/config/securityHeaders.ts` (HSTS, `X-Frame-Options: DENY`, `frame-ancestors 'none'`, CSP em report-only). `/error.html` é a exceção (`SAMEORIGIN`, `frame-ancestors 'self'`) porque o `error-guard.js` a embute em iframe.
 - **SSRF:** `RemoteFetch.service` (DNS + IP pinning + redirect manual) com `safeImageUrl` (`ipaddr.js`: só unicast público; `isBlockedHostname` recusa `localhost`, `*.local`, `*.internal`).

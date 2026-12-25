@@ -48,7 +48,7 @@ test.describe('paginação por cursor no Mongo real (admin)', () => {
 		}
 		const list = async (query: string) =>
 			json<Page<UserRow>>(
-				await request.get(`/api/v1/admin/users?${query}`, { headers: { 'x-real-ip': admin.ip } })
+				await request.get(`/api/v1/admin/users?${query}`, { headers: { 'x-forwarded-for': admin.ip } })
 			)
 
 		const first = await list(`q=${tag.toUpperCase()}&limit=2&order=asc`)
@@ -75,7 +75,7 @@ test.describe('paginação por cursor no Mongo real (admin)', () => {
 	test('limit e cursor inválidos são 400; usuário comum é 403', async ({ request }) => {
 		const admin = await adminSession(request)
 		const get = (query: string) =>
-			request.get(`/api/v1/admin/users?${query}`, { headers: { 'x-real-ip': admin.ip } })
+			request.get(`/api/v1/admin/users?${query}`, { headers: { 'x-forwarded-for': admin.ip } })
 
 		expect((await get('limit=0')).status()).toBe(400)
 		expect((await get('limit=101')).status()).toBe(400)
@@ -85,7 +85,7 @@ test.describe('paginação por cursor no Mongo real (admin)', () => {
 		const regularContext = await newContext()
 		await register(regularContext, regular)
 		expect(
-			(await regularContext.get('/api/v1/admin/users', { headers: { 'x-real-ip': regular.ip } })).status()
+			(await regularContext.get('/api/v1/admin/users', { headers: { 'x-forwarded-for': regular.ip } })).status()
 		).toBe(403)
 	})
 })
@@ -109,7 +109,7 @@ test.describe('audit log no Mongo real', () => {
 
 		const filtered = await json<Page<AuditRow>>(
 			await request.get('/api/v1/admin/audit-events?action=user.two_factor_enabled&limit=100', {
-				headers: { 'x-real-ip': admin.ip },
+				headers: { 'x-forwarded-for': admin.ip },
 			})
 		)
 		const mine = filtered.data.items.filter((item) => item.actor?.nickname === actor.nickname)
@@ -119,7 +119,7 @@ test.describe('audit log no Mongo real', () => {
 		expect(JSON.stringify(filtered)).not.toContain('requestId')
 
 		const invalid = await request.get('/api/v1/admin/audit-events?action=nao.existe', {
-			headers: { 'x-real-ip': admin.ip },
+			headers: { 'x-forwarded-for': admin.ip },
 		})
 		expect(invalid.status()).toBe(400)
 	})

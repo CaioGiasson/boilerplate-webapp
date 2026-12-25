@@ -1,6 +1,6 @@
 # ADR-003 — Master port com transação Prisma
 
-- **Status:** Aceito (leituras fora de TX — DATA-05 mitigado; storage fora de TX — ver ADR-007)
+- **Status:** Aceito (leituras fora de TX — DATA-05 resolvido; storage fora de TX — ver ADR-007)
 - **Data:** 2026-08-23 (revisado em 2026-12-25)
 
 ## Contexto

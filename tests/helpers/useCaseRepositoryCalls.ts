@@ -41,6 +41,8 @@ export type UseCaseCalls = { transactional: boolean; reads: string[]; writes: st
 /**
  * Chamadas a repositories feitas por um use case, inclusive pelas funções de `useCases/shared` que ele importa.
  * Leitura ou escrita é decidida pelo nome do método: serve para convenção, não para provar o acesso ao banco.
+ * Não vê escrita dentro de laço, repository guardado em campo da classe, escrita feita por manager nem método de
+ * repository que escreve mais de uma vez.
  */
 export function readUseCaseCalls(path: string, repositoryMethods: Set<string>): UseCaseCalls {
 	const result: UseCaseCalls = { transactional: true, reads: [], writes: [], usesPhases: false }
@@ -68,15 +70,19 @@ export function readUseCaseCalls(path: string, repositoryMethods: Set<string>): 
 		for (const statement of source.statements) {
 			if (!ts.isImportDeclaration(statement)) continue
 			const from = (statement.moduleSpecifier as ts.StringLiteral).text
-			if (from === '@/utils/workUnitPhases') result.usesPhases = true
 			const bindings = statement.importClause?.namedBindings
+			if (from === '@/utils/workUnitPhases')
+				result.usesPhases = /\brun[A-Z]\w+/.test(bindings?.getText(source) ?? '')
 			if (!from.startsWith('@/useCases/shared/') || !bindings || !ts.isNamedImports(bindings)) continue
-			const names = new Set(bindings.elements.map((element) => element.name.text))
+			const names = new Set(bindings.elements.map((element) => (element.propertyName ?? element.name).text))
 			collect(join(process.cwd(), `${from.replace('@/', 'src/')}.ts`), names)
 		}
 	}
 
 	collect(path)
-	result.transactional = !/get transactional\(\)[^{]*\{\s*return false/.test(readFileSync(path, 'utf8'))
+	walk(parse(path), (node) => {
+		if (!ts.isGetAccessorDeclaration(node) || node.name.getText() !== 'transactional') return
+		result.transactional = !/\breturn false\b/.test(node.body?.getText() ?? '')
+	})
 	return result
 }

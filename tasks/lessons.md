@@ -12,7 +12,7 @@ Atualize este arquivo após correções que um agente poderia repetir. Processo:
 
 **Causa:** `UseCaseMasterPort.run()` abre transação por padrão, e o use case de leitura não desligava isso.
 
-**Prevenção:** use case só de leitura, ou que chama serviço externo, sobrescreve `transactional` com `false`; com mais de uma escrita, mantém a transação ou usa as fases do ADR-007. `tests/conventions/useCaseTransactions.test.ts` confere os dois lados. Repositories de mutação usam `injectables.prisma`; não chamar `getPrismaClient()` no meio de uma TX.
+**Prevenção:** use case só de leitura, ou que chama serviço externo, sobrescreve `transactional` com `false`; com mais de uma escrita, mantém a transação ou usa as fases do ADR-007. `tests/conventions/useCaseTransactions.test.ts` confere a leitura pura e o caso de mais de uma escrita; a chamada externa depende da review. Repositories de mutação usam `injectables.prisma`; não chamar `getPrismaClient()` no meio de uma TX.
 
 ---
 

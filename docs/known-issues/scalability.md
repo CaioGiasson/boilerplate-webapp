@@ -107,4 +107,4 @@ O worker de [jobs em background](../operators/jobs.md) roda dentro do mesmo proc
 2. Definir `concurrencyPolicy: Forbid` para o CronJob (ESC-06).
 3. Dimensionar `connection_limit` pela fórmula de `database-pool.md`.
 4. Rodar `npm run smoke:multi-instance` e conferir sessão, limite e upload.
-5. Reavaliar ESC-05 e ESC-07 com carga real (`tests/load/`).
+5. Reavaliar ESC-05 com carga real (`tests/load/`).

@@ -39,7 +39,7 @@ Use cases estendem [`UseCaseMasterPort`](../../src/masterPorts/UseCase.masterpor
 **Transações:**
 
 - Mutações multi-write: `protected get transactional() { return true }` (default) → `$transaction`.
-- Leituras puras (list/get): override `transactional = false` → client root sem TX.
+- Leituras puras (list/get) e chamada externa em volta de uma única escrita: override `transactional = false` → client root sem TX.
 
 Repositories recebem `Prisma.TransactionClient` do injectable na mesma unidade de trabalho. **Não** chamar `getPrismaClient()` no meio de uma TX — use `injectables.prisma` ou helpers ADR-007.
 

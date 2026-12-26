@@ -31,9 +31,11 @@ O lockfile do boilerplate **já lista** os binários necessários (verificado). 
 
 O Dependabot abre, por semana, no máximo uma PR com as versões menores e de correção do npm e outra com as actions do GitHub. Com os checks verdes, faça o merge.
 
+Correção de segurança vem em PR à parte, mesmo em versão maior, se as _security updates_ estiverem ligadas no repositório.
+
 Versão maior de pacote npm não vira PR: `npm outdated` lista as que existem, e cada uma sobe em PR própria, com as notas de versão lidas. Em espera:
 
-- **Prisma**: a versão 7 não tem conector do MongoDB. O caminho é da 6 para a 8.
+- **Prisma**: a versão 7 não tem conector do MongoDB, e na 8 ele ainda é acesso antecipado e sem transações. A 6 não recebe correções desde 19/11/2026: acompanhe o `npm audit`. Quando a 8 ficar estável, vá da 6 direto para a 8, pelo [guia do MongoDB](https://www.prisma.io/docs/guides/upgrade-prisma-orm/mongodb).
 - **TypeScript**: o `typescript-eslint` e o `ts-jest` ainda não aceitam a versão 7, e o `npm ci` falha.
 
 ## Variáveis do workflow

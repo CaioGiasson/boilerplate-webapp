@@ -18,7 +18,7 @@ type Dependencies = {
 
 const bodySchema = z.object({
 	password: z.string().min(1).max(PASSWORD_MAX_LENGTH),
-	newEmail: z.string().email(),
+	newEmail: z.email(),
 	locale: z.enum(locales).optional(),
 })
 

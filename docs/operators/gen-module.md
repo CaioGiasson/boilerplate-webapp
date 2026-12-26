@@ -23,7 +23,7 @@ Campos reservados (`id`, `userId`, `createdAt`, `updatedAt`) são criados pelo g
 | Camada     | Arquivos                                                                                                         |
 | ---------- | ---------------------------------------------------------------------------------------------------------------- |
 | Prisma     | `prisma/models/<nome>.prisma` (índice `[userId, createdAt]`)                                                     |
-| Schema     | `src/schemas/<nome>.schema.ts` (`.strict()`: recusa `userId`, `id`… no corpo)                                    |
+| Schema     | `src/schemas/<nome>.schema.ts` (`z.strictObject`: recusa `userId`, `id`… no corpo)                               |
 | Repository | `<Nome>.repository.ts` (toda consulta filtra por `userId`; `listAllByUser`, `deleteAllByUser`) e `<Nome>.dto.ts` |
 | Use cases  | `create`, `get`, `list<Plural>`, `update`, `delete` (leitura sem transação)                                      |
 | Controller | `src/controllers/<Nome>/` com 5 rotas (escrita exige `assertSameOrigin`) e `src/app/api/v1/<rota>/` (+ `[id]`)   |

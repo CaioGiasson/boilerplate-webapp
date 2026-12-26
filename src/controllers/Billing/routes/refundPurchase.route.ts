@@ -13,7 +13,7 @@ type Dependencies = { refundPurchaseUseCase: RefundPurchase }
 const bodySchema = z.object({
 	amountCents: z.number().int().positive(),
 	seenRefundedCents: z.number().int().min(0),
-	requestId: z.string().uuid(),
+	requestId: z.uuid(),
 })
 
 export default async function refundPurchaseRoute(

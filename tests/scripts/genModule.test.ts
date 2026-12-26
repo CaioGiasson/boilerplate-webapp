@@ -116,7 +116,7 @@ describe('buildFiles', () => {
 	it('schema é strict e valida por tipo', () => {
 		const schema = byPath('src/schemas/task.schema.ts')
 
-		expect(schema).toContain('.strict()')
+		expect(schema).toContain('z.strictObject({')
 		expect(schema).toContain('title: z.string().trim().min(1).max(200),')
 		expect(schema).toContain('done: z.boolean().nullish(),')
 		expect(schema).toContain('dueAt: z.coerce.date().nullish(),')

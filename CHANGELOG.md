@@ -50,6 +50,7 @@ O que muda para quem usa ou opera o app, por versão. Processo: [`docs/operators
 - `APP_BASE_URL` passa a ser obrigatória em builds de produção, só com a origem e em https (http só para `localhost`, com `ENVIRONMENT` diferente de `prod`). Sem ela o app não inicia: **confira o seu `.env`**.
 - Next.js 16, React 19.3 e Node 24. O build de produção usa Turbopack.
 - Dependências atualizadas, com sharp 0.35, OpenAI 7 e tailwind-merge 3 (a linha do Tailwind 4), e correções de segurança em pacotes indiretos. **Ao atualizar** um projeto que usa o tipo `sharp.Sharp`, importe `{ type Sharp }`. Runner próprio do GitHub Actions precisa da versão 2.327.1 ou mais nova.
+- Validação com o zod 4, que corrige uma falha de consumo de memória. O texto dos erros 400 muda: campo ausente responde `Invalid input: expected string, received undefined`, antes `Required`. **Ao atualizar** um projeto com esquemas próprios, siga o [guia de migração do zod](https://zod.dev/v4/changelog): `z.record` pede dois argumentos, e a conferência de UUID, inclusive em `z.string().uuid()`, passa a recusar os que estão fora da RFC (`z.guid()` aceita como antes).
 - O Dependabot deixa de abrir PR de versão maior dos pacotes npm: `npm outdated` lista as que existem ([`docs/operators/ci.md`](docs/operators/ci.md#atualização-de-dependências)).
 
 ### Corrigido

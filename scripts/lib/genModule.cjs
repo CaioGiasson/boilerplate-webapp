@@ -107,12 +107,10 @@ function schemaFile(spec) {
 	const lines = spec.fields.map((field) => `\t${field.name}: ${field.zod}${field.optional ? '.nullish()' : ''},`)
 	return `import { z } from 'zod'
 
-/** \`.strict()\` recusa campos desconhecidos (evita mass assignment: userId, id, createdAt…). */
-export const create${spec.Name}BodySchema = z
-	.object({
-${lines.map((line) => `\t${line}`).join('\n')}
-	})
-	.strict()
+/** \`strictObject\` recusa campos desconhecidos (evita mass assignment: userId, id, createdAt…). */
+export const create${spec.Name}BodySchema = z.strictObject({
+${lines.join('\n')}
+})
 
 export const update${spec.Name}BodySchema = create${spec.Name}BodySchema.partial()
 `

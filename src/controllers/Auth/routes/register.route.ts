@@ -23,7 +23,7 @@ type Dependencies = {
 
 const bodySchema = z.object({
 	nickname: z.string().min(1),
-	email: z.string().email(),
+	email: z.email(),
 	password: z.string().min(1).max(PASSWORD_MAX_LENGTH),
 	passwordConfirmation: z.string().min(1).max(PASSWORD_MAX_LENGTH),
 	birthDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Invalid birth date'),

@@ -17,7 +17,7 @@ type Dependencies = {
 }
 
 const bodySchema = z.object({
-	email: z.string().email(),
+	email: z.email(),
 	locale: z.enum(locales).optional(),
 })
 

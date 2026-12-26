@@ -33,7 +33,7 @@ const bodySchema = z
 		newPasswordConfirmation: z.string().min(1).max(PASSWORD_MAX_LENGTH),
 	})
 	.refine((data) => Boolean(data.token || data.code), {
-		message: `A valid ${EMAIL_CODE_LENGTH}-character code is required`,
+		error: `A valid ${EMAIL_CODE_LENGTH}-character code is required`,
 		path: ['token'],
 	})
 

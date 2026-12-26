@@ -16,7 +16,7 @@ const bodySchema = z.object({
 	contentId: z.string().min(1).max(64),
 	decision: z.enum(MODERATION_DECISIONS),
 	reason: z.string().trim().min(1).max(DECISION_REASON_MAX_LENGTH),
-	seenAt: z.string().datetime().optional(),
+	seenAt: z.iso.datetime().optional(),
 })
 
 export default async function decideRoute(request: NextRequest, dependencies: Dependencies): Promise<NextResponse> {

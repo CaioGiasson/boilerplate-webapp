@@ -1,4 +1,4 @@
-import sharp from 'sharp'
+import sharp, { type Sharp } from 'sharp'
 import { ValidationError } from '@/errors'
 
 export const IMAGE_OUTPUT_MIME = 'image/webp'
@@ -26,7 +26,7 @@ export interface ImageProcessorPort {
 	process(buffer: Buffer, variant: ImageVariant): Promise<ProcessedImage>
 }
 
-function openImage(buffer: Buffer): sharp.Sharp {
+function openImage(buffer: Buffer): Sharp {
 	return sharp(buffer, { limitInputPixels: MAX_INPUT_PIXELS, failOn: 'error' })
 }
 

@@ -16,8 +16,7 @@ export type JobHandlers = Partial<{ [T in JobType]: JobHandler<T> }>
 type Outcome = 'succeeded' | 'retry' | 'postponed' | 'failed'
 
 export type ProcessNextJobResult =
-	| { processed: false }
-	| { processed: true; jobId: string; type: string; outcome: Outcome | 'lockLost' }
+	{ processed: false } | { processed: true; jobId: string; type: string; outcome: Outcome | 'lockLost' }
 
 /**
  * Espera antes da tentativa seguinte: `30 s × 2^(tentativa-1)`, limitado a 1 h, com ±20 % de variação

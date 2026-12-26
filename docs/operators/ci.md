@@ -27,6 +27,15 @@ O lockfile do boilerplate **já lista** os binários necessários (verificado). 
 1. Rode `npm run check:lockfile-native` localmente. Se falhar, regenere o lockfile com `npm install` (a partir de um `package-lock.json` limpo, se preciso) e confira de novo; consulte a documentação do npm sobre dependências opcionais por plataforma.
 2. Se o lockfile estiver completo e o `npm ci` ainda não instalar o binário, instale à mão: um script que baixa os pacotes com `npm pack`, `.npmrc` com `supportedArchitectures` e `optionalDependencies` em Linux, e o step `npm ci --include=optional` no workflow. Use as versões do seu lockfile.
 
+## Atualização de dependências
+
+O Dependabot abre, por semana, no máximo uma PR com as versões menores e de correção do npm e outra com as actions do GitHub. Com os checks verdes, faça o merge.
+
+Versão maior de pacote npm não vira PR: `npm outdated` lista as que existem, e cada uma sobe em PR própria, com as notas de versão lidas. Em espera:
+
+- **Prisma**: a versão 7 não tem conector do MongoDB. O caminho é da 6 para a 8.
+- **TypeScript**: o `typescript-eslint` e o `ts-jest` ainda não aceitam a versão 7, e o `npm ci` falha.
+
 ## Variáveis do workflow
 
 O step `Build` define variáveis de ambiente falsas (sem segredos). Variável nova obrigatória no build entra aqui; as opcionais (`AI_PROVIDER`, `VAPID_*`) ficam desligadas por padrão.

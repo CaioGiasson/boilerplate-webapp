@@ -30,7 +30,7 @@ O boilerplate precisa de um `AIService` que monta prompts, chama um fornecedor e
 - `AiLog` guarda prompt e resposta (conteúdo do usuário): entra na exportação, na retenção de 90 dias (`AI_LOG_RETENTION_DAYS`) e na exclusão definitiva.
 - OpenAI passa a ser suboperador com transferência internacional quando habilitada (ver `docs/operators/subprocessors-ropa.md` e `transfers.md`).
 - Propagação da flag `ai_enabled` leva até 30 s por instância.
-- `zod` foi atualizado de 3.24.2 para 3.25.76 por causa do peer opcional do SDK `openai` 6.x.
+- `zod` foi atualizado de 3.24.2 para 3.25.76 por causa do peer opcional do SDK `openai` 6.x. Hoje o projeto usa o zod 4, que o SDK também aceita.
 
 ## Atualização: dois fornecedores
 

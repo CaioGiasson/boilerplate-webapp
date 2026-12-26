@@ -32,7 +32,7 @@ export type AfterCommit = (effect: Effect) => void
  * (tempo esgotado, espera por conexão) não são conflito.
  */
 export function isWriteConflictError(error: unknown): boolean {
-	for (let current = error; typeof current === 'object' && current !== null; ) {
+	for (let current = error; typeof current === 'object' && current !== null;) {
 		const { code, message, cause } = current as { code?: unknown; message?: unknown; cause?: unknown }
 		if (code === 'P2034') return true
 		if (code === 'P2028' && /has been aborted/i.test(String(message))) return true

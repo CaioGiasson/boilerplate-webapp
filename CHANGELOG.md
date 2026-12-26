@@ -49,6 +49,8 @@ O que muda para quem usa ou opera o app, por versão. Processo: [`docs/operators
 - O Compose não fixa mais o nome do container, a porta do Mongo nem a imagem `app:latest` (agora `<projeto>:latest`): `COMPOSE_PROJECT_NAME`, `MONGO_PORT` e `MONGO_DATABASE` no `.env`, preenchidos pelo `init-project`, que também escolhe a porta do app. Dois projetos sobem na mesma máquina. Sem as variáveis novas, volume, banco e porta continuam os mesmos; antes de defini-las, leia [`docs/mongo-auth-setup.md`](docs/mongo-auth-setup.md#quem-já-usava-os-nomes-antigos).
 - `APP_BASE_URL` passa a ser obrigatória em builds de produção, só com a origem e em https (http só para `localhost`, com `ENVIRONMENT` diferente de `prod`). Sem ela o app não inicia: **confira o seu `.env`**.
 - Next.js 16, React 19.3 e Node 24. O build de produção usa Turbopack.
+- Dependências atualizadas, com sharp 0.35, OpenAI 7 e tailwind-merge 3 (a linha do Tailwind 4), e correções de segurança em pacotes indiretos. **Ao atualizar** um projeto que usa o tipo `sharp.Sharp`, importe `{ type Sharp }`. Runner próprio do GitHub Actions precisa da versão 2.327.1 ou mais nova.
+- O Dependabot deixa de abrir PR de versão maior dos pacotes npm: `npm outdated` lista as que existem ([`docs/operators/ci.md`](docs/operators/ci.md#atualização-de-dependências)).
 
 ### Corrigido
 

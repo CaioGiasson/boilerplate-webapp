@@ -53,7 +53,7 @@ jobs:
 
             - name: Lista
               id: plan
-              uses: actions/github-script@v8
+              uses: actions/github-script@v9
               env:
                   COMMIT: ${{ inputs.commit }}
               with:
@@ -98,7 +98,7 @@ jobs:
 
             # Antes do build: reserva o número, e uma recusa do GitHub aparece logo.
             - name: Tag e página da release
-              uses: actions/github-script@v8
+              uses: actions/github-script@v9
               env:
                   NOTES: ${{ needs.list.outputs.notes }}
               with:
@@ -151,7 +151,7 @@ jobs:
                   docker push "$IMAGE:$TAG"
 
             - name: Confere se não saiu outra release no meio
-              uses: actions/github-script@v8
+              uses: actions/github-script@v9
               with:
                   script: |
                       const { checkRelease } = require('./.github/scripts/release.cjs')
@@ -181,7 +181,7 @@ jobs:
               uses: actions/checkout@v7
 
             - name: Espera o site responder com o commit novo
-              uses: actions/github-script@v8
+              uses: actions/github-script@v9
               env:
                   SHA: ${{ needs.list.outputs.sha }}
                   TAG: ${{ needs.list.outputs.tag }}

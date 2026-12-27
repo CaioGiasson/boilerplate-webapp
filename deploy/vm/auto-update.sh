@@ -34,7 +34,7 @@ auto_update_problem() {
 
 # Uma volta do timer. Só escreve no log quando há versão nova.
 auto_update_run() {
-	local revision problem code=0
+	local revision problem running code=0
 	[ ! -e "$ROOT/auto-update.paused" ] || return 0
 	exec 9>>"$ROOT/.deploy.lock"
 	# Há um deploy em andamento: a próxima volta confere de novo.
@@ -43,8 +43,13 @@ auto_update_run() {
 	problem="$(pull_latest)" || auto_update_problem "não consegui baixar a latest: $problem"
 	# A pausa pode ter chegado durante o download.
 	[ ! -e "$ROOT/auto-update.paused" ] || return 0
-	# Falta de memória ou erro no nginx podem passar sozinhos, e não gastam a única tentativa da imagem.
+	# Falta de memória, erro no nginx ou dependência fora do ar podem passar sozinhos, e não gastam a única tentativa da imagem.
 	latest_was_tried || problem="$(check_can_deploy 2>&1)" || auto_update_problem "há versão nova, mas ainda não dá para instalar: $problem"
+	if ! latest_was_tried; then
+		running="$(slot_container "$(active_slot)")"
+		[ -z "$running" ] || problem="$(check_dependencies "$running" 2>&1)" ||
+			auto_update_problem "há versão nova, mas uma dependência está fora do ar: $problem"
+	fi
 	rm -f "${ROOT:?}/auto-update.problem"
 	! latest_was_tried || return 0
 

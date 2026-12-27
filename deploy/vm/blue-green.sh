@@ -9,6 +9,8 @@
 # As funções chamadas em `if` ou com `||` não param sozinhas em um erro: cada passo delas trata o seu.
 
 TARGET=''
+# update ou rollback: o `check_slot` do projeto pode exigir menos de um rollback.
+DEPLOY_KIND=update
 # Porta que o nginx usava, só enquanto a troca não foi confirmada.
 PREVIOUS_PORT=''
 # Processos do nginx de antes da última recarga.
@@ -116,6 +118,7 @@ start_service() {
 # Para antes de qualquer mudança se a troca não puder terminar.
 check_can_deploy() {
 	local active available
+	command -v curl >/dev/null || die 'instale o curl: é com ele que o deploy testa a versão nova. Nada foi mudado.'
 	active="$(active_slot)"
 	if [ -n "$(slot_container a)$(slot_container b)" ]; then
 		if [ -z "$active" ] || ! proxy_uses_upstream_file; then
@@ -193,7 +196,7 @@ test_target() {
 		echo "FALHOU: $PAGE_PATH não abre no slot $TARGET" >&2
 		return 1
 	fi
-	check_slot "$(slot_container "$TARGET")"
+	check_slot "$(slot_container "$TARGET")" "$DEPLOY_KIND"
 }
 
 public_shows() {

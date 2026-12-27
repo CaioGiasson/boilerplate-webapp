@@ -1,6 +1,6 @@
 # Deploy numa VM, sem build
 
-A VM só precisa de **Docker com o plugin compose** (2.24 ou mais novo) e de um **nginx**, em x86-64. Não precisa do repositório nem de Node. A imagem sai pronta da [release](release.md), acionada à mão; o merge na `main` não publica nada.
+A VM só precisa de **Docker com o plugin compose** (2.24 ou mais novo), de um **nginx** e do `curl`, em x86-64. Não precisa do repositório nem de Node. A imagem sai pronta da [release](release.md), acionada à mão; o merge na `main` não publica nada.
 
 A versão nova sobe **ao lado** da atual, é testada sem visitas e só então recebe o tráfego. Se algo falhar, a anterior continua no ar. Os porquês: [ADR-016](../adr/016-blue-green-deploy.md). Para levar isto a outro projeto: [`replicate-deploy.md`](replicate-deploy.md).
 
@@ -20,7 +20,7 @@ Nome, imagem, endereço e portas ficam no `.env` da VM. O modelo do site é [`de
 Precisa de uma release já publicada. Entre com um usuário do grupo `docker` que tenha `sudo`.
 
 ```bash
-sudo apt-get install -y nginx certbot
+sudo apt-get install -y nginx certbot curl
 docker login ghcr.io -u <seu usuário>   # só se o pacote for privado
 mkdir meu-app && cd meu-app
 docker run --rm --pull=always ghcr.io/voce/meu-app:latest tar -cC deploy/vm . | tar -x --no-same-owner
@@ -68,7 +68,7 @@ O `update`:
 
 - Ele para antes de mudar qualquer coisa se faltar memória para o segundo app (600 MB, em `project.sh`), se o `nginx -t` falhar, mesmo por causa de outro site, ou se a configuração do banco tiver mudado.
 - Se o SSH cair, o deploy segue até o fim. O que ele disse está em `deploy.log`.
-- **O `rollback` troca o app e refaz os índices, mas não os dados.** O que a versão nova gravou continua lá.
+- **O `rollback` troca o app e refaz os índices, mas não os dados.** O que a versão nova gravou continua lá. Ele recusa versões anteriores à última [migração confirmada](db-migrate.md), que não funcionariam com o banco atual, e só avisa se o Spaces estiver fora do ar.
 - Por alguns segundos as duas versões usam o mesmo banco. Mudança que a antiga não entende leva [duas releases](db-migrate.md).
 - **Mudou o `.env`?** Rode o `update`: mesmo sem versão nova, ele sobe o outro slot com os valores novos. `docker restart` não relê o arquivo. Se você fez um `rollback`, use `rollback` com o número da versão no ar, porque o `update` traria a retirada de volta. A senha do MongoDB não se troca por aqui.
 - `curl -s https://seu-dominio/api/ready` diz o commit que está atendendo.
@@ -98,7 +98,7 @@ O `install` cria um timer do systemd e, para quem não é root, uma regra em `/e
 - Cada release é tentada **uma vez só**. Se falhar, a anterior continua no ar e o motivo fica em `deploy.log`. Para tentar de novo: `update`.
 - A versão retirada com `rollback` não volta sozinha; a próxima release é instalada.
 - Release que renomeia ou apaga dados espera o `update --confirm-migration`.
-- Falta de memória, falha no download ou erro no nginx não gastam a tentativa: ela se repete a cada minuto, e o `status` mostra o problema.
+- Falta de memória, falha no download, erro no nginx ou Spaces fora do ar não gastam a tentativa: ela se repete a cada minuto, e o `status` mostra o problema.
 - Se o `deploy.log` mostrar que o `sudo` pediu senha, os comandos liberados mudaram: repita o `install`.
 
 Para desligar de vez, troque `meu-app` pelo `COMPOSE_PROJECT_NAME`:
@@ -121,7 +121,7 @@ A segunda linha é a [limpeza de retenção](retention.md). Só os backups feito
 
 ### Depois de restaurar
 
-O app fica parado até você abri-lo. Antes disso, siga [Depois de restaurar](backup.md#depois-de-restaurar), com estas diferenças: o `JWT_SECRET` novo vai no `.env` da pasta, e os comandos `npm run …` rodam com `./app.sh compose run --rm app npm run …`. Mudou o `.env`? Abra com o `update`, e não com o `compose start app`. No fim, `./app.sh auto-update resume`, se ela estava ligada.
+O banco fica igual ao do arquivo: o que foi criado ou gravado depois do backup some, e uma cópia do estado anterior fica em `backups/antes-de-restaurar-*`. O app fica parado até você abri-lo. Antes disso, siga [Depois de restaurar](backup.md#depois-de-restaurar), com estas diferenças: o `JWT_SECRET` novo vai no `.env` da pasta, e os comandos `npm run …` rodam com `./app.sh compose run --rm app npm run …`. Mudou o `.env`? Abra com o `update`, e não com o `compose start app`. No fim, `./app.sh auto-update resume`, se ela estava ligada.
 
 ### Recuperar numa VM nova
 
@@ -137,14 +137,14 @@ df -h / && free -m
 sudo nginx -t
 ```
 
-| O que aparece                              | O que fazer                                                                                            |
-| ------------------------------------------ | ------------------------------------------------------------------------------------------------------ |
-| O `rollback` recusa por falta de memória   | A versão no ar pode ser a causa: `./app.sh compose stop app` e repita, com o site parado enquanto isso |
-| Começou logo depois de uma release         | `./app.sh rollback`                                                                                    |
-| Slot "PARADO, e é o que recebe as visitas" | `./app.sh compose start app`. Se cair de novo, veja o log                                              |
-| `mongo1` parado ou `unhealthy`             | `./app.sh compose logs --tail=200 mongo1` e, depois, `./app.sh compose start mongo1`                   |
-| Disco cheio                                | `docker system df` e `du -sh backups`. Nunca apague volumes                                            |
-| `nginx -t` com erro                        | Corrija o arquivo que ele aponta; pode ser de outro site                                               |
+| O que aparece                              | O que fazer                                                                                                                      |
+| ------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------- |
+| O `rollback` recusa por falta de memória   | A versão no ar pode ser a causa: `./app.sh compose stop app` e repita, com o site parado enquanto isso                           |
+| Começou logo depois de uma release         | `./app.sh rollback`. Se ele recusar por causa de uma migração, siga o que ele mostra: é preciso restaurar o backup de antes dela |
+| Slot "PARADO, e é o que recebe as visitas" | `./app.sh compose start app`. Se cair de novo, veja o log                                                                        |
+| `mongo1` parado ou `unhealthy`             | `./app.sh compose logs --tail=200 mongo1` e, depois, `./app.sh compose start mongo1`                                             |
+| Disco cheio                                | `docker system df` e `du -sh backups`. Nunca apague volumes                                                                      |
+| `nginx -t` com erro                        | Corrija o arquivo que ele aponta; pode ser de outro site                                                                         |
 
 ## Dois ambientes na mesma VM
 

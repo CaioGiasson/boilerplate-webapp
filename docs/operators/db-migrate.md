@@ -44,4 +44,4 @@ npm run db:migrate -- --online --confirm    # app no ar: só preenche; sai com 3
 npm run db:migrate -- --confirm             # app PARADO, depois de um backup: tudo
 ```
 
-Só precisa de `DATABASE_URL`. Se cair no meio, rode de novo. O `rollback` não desfaz a migração: se a versão retirada renomeou ou apagou dados, use o `restore` do backup que o `update` gravou.
+Só precisa de `DATABASE_URL`. Se cair no meio, rode de novo. O `rollback` não desfaz a migração. Depois de um `--confirm-migration`, ele recusa as versões anteriores a ela e mostra o backup a restaurar. O registro disso fica no banco, na coleção `deploy_migrations`.

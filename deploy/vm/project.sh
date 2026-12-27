@@ -17,16 +17,34 @@ MIN_FREE_MB="${DEPLOY_MIN_FREE_MB:-600}"
 # Backups feitos pelo `update` que ficam guardados. Os do comando `backup` nunca são apagados.
 KEEP_UPDATE_BACKUPS=5
 
-# Testes do slot novo, antes das visitas; o commit, o banco e a página já foram conferidos. Uso: check_slot <container>.
-# Só o que impede o app de atender: uma dependência opcional fora do ar não pode travar o deploy.
+# Os testes das dependências, uma por linha: "✓ nome" ou "✗ nome — motivo". Uso: run_healthcheck <container>
+run_healthcheck() {
+	docker exec "$1" timeout 60 npm run --silent healthcheck 2>&1 || true
+}
+
+# Testes do slot novo, antes das visitas; o commit, o banco e a página já foram conferidos.
+# Uso: check_slot <container> update|rollback
+# Só o que impede o app de atender: uma dependência opcional fora do ar não pode travar o deploy. Num rollback, o
+# armazenamento só gera aviso: a versão que sai usa o mesmo, e recusar tiraria a saída de emergência.
 check_slot() {
 	local output name failed=''
-	output="$(docker exec "$1" npm run --silent healthcheck 2>&1 || true)"
+	output="$(run_healthcheck "$1")"
 	for name in environment database spaces jwt; do
-		grep -q "^✓ $name" <<<"$output" || failed="$failed $name"
+		! grep -q "^✓ $name" <<<"$output" || continue
+		if [ "$name" = spaces ] && [ "$2" = rollback ]; then
+			echo 'AVISO: o armazenamento de arquivos (Spaces) não respondeu. O rollback continua.' >&2
+		else
+			failed="$failed $name"
+		fi
 	done
 	[ -n "$failed" ] || return 0
 	echo "FALHOU no teste de dependências:$failed" >&2
 	grep '^✗' <<<"$output" >&2 || true
 	return 1
+}
+
+# Antes de o timer gastar a única tentativa da imagem: o que está fora do ar para a versão atual reprovaria também a
+# nova, e pode voltar sozinho. Uso: check_dependencies <container no ar>
+check_dependencies() {
+	! run_healthcheck "$1" | grep '^✗ spaces'
 }

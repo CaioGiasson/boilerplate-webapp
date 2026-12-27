@@ -67,6 +67,8 @@ load_names() {
 	UPSTREAM_NAME="${DEPLOY_NAME//-/_}_app"
 	UPSTREAM_FILE="$NGINX_DIR/upstreams/$DEPLOY_NAME.conf"
 	PUBLIC_URL="${DEPLOY_PUBLIC_URL:-$(env_value APP_BASE_URL)}"
+	# Com a barra, os endereços sairiam com duas, e o app responde a eles com um redirecionamento.
+	PUBLIC_URL="${PUBLIC_URL%/}"
 	SUDOERS_FILE="/etc/sudoers.d/$DEPLOY_NAME-deploy"
 	AUTO_UNIT="$DEPLOY_NAME-auto-update"
 }
@@ -232,6 +234,22 @@ deploy_failed() {
 	exit 1
 }
 
+image_created() {
+	date -d "$(docker image inspect -f '{{ .Created }}' "$1")" +%s%N
+}
+
+# Uma versão anterior à migração que renomeou ou apagou dados subiria sem erro, e não acharia o que mudou de nome.
+check_can_roll_back_to() {
+	local migration migrated_at backup
+	migration="$(last_breaking_migration)" || die 'não consegui ler no banco se houve migração. Nada foi mudado.'
+	[ -n "$migration" ] || return 0
+	read -r migrated_at backup <<<"$migration"
+	[ "$(image_created "$1")" -lt "$migrated_at" ] || return 0
+	die "essa versão é anterior à última migração que renomeou ou apagou dados, e não funcionaria com o banco atual. Nada foi mudado. Para voltar a ela, restaure antes o backup feito logo antes da migração, perdendo o que foi gravado depois:
+  ./app.sh restore $backup --confirm=$DATABASE_NAME
+  e repita o rollback"
+}
+
 cmd_rollback() {
 	local version="${1:-}" image="$LOCAL_IMAGE:previous"
 	lock_deploy
@@ -247,6 +265,8 @@ cmd_rollback() {
 	docker image inspect "$image" >/dev/null 2>&1 || die 'não há versão anterior guardada nesta máquina. Informe a release: ./app.sh rollback v12'
 	check_can_deploy
 	start_database
+	check_can_roll_back_to "$image"
+	DEPLOY_KIND=rollback
 	prepare_target "$image"
 	launch_target || deploy_failed
 	# O app vem primeiro. Os índices que a versão retirada tirou voltam em seguida, se os dados deixarem.
@@ -321,11 +341,12 @@ cmd_restore() {
 	local file="${1:-}" confirm="${2:-}"
 	[ -f "$file" ] || die 'uso: ./app.sh restore <arquivo> [--confirm=<banco>]'
 	if [ "$confirm" != "--confirm=$DATABASE_NAME" ]; then
-		echo "Destino: banco \"$DATABASE_NAME\". As coleções do arquivo substituem as que estão nele, e o app para."
+		echo "Destino: banco \"$DATABASE_NAME\". Ele fica igual ao do arquivo: o que foi criado ou gravado depois se perde. O app para."
 		echo "Nada foi alterado. Para restaurar, repita com --confirm=$DATABASE_NAME"
 		[ -z "$confirm" ] || exit 1
 		return
 	fi
+	check_backup "$file" || die "$file está corrompido ou incompleto. Nada foi mudado."
 	lock_deploy
 	# Uma release publicada agora subiria sozinha sobre o banco restaurado.
 	[ ! -e "$SYSTEMD_DIR/$AUTO_UNIT.timer" ] || auto_update_pause
@@ -339,10 +360,31 @@ cmd_restore() {
 	echo '  a última release:         ./app.sh update'
 }
 
+# Até a primeira troca, o app de antes dos slots está no ar e já não existe no compose: o comando vai direto ao container.
+# Volta sem fazer nada se o comando não é sobre o app.
+compose_old_app() {
+	local id=$1 command=${2:-} options=() argument
+	shift 2 || return 0
+	while [ "$#" -gt 0 ] && [ "$1" != "$SLOT_SERVICE" ]; do
+		argument=$1
+		shift
+		# O `docker exec` já não usa terminal sem pedir, e não conhece esta opção.
+		[ "$argument" = -T ] || options+=("$argument")
+	done
+	[ "$#" -gt 0 ] || return 0
+	shift
+	case "$command" in
+	exec | logs | stop | start | restart) exec docker "$command" "${options[@]}" "$id" "$@" ;;
+	*) die "o app ainda é o de antes dos slots, e \"compose $command\" só vale depois da primeira troca: ./app.sh update" ;;
+	esac
+}
+
 # `app` vira o slot em uso, para o crontab e os comandos de sempre não mudarem a cada troca.
 cmd_compose() {
-	local args=("$@") i active
+	local args=("$@") i active old
 	active="$(active_slot)"
+	old="$(slot_container "${active:-a}" -a)"
+	if [ -n "$old" ] && is_old_app "$old"; then compose_old_app "$old" "$@"; fi
 	for i in "${!args[@]}"; do
 		if [ "${args[$i]}" = "$SLOT_SERVICE" ]; then
 			args[i]="$SLOT_SERVICE-${active:-a}"

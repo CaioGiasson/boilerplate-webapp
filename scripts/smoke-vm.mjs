@@ -43,7 +43,8 @@ const env = {
 	...process.env,
 	PATH: `${join(fake, 'bin')}:${process.env.PATH}`,
 	NGINX_DIR: join(fake, 'nginx'),
-	DEPLOY_PUBLIC_URL: SITE,
+	// Com a barra no fim, um engano comum em APP_BASE_URL.
+	DEPLOY_PUBLIC_URL: `${SITE}/`,
 }
 // No compose, variável do terminal vence o .env da pasta. O job `image` do CI define as duas primeiras.
 for (const name of [
@@ -161,6 +162,9 @@ async function withVisitors(versions, run) {
 	expect(seen.join(), [...versions].sort().join(), 'versões que atenderam')
 }
 
+/** Código com que o armazenamento falso responde. O nginx só lê o arquivo ao recarregar. */
+const setStorage = (status) => writeFileSync(join(fake, 'nginx/storage.conf'), `return ${status};\n`)
+
 function buildFakeMachine() {
 	const hostIp = docker(['network', 'inspect', 'bridge', '-f', '{{ (index .IPAM.Config 0).Gateway }}'])
 	for (const path of ['bin', 'tls', 'nginx/sites-enabled', 'nginx/conf.d', 'nginx/upstreams'])
@@ -188,11 +192,12 @@ http {
 		listen ${STORAGE_PORT} ssl;
 		ssl_certificate ${fake}/tls/cert.pem;
 		ssl_certificate_key ${fake}/tls/key.pem;
-		return 200;
+		include ${nginxDir}/storage.conf;
 	}
 }
 `
 	)
+	setStorage(200)
 	// Um site como o de quem já estava no ar, direto na porta do app: quem o converte é o setup-proxy.
 	writeFileSync(
 		join(nginxDir, 'sites-enabled/smoke-vm'),
@@ -262,6 +267,17 @@ async function rehearse() {
 			].join('\n')
 		)
 	})
+	step('compose app alcança o app de antes dos slots', () => {
+		const labels = ['project=smoke-vm', 'service=app', 'oneoff=False'].flatMap((label) => [
+			'--label',
+			`com.docker.compose.${label}`,
+		])
+		const old = docker(['run', '-d', '--init', ...labels, `${IMAGE}:latest`, 'sleep', '300'])
+		expect(app(['compose', 'exec', '-T', 'app', 'echo', 'aqui']).trim(), 'aqui', 'exec')
+		app(['compose', 'stop', 'app'])
+		expect(docker(['inspect', '-f', '{{.State.Running}}', old]), 'false', 'rodando depois do stop')
+		docker(['rm', '-f', old])
+	})
 	step('o primeiro update sobe a versão, com os índices', () => {
 		app(['update'])
 		expect(live(), 'v1', 'no ar')
@@ -327,6 +343,23 @@ async function rehearse() {
 		idle('versão quebrada')
 		if (!app(['auto-update', 'status']).includes('FALHOU com v7')) throw new Error('o status não mostra a falha')
 	})
+	step('armazenamento fora do ar não gasta a tentativa do timer nem impede o rollback', () => {
+		const reload = () => execFileSync('nginx', ['-s', 'reload'], { env, stdio: 'ignore' })
+		publish('v11')
+		setStorage(500)
+		reload()
+		app(['auto-update', 'run'], { fails: /dependência está fora do ar: ✗ spaces/ })
+		app(['update'], { fails: /teste de dependências: spaces/ })
+		if (!app(['rollback', 'v6']).includes('AVISO: o armazenamento')) throw new Error('o rollback não avisou')
+		expect(live(), 'v6', 'depois do rollback')
+		publish('v12')
+		app(['auto-update', 'run'], { fails: /dependência está fora do ar/ })
+		setStorage(200)
+		reload()
+		app(['auto-update', 'run'])
+		expect(live(), 'v12', 'com o armazenamento de volta')
+		app(['rollback', 'v2'])
+	})
 	step('variável obrigatória nova recusa a versão, e o resto continua funcionando', () => {
 		publish('v10', `USER root\nRUN sed -i 's/^REQUIRED=(/&NOVA_CHAVE /' deploy/vm/project.sh\nUSER node`)
 		app(['auto-update', 'run'], { fails: /preencha no \.env:\s+NOVA_CHAVE/ })
@@ -345,18 +378,22 @@ async function rehearse() {
 		app(['update', '--confirm-migration'])
 		expect(live(), 'v8', 'com a confirmação')
 		expect(mongo('db.Smoke.findOne().origin'), 'antes', 'dado com a confirmação')
+		app(['rollback', 'v2'], { fails: /anterior à última migração[^]*restore backups\/update-/ })
+		expect(live(), 'v8', 'depois do rollback recusado')
 	})
 	step('restore traz de volta o que o backup guardou', () => {
 		app(['backup', 'backups/teste.archive.gz'])
 		mongo('db.Smoke.updateOne({}, { $set: { origin: "depois" } })')
+		mongo('db.CriadaDepois.insertOne({})')
 		app(['restore', 'backups/teste.archive.gz'])
 		expect(mongo('db.Smoke.findOne().origin'), 'depois', 'sem --confirm')
 		app(['restore', 'backups/teste.archive.gz', '--confirm=smoke-vm'])
 		expect(mongo('db.Smoke.findOne().origin'), 'antes', 'com --confirm')
+		expect(mongo('db.CriadaDepois.countDocuments()'), '0', 'coleção criada depois do backup')
 		app(['compose', 'start', 'app'])
 	})
 	step('o update guarda só os últimos backups dele', () => {
-		app(['rollback', 'v2'])
+		app(['rollback', 'v8'])
 		publish('v9')
 		app(['update'])
 		const kept = readdirSync(join(vm, 'backups'))

@@ -187,7 +187,8 @@ jobs:
                   TAG: ${{ needs.list.outputs.tag }}
               with:
                   script: |
-                      const { SHA, TAG, SITE } = process.env
+                      const { SHA, TAG } = process.env
+                      const SITE = process.env.SITE.replace(/\/+$/, '')
                       const { waitForCommit } = require('./.github/scripts/release.cjs')
                       if (SITE) {
                           const { live, last } = await waitForCommit({

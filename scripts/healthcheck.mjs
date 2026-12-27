@@ -156,7 +156,8 @@ async function checkSpaces() {
 	const client = createS3Client({ endpoint, accessKeyId, secretAccessKey })
 
 	try {
-		await client.send(new HeadBucketCommand({ Bucket: bucket }))
+		// Sem prazo, um servidor que aceita a conexão e não responde prenderia este teste e o deploy que o chama.
+		await client.send(new HeadBucketCommand({ Bucket: bucket }), { abortSignal: AbortSignal.timeout(10_000) })
 		return { name: 'spaces', ok: true }
 	} catch (error) {
 		return {

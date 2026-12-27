@@ -48,7 +48,7 @@ Copie os mesmos arquivos de cima, menos os que são do código do boilerplate, e
 | Arquivo                         | O que trocar                                                                                                                     |
 | ------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
 | `deploy/vm/project.sh`          | Tudo, inclusive `check_slot`, que hoje chama `npm run healthcheck`                                                               |
-| `deploy/vm/database.sh`         | Se o banco não for MongoDB com Prisma: o conteúdo das seis funções                                                               |
+| `deploy/vm/database.sh`         | Se o banco não for MongoDB com Prisma: o conteúdo das funções listadas no começo do arquivo                                      |
 | `deploy/vm/compose.yaml`        | A porta interna do app, o serviço do banco e a `DATABASE_URL`. Mantenha `app-a`, `app-b` e as tags `slot-a` e `slot-b`           |
 | `deploy/vm/app.sh`              | `IMAGE_BUNDLE`, se os arquivos não ficarem em `/app/deploy/vm`; as variáveis que o `prepare` cria; e o `healthcheck` do `status` |
 | `.env.example`                  | As variáveis do app. O `Dockerfile` o copia para junto dos arquivos do deploy                                                    |

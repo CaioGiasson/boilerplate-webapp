@@ -138,16 +138,13 @@ Ver `CONTEXT.md` (produto) e [`docs/operators/pwa.md`](docs/operators/pwa.md). `
 
 `Dockerfile` multi-stage (`node:24.24.0-bookworm-slim`), sem `output: standalone` (os scripts de operador e o cron rodam na mesma imagem), `CMD` com `node` direto (graceful shutdown), usuário `node`, healthcheck em `/api/ping`. `docker-compose.app.yaml` sobe app + Mongo sobre o `docker-compose.yaml`. [`docs/operators/docker.md`](docs/operators/docker.md). Deploy ([ADR-016](docs/adr/016-blue-green-deploy.md)): `release.yml`, à mão, numera e publica a imagem no GHCR; a VM a instala com `deploy/vm/app.sh`, sozinha se o timer estiver ligado. Dois slots (`app-a`, `app-b`) atrás do nginx da VM, testados por `/api/ready` antes da troca. Scripts iguais em todos os projetos; o que muda fica em `deploy/vm/project.sh` e no `.env`. Guias: `docs/operators/vm.md`, `release.md` e `replicate-deploy.md`.
 
-## Testes e CI
+## Testes e verificação
 
-**E2E:** Playwright em `e2e/` (projetos `api` e `ui`), contra `npm run start` e um banco `e2e` separado (`npm run e2e:prepare`, depois `npm run e2e`); workflow `.github/workflows/e2e.yml` com Mongo 7 em replica set. [`docs/operators/e2e.md`](docs/operators/e2e.md).
+**E2E:** Playwright em `e2e/` (projetos `api` e `ui`), contra `npm run start` e um banco `e2e` separado (`npm run e2e:prepare`, depois `npm run e2e`). [`docs/operators/e2e.md`](docs/operators/e2e.md).
 
 `tests/` espelha `src/`. Componentes e hooks com `@jest-environment jsdom` e `tests/helpers/renderInJsdom.tsx` (sem Testing Library). `tests/i18n/catalogParity.test.ts` exige as mesmas chaves em pt/en/es. `tests/conventions/` confere as regras do repositório, uma por arquivo.
 
-**CI** (só em `pull_request`, [`docs/operators/ci.md`](docs/operators/ci.md)):
-
-- `.github/workflows/ci.yml`: `check:lockfile-native`, `npm ci`, `npm audit --omit=dev` (só informa), `prisma:generate`, lint, typecheck, test, build.
-- `.github/workflows/image.yml`: constrói a imagem Docker, sobe com o Mongo e roda `npm run smoke:image`.
+**Verificação:** nenhum workflow roda em PR ou push. Lint, typecheck, test, build, E2E e imagem (`smoke:image`, `smoke:vm`) rodam na máquina de quem abre a PR: [`docs/operators/pr-checks.md`](docs/operators/pr-checks.md). O único workflow é `.github/workflows/release.yml`, acionado à mão.
 
 ## Como manter este arquivo
 

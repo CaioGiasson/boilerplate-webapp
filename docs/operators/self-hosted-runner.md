@@ -1,6 +1,6 @@
 # Runner próprio
 
-Faz os workflows rodarem num PC seu, sem gastar minutos do GitHub. **Só em repositório privado:** quem abre uma PR executa código nesse computador, e num repositório público qualquer pessoa pode abrir uma. Público não precisa: nele o `ubuntu-latest` não gasta minutos.
+Faz a [release](release.md), e outros workflows que você criar, rodar num PC seu, sem gastar minutos do GitHub. **Só em repositório privado:** quem abre uma PR executa código nesse computador, e num repositório público qualquer pessoa pode abrir uma. Público não precisa: nele o `ubuntu-latest` não gasta minutos.
 
 ## Instalar
 
@@ -21,7 +21,7 @@ Em servidor ou PC com Linux, siga o [guia do GitHub](https://docs.github.com/act
 ## O que saber
 
 - **O PC precisa estar ligado, acordado e com a sessão aberta.** Fora disso, o job espera na fila por até 24 horas.
-- **Cada runner roda um job por vez**, e todos dividem o mesmo Docker. Os jobs `e2e` e `image` e o ensaio da release usam portas e nomes fixos: com mais de um runner no mesmo PC, dois deles ao mesmo tempo falham, e "Re-run failed jobs" resolve.
+- **Cada runner roda um job por vez**, e todos dividem o mesmo Docker. O ensaio da release usa portas e nomes fixos: com mais de um runner no mesmo PC, dois ao mesmo tempo falham, e "Re-run failed jobs" resolve.
 - **O disco persiste.** Uma limpeza semanal apaga imagens e cache do Docker sem uso há mais de 7 dias. Deixe uns 15 GB livres.
 - **Os jobs têm Docker e `sudo`** nesse Linux: não rode código em que você não confia.
 - **Nunca cadastre a VM de produção como runner.**

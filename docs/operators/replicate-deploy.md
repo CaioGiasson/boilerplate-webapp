@@ -9,7 +9,6 @@ Escolha o seu caso: [projeto novo](#projeto-novo), [projeto que saiu deste boile
 Os arquivos já vêm prontos e sem nome de projeto: a imagem se chama `ghcr.io/<dono>/<repositório>`, e o resto sai do `.env` da VM.
 
 1. **Repositório privado?** Os minutos do GitHub são limitados. [Cadastre um runner próprio](self-hosted-runner.md) e crie a variável `RUNNER` com `self-hosted`. Em repositório público, não faça isso: fique no `ubuntu-latest`.
-   Para nenhum workflow rodar sozinho, troque o `on:` de `ci.yml`, `e2e.yml` e `image.yml` por `workflow_dispatch:` e acione-os à mão.
 2. Confira [`deploy/vm/project.sh`](../../deploy/vm/project.sh): a página que precisa abrir, a memória mínima e as variáveis obrigatórias.
 3. [Publique a primeira release](release.md#publicar-uma-release), ainda sem a variável `APP_BASE_URL`.
 4. [Instale a VM](vm.md#primeira-vez).

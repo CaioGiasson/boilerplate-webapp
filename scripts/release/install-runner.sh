@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Deixa um PC com Windows rodando os workflows de um repositório PRIVADO (CI, builds e Docker), sem gastar minutos do GitHub.
+# Deixa um PC com Windows rodando os workflows de um repositório PRIVADO (release, builds e Docker), sem gastar minutos do GitHub.
 # Rode no Git Bash. Pode rodar de novo sem estragar nada. Guia: docs/operators/self-hosted-runner.md
 #
 #   bash scripts/release/install-runner.sh                      este repositório, 1 job por vez

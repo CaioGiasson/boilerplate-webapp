@@ -161,4 +161,4 @@ Até a chegada dos dois slots, o app era um container só, ou usava o `./app.sh 
 
 ## Conferir antes de publicar
 
-`npm run smoke:vm -- <imagem local>` ensaia tudo isto numa pasta vazia, com nginx, registro e armazenamento falsos e visitas o tempo todo: um pedido perdido reprova. A imagem precisa ser construída antes (`docker build -t app:ci .`). Roda no CI em toda PR e em toda release. O ensaio não cobre o `site`, o `auto-update install` nem o `sudo`: confira-os na primeira VM.
+`npm run smoke:vm -- <imagem local>` ensaia tudo isto numa pasta vazia, com nginx, registro e armazenamento falsos e visitas o tempo todo: um pedido perdido reprova. A imagem precisa ser construída antes (`docker build -t app:ci .`). Roda em toda release; na PR, [rode na sua máquina](pr-checks.md). O ensaio não cobre o `site`, o `auto-update install` nem o `sudo`: confira-os na primeira VM.

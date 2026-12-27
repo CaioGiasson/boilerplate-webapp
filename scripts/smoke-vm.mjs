@@ -46,7 +46,7 @@ const env = {
 	// Com a barra no fim, um engano comum em APP_BASE_URL.
 	DEPLOY_PUBLIC_URL: `${SITE}/`,
 }
-// No compose, variável do terminal vence o .env da pasta. O job `image` do CI define as duas primeiras.
+// No compose, variável do terminal vence o .env da pasta.
 for (const name of [
 	'COMPOSE_FILE',
 	'APP_IMAGE',

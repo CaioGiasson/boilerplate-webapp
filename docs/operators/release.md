@@ -26,7 +26,7 @@ Ao publicar, o workflow:
 
 O passo 4 precisa da variável de repositório `APP_BASE_URL` (Settings > Secrets and variables > Actions > Variables), com a origem pública, sem barra no fim. **Sem ela, a release conta como boa assim que a imagem é publicada**, sem conferir site nenhum.
 
-O workflow não roda lint nem testes: eles são da PR.
+O workflow não roda lint nem testes: eles rodam [na sua máquina, antes do merge](pr-checks.md).
 
 ### Se ficar vermelho
 

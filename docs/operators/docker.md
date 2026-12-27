@@ -2,7 +2,7 @@
 
 Arquivos: [`Dockerfile`](../../Dockerfile), [`.dockerignore`](../../.dockerignore), [`docker-compose.app.yaml`](../../docker-compose.app.yaml). O `docker-compose.yaml` continua sendo só o Mongo de desenvolvimento.
 
-> **Status:** o workflow `Image` (`.github/workflows/image.yml`) constrói a imagem, sobe com o Mongo e roda `npm run smoke:image` em toda PR.
+> **Status:** nenhum workflow confere a imagem na PR. Se ela mexe no `Dockerfile` ou no que roda em produção, [confira na sua máquina](#conferir-a-imagem-no-ar). A [release](release.md) ensaia o deploy com ela antes de publicar.
 
 ## Decisões
 
@@ -39,7 +39,7 @@ Sincronize o schema com `docker compose -f docker-compose.yaml -f docker-compose
 npm run smoke:image
 ```
 
-Faz requisições com os cabeçalhos de um proxy HTTPS (`Host`, `X-Forwarded-*`), confere que o redirecionamento da raiz não aponta para o endereço interno, que o login aceita a origem pública e recusa as outras, e roda um script de operador dentro do container, que lê o banco. É o mesmo passo do CI. Se o container não ficar saudável, veja `docker compose -f docker-compose.yaml -f docker-compose.app.yaml logs app`: o motivo mais comum é variável obrigatória ausente.
+Faz requisições com os cabeçalhos de um proxy HTTPS (`Host`, `X-Forwarded-*`), confere que o redirecionamento da raiz não aponta para o endereço interno, que o login aceita a origem pública e recusa as outras, e roda um script de operador dentro do container, que lê o banco. Se o container não ficar saudável, veja `docker compose -f docker-compose.yaml -f docker-compose.app.yaml logs app`: o motivo mais comum é variável obrigatória ausente.
 
 ## Variáveis em runtime
 

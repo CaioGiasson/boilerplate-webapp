@@ -4,9 +4,12 @@
 
 ## Test plan
 
+<!-- Nenhum workflow roda na PR: rode na sua máquina. O que cada mudança pede: docs/operators/pr-checks.md -->
+
+- [ ] `npm run lint` e `npm run typecheck`
 - [ ] `npm test`
-- [ ] `npm run check`
-- [ ] `npm run build` (se alterou tipos/rotas)
+- [ ] `npm run build`
+- [ ] E2E, `smoke:image` ou `smoke:vm`, conforme o que mudou
 - [ ] i18n: textos novos em pt/en/es (se UI)
 - [ ] `CHANGELOG.md` atualizado em "Não lançado" (se o usuário ou operador percebe a mudança)
 - [ ] …

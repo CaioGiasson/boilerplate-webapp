@@ -172,7 +172,7 @@ Atualize este arquivo após correções que um agente poderia repetir. Processo:
 
 **Causa:** o Next 15 descartava erros de tipo em `*.test.*` e `*.spec.*`; o Next 16.5 roda o `tsc` com o `tsconfig.json` inteiro, sem esse filtro. O Jest só transpila (`isolatedModules`), então os erros antigos nunca apareceram.
 
-**Prevenção:** o `tsconfig.json` da raiz, lido pelo `next build`, exclui `tests/`. O `npm run typecheck` usa o `tsconfig.typecheck.json`, que inclui os testes, e roda no CI.
+**Prevenção:** o `tsconfig.json` da raiz, lido pelo `next build`, exclui `tests/`. O `npm run typecheck` usa o `tsconfig.typecheck.json`, que inclui os testes, e roda antes de todo merge.
 
 ---
 
@@ -182,7 +182,7 @@ Atualize este arquivo após correções que um agente poderia repetir. Processo:
 
 **Causa:** o Next 16 trocou o texto da tela padrão e passou a construir com Turbopack, que o `@next/bundle-analyzer` não suporta.
 
-**Prevenção:** o teste do guard lê o `global-error.js` do Next instalado, em vez de comparar a constante com ela mesma. Ao atualizar o Next, rode também os scripts fora do CI (`analyze`).
+**Prevenção:** o teste do guard lê o `global-error.js` do Next instalado, em vez de comparar a constante com ela mesma. Ao atualizar o Next, rode também os scripts fora das verificações da PR (`analyze`).
 
 ---
 
@@ -192,7 +192,7 @@ Atualize este arquivo após correções que um agente poderia repetir. Processo:
 
 **Causa:** o `next.config.ts` é carregado também em produção e importava um pacote de `devDependencies`. Depois, a `DATABASE_URL` do compose usava `connection_limit`, opção dos conectores SQL do Prisma, que o MongoDB recusa.
 
-**Prevenção:** `tests/conventions/productionRuntime.test.ts` recusa os dois casos, e o workflow `Image` sobe a imagem com o Mongo em toda PR. `/api/ping` não toca no banco: healthcheck verde não prova que o app funciona.
+**Prevenção:** `tests/conventions/productionRuntime.test.ts` recusa os dois casos, e `npm run smoke:image` confere a imagem com o Mongo no ar. `/api/ping` não toca no banco: healthcheck verde não prova que o app funciona.
 
 ---
 

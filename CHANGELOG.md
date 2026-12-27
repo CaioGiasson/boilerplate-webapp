@@ -10,7 +10,7 @@ O que muda para quem usa ou opera o app, por versão. Processo: [`docs/operators
 - Release numerada (`v1`, `v2`…), acionada à mão, com a lista de PRs e volta por número: `./app.sh rollback v12` ([`docs/operators/release.md`](docs/operators/release.md)).
 - `npm run db:migrate`: migração de dados em toda atualização; o que renomeia ou apaga espera confirmação ([`docs/operators/db-migrate.md`](docs/operators/db-migrate.md)).
 - `GET /api/ready`: commit em execução e se o banco responde.
-- Workflows em um PC seu, com a variável `RUNNER`, só em repositório privado ([`docs/operators/self-hosted-runner.md`](docs/operators/self-hosted-runner.md)).
+- Release em um PC seu, com a variável `RUNNER`, só em repositório privado ([`docs/operators/self-hosted-runner.md`](docs/operators/self-hosted-runner.md)).
 - Guia para levar o mesmo deploy a outro projeto ([`docs/operators/replicate-deploy.md`](docs/operators/replicate-deploy.md)).
 - Buscadores: endereço único, idiomas alternativos, Open Graph e dados estruturados nas páginas públicas, e `npm run indexnow` para avisar Bing e outros. **Ao atualizar**, toda página fora de `src/constants/publicPages.ts` passa a sair com `noindex`: se o seu projeto tem outras páginas públicas, ponha nessa lista e use `buildPublicPageMetadata` em cada uma ([`docs/operators/seo.md`](docs/operators/seo.md)).
 - Métricas de visita sem cookies com o Umami, desligadas por padrão: `ANALYTICS_SCRIPT_URL` e `ANALYTICS_WEBSITE_ID`. Sem elas nenhum script externo é carregado.
@@ -38,6 +38,7 @@ O que muda para quem usa ou opera o app, por versão. Processo: [`docs/operators
 
 ### Alterado
 
+- Nenhum workflow roda mais nas PRs: `ci.yml`, `e2e.yml` e `image.yml` saíram, e lint, testes, build, E2E e imagem rodam na sua máquina antes do merge ([`docs/operators/pr-checks.md`](docs/operators/pr-checks.md)). **Ao atualizar** um projeto que quer manter o CI, não apague esses três arquivos.
 - O merge na `main` não publica mais imagem: é preciso fazer uma release. **Ao atualizar** um projeto derivado, apague `publish.yml`.
 - A exportação de dados não traz mais o IP de quem agiu sobre a conta, só o da própria pessoa.
 - Entrar com o Google numa conta com senha vincula os dois sem pedir a senha, quando a conta e o Google já confirmaram o mesmo e-mail. Conta não confirmada, com 2FA ou com troca de e-mail em andamento continua pedindo. O vínculo gera um evento na auditoria e um e-mail de aviso, se a conta tem o e-mail confirmado ([ADR-010](docs/adr/010-google-oauth.md)).
@@ -57,7 +58,7 @@ O que muda para quem usa ou opera o app, por versão. Processo: [`docs/operators
 - Next.js 16, React 19.3 e Node 24. O build de produção usa Turbopack.
 - Dependências atualizadas, com sharp 0.35, OpenAI 7 e tailwind-merge 3 (a linha do Tailwind 4), e correções de segurança em pacotes indiretos. **Ao atualizar** um projeto que usa o tipo `sharp.Sharp`, importe `{ type Sharp }`. Runner próprio do GitHub Actions precisa da versão 2.327.1 ou mais nova.
 - Validação com o zod 4, que corrige uma falha de consumo de memória. O texto dos erros 400 muda: campo ausente responde `Invalid input: expected string, received undefined`, antes `Required`. **Ao atualizar** um projeto com esquemas próprios, siga o [guia de migração do zod](https://zod.dev/v4/changelog): `z.record` pede dois argumentos, e a conferência de UUID, inclusive em `z.string().uuid()`, passa a recusar os que estão fora da RFC (`z.guid()` aceita como antes).
-- O Dependabot deixa de abrir PR de versão maior dos pacotes npm: `npm outdated` lista as que existem ([`docs/operators/ci.md`](docs/operators/ci.md#atualização-de-dependências)).
+- O Dependabot deixa de abrir PR de versão maior dos pacotes npm: `npm outdated` lista as que existem ([`docs/operators/pr-checks.md`](docs/operators/pr-checks.md#atualização-de-dependências)).
 
 ### Corrigido
 

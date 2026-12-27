@@ -45,6 +45,16 @@ const env = {
 	NGINX_DIR: join(fake, 'nginx'),
 	DEPLOY_PUBLIC_URL: SITE,
 }
+// No compose, variável do terminal vence o .env da pasta. O job `image` do CI define as duas primeiras.
+for (const name of [
+	'COMPOSE_FILE',
+	'APP_IMAGE',
+	'COMPOSE_PROJECT_NAME',
+	'COMPOSE_PROFILES',
+	'SERVER_PORT',
+	'SLOT_B_PORT',
+])
+	delete env[name]
 
 const docker = (args, options) =>
 	execFileSync('docker', args, { encoding: 'utf8', cwd: vm, env, stdio: ['pipe', 'pipe', 'pipe'], ...options }).trim()

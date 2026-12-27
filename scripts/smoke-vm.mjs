@@ -327,6 +327,15 @@ async function rehearse() {
 		idle('versão quebrada')
 		if (!app(['auto-update', 'status']).includes('FALHOU com v7')) throw new Error('o status não mostra a falha')
 	})
+	step('variável obrigatória nova recusa a versão, e o resto continua funcionando', () => {
+		publish('v10', `USER root\nRUN sed -i 's/^REQUIRED=(/&NOVA_CHAVE /' deploy/vm/project.sh\nUSER node`)
+		app(['auto-update', 'run'], { fails: /preencha no \.env:\s+NOVA_CHAVE/ })
+		expect(live(), 'v2', 'no ar')
+		app(['backup', 'backups/variavel-nova.archive.gz'])
+		if (!app(['status']).includes('FALHOU com v10')) throw new Error('o status não mostra a falha')
+		app(['rollback', 'v6'])
+		app(['rollback', 'v2'])
+	})
 	step('mudança que exige o app parado espera a confirmação', () => {
 		mongo('db.Smoke.insertOne({ from: "antes" })')
 		publish('v8', `USER root\n${BREAKING_MIGRATION}\nUSER node`)

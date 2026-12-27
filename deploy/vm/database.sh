@@ -8,6 +8,8 @@
 # Projeto com outro banco troca o conteúdo delas; sem banco na máquina, `start_database` só faz `return 0`.
 
 DATABASE_SERVICE=mongo1
+# Variáveis do .env que as funções daqui e o compose usam.
+DATABASE_REQUIRED=(MONGO_DATABASE MONGO_ROOT_PASSWORD)
 # Código com que o `db:migrate --online` avisa que há mudança para fazer só com o app parado.
 MIGRATION_NEEDS_STOPPED_APP=3
 

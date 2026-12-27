@@ -123,7 +123,7 @@ check_can_deploy() {
 		fi
 		available="$(awk '/^MemAvailable:/ { print int($2 / 1024) }' /proc/meminfo)"
 		[ "$available" -ge "$MIN_FREE_MB" ] ||
-			die "só há $available MB de memória disponíveis, e o segundo app precisa de $MIN_FREE_MB MB. Nada foi mudado, e a versão atual continua no ar."
+			die "só há $available MB de memória disponíveis, e o segundo app precisa de $MIN_FREE_MB MB. Nada foi mudado, e a versão atual continua no ar. Se é ela que consome a memória, pare-a e repita o comando (o site fica fora do ar enquanto isso): $0 compose stop app"
 	fi
 	# Pede a senha do sudo agora, e não no meio da troca. O nginx é dividido com outros sites, que podem ter um erro.
 	# Recarregar também acerta o caso de um deploy morto entre escrever o arquivo e avisar o nginx.

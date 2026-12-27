@@ -16,7 +16,7 @@ O script cria um Linux separado no WSL, com Docker próprio, pede o código de c
 
 Depois, em Settings > Secrets and variables > Actions > Variables, crie `RUNNER` com `self-hosted`. Todos os workflows passam a usá-lo; apagar a variável volta para o `ubuntu-latest`.
 
-Em servidor ou PC com Linux, siga o [guia do GitHub](https://docs.github.com/actions/hosting-your-own-runners) e instale Docker com buildx e compose. A variável é a mesma.
+Em servidor ou PC com Linux, siga o [guia do GitHub](https://docs.github.com/actions/hosting-your-own-runners) e instale Docker com buildx e compose, só para o runner: os jobs apagam containers e imagens. A variável é a mesma.
 
 ## O que saber
 

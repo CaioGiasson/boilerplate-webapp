@@ -27,6 +27,8 @@ NGINX_DIR="${NGINX_DIR:-/etc/nginx}"
 SYSTEMD_DIR=/etc/systemd/system
 # Onde os arquivos desta pasta estão na imagem.
 IMAGE_BUNDLE=/app/deploy/vm
+# Variáveis do .env que estes scripts usam em qualquer projeto. As do banco estão no database.sh, e as do app, no project.sh.
+DEPLOY_REQUIRED=(APP_IMAGE COMPOSE_PROJECT_NAME APP_BASE_URL)
 # Serviços do compose: `app-a` e `app-b`.
 SLOT_SERVICE=app
 # O `update` em andamento já mexeu nos índices?
@@ -83,24 +85,31 @@ random_secret() {
 	head -c 36 /dev/urandom | base64 -w0 | tr '+/' '-_'
 }
 
+# Uso: missing_variables <nome>...
 missing_variables() {
 	local name
-	for name in "${REQUIRED[@]}"; do
+	for name in "$@"; do
 		[ -n "$(env_value "$name")" ] || echo "  $name"
 	done
 }
 
+# O que todo comando usa. A lista REQUIRED, do projeto, só é cobrada para instalar uma versão: ela muda junto com a
+# imagem, e uma variável nova não pode parar o backup, o rollback nem o timer de quem segue na versão anterior.
 require_env() {
 	[ -f .env ] || die 'falta o .env. Comece por: ./app.sh prepare <imagem>'
-	local missing
-	missing="$(missing_variables)"
-	[ -z "$missing" ] || die "preencha no .env:"$'\n'"$missing"
+	[ -z "$(missing_variables "${DEPLOY_REQUIRED[@]}" "${DATABASE_REQUIRED[@]}")" ] || require_app_variables
 	[[ "$(env_value COMPOSE_FILE)" != *compose.blue-green.yaml* ]] ||
 		die 'o .env ainda usa a troca sem interrupção antiga. Siga "Quem usava a versão anterior do app.sh" em docs/operators/vm.md'
 	if [ -z "$SLOT_B_PORT" ]; then
 		SLOT_B_PORT=$((SLOT_A_PORT + 1))
 		set_env SLOT_B_PORT "$SLOT_B_PORT"
 	fi
+}
+
+require_app_variables() {
+	local missing
+	missing="$(missing_variables "${DEPLOY_REQUIRED[@]}" "${DATABASE_REQUIRED[@]}" "${REQUIRED[@]}")"
+	[ -z "$missing" ] || die "preencha no .env:"$'\n'"$missing"
 }
 
 # Duas portas por projeto, tiradas do nome: projetos diferentes na mesma máquina quase nunca coincidem.
@@ -143,7 +152,7 @@ cmd_prepare() {
 		echo "Criado: .env, com senhas aleatórias e as portas $port e $((port + 1)). Guarde uma cópia dele fora desta máquina."
 	fi
 	local missing
-	missing="$(missing_variables)"
+	missing="$(missing_variables "${DEPLOY_REQUIRED[@]}" "${DATABASE_REQUIRED[@]}" "${REQUIRED[@]}")"
 	[ -z "$missing" ] || printf 'Preencha no .env:\n%s\n' "$missing"
 	echo 'Depois: ./app.sh update'
 }
@@ -353,7 +362,7 @@ main() {
 		require_env
 		"cmd_$cmd" "$@"
 		;;
-	apply-update) require_env && cmd_apply_update "$@" ;;
+	apply-update) require_env && require_app_variables && cmd_apply_update "$@" ;;
 	setup-proxy) require_env && lock_deploy && setup_proxy ;;
 	auto-update) require_env && auto_update "$@" ;;
 	*)

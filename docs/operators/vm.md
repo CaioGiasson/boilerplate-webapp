@@ -121,11 +121,11 @@ A segunda linha é a [limpeza de retenção](retention.md). Só os backups feito
 
 ### Depois de restaurar
 
-O app fica parado até você abri-lo. Antes disso, siga [Depois de restaurar](backup.md#depois-de-restaurar), com estas diferenças: o `JWT_SECRET` novo vai no `.env` da pasta, e os comandos `npm run …` rodam com `docker compose run --rm app-a npm run …`. Mudou o `.env`? Abra com o `update`, e não com o `compose start app`. No fim, `./app.sh auto-update resume`, se ela estava ligada.
+O app fica parado até você abri-lo. Antes disso, siga [Depois de restaurar](backup.md#depois-de-restaurar), com estas diferenças: o `JWT_SECRET` novo vai no `.env` da pasta, e os comandos `npm run …` rodam com `./app.sh compose run --rm app npm run …`. Mudou o `.env`? Abra com o `update`, e não com o `compose start app`. No fim, `./app.sh auto-update resume`, se ela estava ligada.
 
 ### Recuperar numa VM nova
 
-Copie os arquivos da imagem como na primeira vez, ponha na pasta o `.env` guardado e o backup, e rode o `restore` com `--confirm` antes do primeiro `update`. Deixe a VM antiga desligada: as duas usariam o mesmo bucket.
+Copie os arquivos da imagem como na primeira vez, ponha na pasta o `.env` guardado e o backup, e rode o `restore` com `--confirm` antes do primeiro `update`. Os passos de [Depois de restaurar](#depois-de-restaurar) usam a imagem que o `update` instala: troque o `JWT_SECRET` antes dele, e faça o resto logo depois, antes de apontar o DNS para a VM. Deixe a VM antiga desligada: as duas usariam o mesmo bucket.
 
 ## Se o site sair do ar
 
@@ -137,13 +137,14 @@ df -h / && free -m
 sudo nginx -t
 ```
 
-| O que aparece                              | O que fazer                                                                          |
-| ------------------------------------------ | ------------------------------------------------------------------------------------ |
-| Começou logo depois de uma release         | `./app.sh rollback`                                                                  |
-| Slot "PARADO, e é o que recebe as visitas" | `./app.sh compose start app`. Se cair de novo, veja o log                            |
-| `mongo1` parado ou `unhealthy`             | `./app.sh compose logs --tail=200 mongo1` e, depois, `./app.sh compose start mongo1` |
-| Disco cheio                                | `docker system df` e `du -sh backups`. Nunca apague volumes                          |
-| `nginx -t` com erro                        | Corrija o arquivo que ele aponta; pode ser de outro site                             |
+| O que aparece                              | O que fazer                                                                                            |
+| ------------------------------------------ | ------------------------------------------------------------------------------------------------------ |
+| O `rollback` recusa por falta de memória   | A versão no ar pode ser a causa: `./app.sh compose stop app` e repita, com o site parado enquanto isso |
+| Começou logo depois de uma release         | `./app.sh rollback`                                                                                    |
+| Slot "PARADO, e é o que recebe as visitas" | `./app.sh compose start app`. Se cair de novo, veja o log                                              |
+| `mongo1` parado ou `unhealthy`             | `./app.sh compose logs --tail=200 mongo1` e, depois, `./app.sh compose start mongo1`                   |
+| Disco cheio                                | `docker system df` e `du -sh backups`. Nunca apague volumes                                            |
+| `nginx -t` com erro                        | Corrija o arquivo que ele aponta; pode ser de outro site                                               |
 
 ## Dois ambientes na mesma VM
 

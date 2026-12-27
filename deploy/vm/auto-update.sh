@@ -67,7 +67,8 @@ auto_update_run() {
 # O que o deploy roda como root, e nada além: recarregar o nginx e trocar o arquivo do upstream. Mudou um comando com
 # `as_root` no caminho do `update`? Mude aqui também, e quem já ligou precisa repetir o `auto-update install`.
 sudoers_content() {
-	local command
+	# No Debian, o PATH de um usuário comum não tem as pastas sbin, e a regra sairia sem o caminho do nginx.
+	local command path PATH="$PATH:/usr/local/sbin:/usr/sbin:/sbin"
 	for command in \
 		"nginx -t -q" \
 		"systemctl reload nginx" \
@@ -75,7 +76,8 @@ sudoers_content() {
 		"tee $UPSTREAM_FILE.new" \
 		"chmod 644 $UPSTREAM_FILE.new" \
 		"mv -f $UPSTREAM_FILE.new $UPSTREAM_FILE"; do
-		echo "$(id -un) ALL=(root) NOPASSWD: $(command -v "${command%% *}") ${command#* }"
+		path="$(command -v "${command%% *}")" || die "não achei o comando ${command%% *}. Nada foi instalado."
+		echo "$(id -un) ALL=(root) NOPASSWD: $path ${command#* }"
 	done
 }
 
@@ -89,7 +91,7 @@ Wants=network-online.target
 [Service]
 Type=oneshot
 User=$(id -un)
-ExecStart=$ROOT/app.sh auto-update run
+ExecStart="$ROOT/app.sh" auto-update run
 EOF
 }
 

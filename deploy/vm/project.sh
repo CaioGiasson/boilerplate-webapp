@@ -1,9 +1,8 @@
 # O que é deste projeto no deploy. É o único arquivo desta pasta para mudar em cada projeto; nome, imagem, endereço e portas
 # ficam no .env da máquina. O `update` substitui este arquivo pelo da imagem nova: mude no repositório, não na máquina.
 
-# Variáveis do .env sem as quais nem adianta tentar.
-REQUIRED=(APP_IMAGE COMPOSE_PROJECT_NAME APP_BASE_URL MONGO_DATABASE MONGO_ROOT_PASSWORD SPACES_BUCKET
-	SPACES_ACCESS_KEY_ID SPACES_SECRET_ACCESS_KEY EMAIL_FROM BREVO_API_KEY)
+# Variáveis do .env sem as quais o app não funciona. O `update` recusa a versão se faltar uma, e a anterior segue no ar.
+REQUIRED=(SPACES_BUCKET SPACES_ACCESS_KEY_ID SPACES_SECRET_ACCESS_KEY EMAIL_FROM BREVO_API_KEY)
 
 # READY_PATH responde JSON com `commit`; PAGE_PATH precisa responder 200, sem redirecionar.
 READY_PATH=/api/ready

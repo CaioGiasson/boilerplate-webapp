@@ -31,7 +31,7 @@ Este repo usa **MongoDB** com Prisma. Não há `prisma migrate` SQL tradicional;
 | `npm run prisma:push`      | **Altera** o banco para refletir `prisma/models/` | Primeiro setup local; após pull que mudou schema; **nunca** apontando para banco compartilhado/prod sem revisão |
 | `npm run dev` / `npm test` | Não modifica o schema do banco                    | Dia a dia, se o schema não mudou                                                                                |
 
-**Forma mais segura no dia a dia:** use um Mongo **local** (Docker Compose) dedicado ao dev. Se o schema não mudou, **não** rode `prisma:push` — só `npm run dev`. Em CI/prod, schema deve ser aplicado de forma controlada (operador), não por push casual.
+**Forma mais segura no dia a dia:** use um Mongo **local** (Docker Compose) dedicado ao dev. Se o schema não mudou, **não** rode `prisma:push` — só `npm run dev`. Em produção, schema deve ser aplicado de forma controlada (operador), não por push casual.
 
 Detalhes (Mongo auth, Spaces, produção): [`README.md`](README.md).
 
@@ -39,8 +39,8 @@ Detalhes (Mongo auth, Spaces, produção): [`README.md`](README.md).
 
 - Branch a partir de `main`: `feat/…`, `fix/…`, `docs/…` (vinculada à issue do board).
 - **`homolog`** — branch de QA integrado.
-- **CI** — lint/typecheck/test/build rodam **apenas em pull requests** (`.github/workflows/ci.yml`).
-- **Merge (CI-04):** política humana — só mergear PR com `verify`, `e2e` e `image` verdes; push direto a `main`/`homolog` não roda CI.
+- **Verificação** — nenhum workflow roda sozinho no GitHub: rode lint, typecheck, test e build na sua máquina, mais E2E e imagem conforme o que mudou ([`docs/operators/pr-checks.md`](docs/operators/pr-checks.md)).
+- **Merge (CI-04):** política humana — só com essas verificações passando e o resultado na PR; sem push direto a `main`/`homolog`.
 - **Mensagens de commit em português (pt-BR)** — descreva o _porquê_, não só o _o quê_.
 - **Commit + push obrigatórios** — toda implementação deve terminar (ou avançar em marcos lógicos) com commit e push na branch remota da issue, **sem esperar pedido explícito** de commit. Objetivo: continuidade em outra máquina.
 - **Código-fonte em inglês** (identificadores, tipos, nomes de arquivo executável).

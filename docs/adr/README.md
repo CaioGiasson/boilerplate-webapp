@@ -20,6 +20,7 @@ Decisões arquiteturais curtas do App. Formato: Contexto → Decisão → Conseq
 | [ADR-013](013-admin-role-and-impersonation.md)       | Papel ADMIN e impersonamento              |
 | [ADR-014](014-pwa-service-worker.md)                 | PWA sem cache de páginas e update forçado |
 | [ADR-015](015-notifications-and-web-push.md)         | Notificações in-app e Web Push            |
+| [ADR-016](016-blue-green-deploy.md)                  | Release à mão e troca em dois slots       |
 
 ## Template
 

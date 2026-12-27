@@ -67,6 +67,11 @@ COPY --from=build --chown=node:node /app/scripts ./scripts
 COPY --from=build --chown=node:node /app/deploy/vm /app/.env.example ./deploy/vm/
 COPY --from=build --chown=node:node /app/deploy/nginx/app.conf.example ./deploy/vm/nginx.conf.example
 
+# Commit em execução: `GET /api/ready` o informa, e o deploy confere. No fim, para não invalidar o cache das camadas.
+ARG APP_COMMIT=""
+LABEL org.opencontainers.image.revision=$APP_COMMIT
+ENV APP_COMMIT=$APP_COMMIT
+
 USER node
 EXPOSE 3000
 

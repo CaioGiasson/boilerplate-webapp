@@ -1,0 +1,4 @@
+@baseUrl = http://localhost:3000
+
+### Commit em execução e prontidão (pública, consulta o banco, sem cache)
+GET {{baseUrl}}/api/ready

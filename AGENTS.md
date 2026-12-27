@@ -160,8 +160,8 @@ Pedidos como **“Faça uma tela…”**, **“Coloque uma seção…”**, **�
 2. Assignee ao iniciar; perguntas/respostas como comentários na issue
 3. Branch a partir de `main`; commits em **pt-BR**; **push** na branch remota ao concluir (sem esperar pedido de commit); atualizar os [arquivos de contexto](#arquivos-de-contexto)
 4. PR com summary + test plan; vincular issue; documentação no repo quando couber
-5. **`homolog`** — branch de QA integrado (sem CI em push; o gate é a PR)
-6. **CI** — `.github/workflows/ci.yml` roda **somente em `pull_request`** (lint, typecheck, test, build). Merge só com `verify`, `e2e` e `image` verdes.
+5. **`homolog`** — branch de QA integrado
+6. **Verificação local** — nenhum workflow roda sozinho no GitHub. Merge só com `npm run lint`, `npm run typecheck`, `npm test` e `npm run build` passando, mais E2E e imagem conforme o que mudou, com o resultado na PR: [`docs/operators/pr-checks.md`](docs/operators/pr-checks.md)
 7. Após abrir PR: review conforme [`.cursor/rules/pr-review.mdc`](.cursor/rules/pr-review.mdc) e [`docs/issue-workflow.md`](docs/issue-workflow.md) (seção Review de PRs); corrigir bloqueantes/importantes; comentar resultado; label **`Reviewed`**. Bugbot **não** substitui este fluxo.
 
 Contribuição humana: [`CONTRIBUTING.md`](CONTRIBUTING.md).

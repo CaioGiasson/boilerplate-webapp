@@ -6,7 +6,12 @@ O que muda para quem usa ou opera o app, por versão. Processo: [`docs/operators
 
 ### Adicionado
 
-- Deploy na VM sem interrupção, opcional: com `./app.sh blue-green on`, a versão nova sobe ao lado da atual e só recebe visitas depois de saudável. **Ao atualizar uma VM**, copie de novo os arquivos da imagem ([`docs/operators/vm.md`](docs/operators/vm.md#troca-sem-interrupção-bluegreen)).
+- Deploy na VM sem interrupção: a versão nova sobe ao lado da atual, é testada e só então recebe visitas; se falhar, a anterior continua. Com `./app.sh auto-update install`, a VM instala cada release sozinha. Todo `update` faz antes um backup do banco. **Ao atualizar uma VM**, siga [Quem usava a versão anterior do `app.sh`](docs/operators/vm.md#quem-usava-a-versão-anterior-do-appsh).
+- Release numerada (`v1`, `v2`…), acionada à mão, com a lista de PRs e volta por número: `./app.sh rollback v12` ([`docs/operators/release.md`](docs/operators/release.md)).
+- `npm run db:migrate`: migração de dados em toda atualização; o que renomeia ou apaga espera confirmação ([`docs/operators/db-migrate.md`](docs/operators/db-migrate.md)).
+- `GET /api/ready`: commit em execução e se o banco responde.
+- Release em um PC seu, com a variável `RUNNER`, só em repositório privado ([`docs/operators/self-hosted-runner.md`](docs/operators/self-hosted-runner.md)).
+- Guia para levar o mesmo deploy a outro projeto ([`docs/operators/replicate-deploy.md`](docs/operators/replicate-deploy.md)).
 - Buscadores: endereço único, idiomas alternativos, Open Graph e dados estruturados nas páginas públicas, e `npm run indexnow` para avisar Bing e outros. **Ao atualizar**, toda página fora de `src/constants/publicPages.ts` passa a sair com `noindex`: se o seu projeto tem outras páginas públicas, ponha nessa lista e use `buildPublicPageMetadata` em cada uma ([`docs/operators/seo.md`](docs/operators/seo.md)).
 - Métricas de visita sem cookies com o Umami, desligadas por padrão: `ANALYTICS_SCRIPT_URL` e `ANALYTICS_WEBSITE_ID`. Sem elas nenhum script externo é carregado.
 - Assinaturas com a Stripe, na mesma loja e com as mesmas chaves: planos por mês ou por ano, com troca de plano, cancelamento e cartão no portal da Stripe. Excluir ou banir uma conta cancela a renovação. Os planos de exemplo dão espaço. **Ao atualizar**, rode `npm run prisma:push` antes de subir a versão. Os planos de exemplo aparecem na loja quando a Stripe está ligada: ajuste `src/constants/plans.ts` antes ([`docs/operators/billing.md`](docs/operators/billing.md#assinaturas)).
@@ -26,13 +31,15 @@ O que muda para quem usa ou opera o app, por versão. Processo: [`docs/operators
 - IA em partes: o texto aparece enquanto o modelo escreve, e a geração para quando a pessoa sai. Rota de exemplo `POST /api/v1/ai/summaries` ([`docs/operators/ai.md`](docs/operators/ai.md#resposta-em-partes)).
 - Cota de IA por pessoa: `AI_USER_DAILY_TOKENS`, padrão de 100 mil tokens em 24 horas. **Ao atualizar**, confira se o valor cabe no uso do seu projeto: ela vale para toda chamada feita em nome de alguém. Fornecedor próprio de IA passa a implementar também `streamText`.
 - IA com Anthropic, OpenAI ou as duas: `AI_PROVIDER=anthropic,openai` usa a segunda quando a primeira cai. Modelo configurável por função, e fornecedor, modelo, tokens e tempo de cada chamada no log. `AI_PROVIDER=openai` continua valendo ([`docs/operators/ai.md`](docs/operators/ai.md)).
-- Deploy numa VM sem repositório, Node nem build: cada commit da `main` publica a imagem no GHCR, e `./app.sh` prepara, atualiza, volta de versão, faz backup e restaura ([`docs/operators/vm.md`](docs/operators/vm.md)).
+- Deploy numa VM sem repositório, Node nem build: a release publica a imagem no GHCR, e `./app.sh` prepara, atualiza, volta de versão, faz backup e restaura ([`docs/operators/vm.md`](docs/operators/vm.md)).
 - `npm run demo`: o app completo com dados de exemplo, sem `.env`, Docker nem contas externas, com caixa de e-mails local. `npm run demo:screenshots` tira prints das telas em desktop e celular, claro e escuro ([`docs/operators/demo.md`](docs/operators/demo.md)).
 - `npm run db:backup` e `npm run db:restore`: cópia do banco num arquivo e restauração, que só grava com o nome do banco em `--confirm` ([`docs/operators/backup.md`](docs/operators/backup.md)).
 - Armazenamento de imagens local, opcional: `docker compose --profile storage up -d` e `SPACES_ENDPOINT` com `http://`, recusado com `ENVIRONMENT=prod`.
 
 ### Alterado
 
+- Nenhum workflow roda mais nas PRs: `ci.yml`, `e2e.yml` e `image.yml` saíram, e lint, testes, build, E2E e imagem rodam na sua máquina antes do merge ([`docs/operators/pr-checks.md`](docs/operators/pr-checks.md)). **Ao atualizar** um projeto que quer manter o CI, não apague esses três arquivos.
+- O merge na `main` não publica mais imagem: é preciso fazer uma release. **Ao atualizar** um projeto derivado, apague `publish.yml`.
 - A exportação de dados não traz mais o IP de quem agiu sobre a conta, só o da própria pessoa.
 - Entrar com o Google numa conta com senha vincula os dois sem pedir a senha, quando a conta e o Google já confirmaram o mesmo e-mail. Conta não confirmada, com 2FA ou com troca de e-mail em andamento continua pedindo. O vínculo gera um evento na auditoria e um e-mail de aviso, se a conta tem o e-mail confirmado ([ADR-010](docs/adr/010-google-oauth.md)).
 - No celular, a navegação passa para uma barra de abas no fim da tela, no lugar do cabeçalho com o botão de menu, e os modais abrem como folha inferior, que sobe com o teclado. No computador nada muda. **Ao atualizar**, se o seu projeto tem mais de dois destinos `main` em `src/constants/navigation.ts`, escolha quais vão para a barra: ela comporta 5 itens, e Notificações, Perfil e Menu já ocupam 3.
@@ -51,7 +58,7 @@ O que muda para quem usa ou opera o app, por versão. Processo: [`docs/operators
 - Next.js 16, React 19.3 e Node 24. O build de produção usa Turbopack.
 - Dependências atualizadas, com sharp 0.35, OpenAI 7 e tailwind-merge 3 (a linha do Tailwind 4), e correções de segurança em pacotes indiretos. **Ao atualizar** um projeto que usa o tipo `sharp.Sharp`, importe `{ type Sharp }`. Runner próprio do GitHub Actions precisa da versão 2.327.1 ou mais nova.
 - Validação com o zod 4, que corrige uma falha de consumo de memória. O texto dos erros 400 muda: campo ausente responde `Invalid input: expected string, received undefined`, antes `Required`. **Ao atualizar** um projeto com esquemas próprios, siga o [guia de migração do zod](https://zod.dev/v4/changelog): `z.record` pede dois argumentos, e a conferência de UUID, inclusive em `z.string().uuid()`, passa a recusar os que estão fora da RFC (`z.guid()` aceita como antes).
-- O Dependabot deixa de abrir PR de versão maior dos pacotes npm: `npm outdated` lista as que existem ([`docs/operators/ci.md`](docs/operators/ci.md#atualização-de-dependências)).
+- O Dependabot deixa de abrir PR de versão maior dos pacotes npm: `npm outdated` lista as que existem ([`docs/operators/pr-checks.md`](docs/operators/pr-checks.md#atualização-de-dependências)).
 
 ### Corrigido
 

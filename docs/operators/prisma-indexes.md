@@ -8,7 +8,7 @@ npm run prisma:push
 
 Altera o banco: confira para onde o `DATABASE_URL` aponta. O comando cria as coleções e os índices de `prisma/models/`, **apaga os índices que não estão no schema**, menos os parciais, e no fim roda o `db:ensure-indexes`. Se ele falhar no meio, rode `npm run db:ensure-indexes`: os índices TTL já podem ter sido apagados. Em coleção grande, criar índice leva minutos e pesa no banco: prefira um horário de pouco uso.
 
-Na VM, `./app.sh update` já faz os dois passos, mesmo quando o primeiro falha.
+Na VM, `./app.sh update` já faz os dois passos, mesmo quando o primeiro falha. O `rollback` também os refaz.
 
 ## Índices que o Prisma não declara
 

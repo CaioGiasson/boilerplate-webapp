@@ -116,7 +116,7 @@ Quando o usuário **aprova** uma tarefa (ex.: “aprovado”, “pode mergear”
 
 1. Verificar se a PR tem a label **`Reviewed`**.
 2. **Sem** `Reviewed` — **não** mergear; informar que falta a review e oferecer rodá-la antes.
-3. **Com** `Reviewed` — confirmar `verify`, `e2e` e `image` **verdes** (CI-04); se ok, mergear na `main`, atualizar `main` local (`checkout` + `pull`) e deletar a branch da feature (**remota** e **local**).
+3. **Com** `Reviewed` — confirmar que as [verificações locais](operators/pr-checks.md) **passaram** no último commit (CI-04); se ok, mergear na `main`, atualizar `main` local (`checkout` + `pull`) e deletar a branch da feature (**remota** e **local**).
 
 Não deletar `main`/`master`/`homolog`. Não usar `push --force` em `main`. Aprovação ≠ pedido genérico de “revisar” ou “abrir PR”.
 

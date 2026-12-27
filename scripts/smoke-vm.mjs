@@ -1,12 +1,22 @@
 /**
- * Ensaia o deploy na VM (docs/operators/vm.md) com uma imagem já construída: registro local, pasta vazia e só os
- * comandos do `app.sh`. Cria o projeto `smoke-vm` no Docker e apaga tudo no fim.
+ * Ensaia o deploy na VM (docs/operators/vm.md) com uma imagem já construída: pasta vazia, registro local, nginx e
+ * armazenamento falsos em container, e só os comandos do `app.sh`, com visitas o tempo todo. Não toca no nginx nem no
+ * systemd da máquina. Cria o projeto `smoke-vm` no Docker e apaga tudo no fim.
  *
  * Uso:
  *   npm run smoke:vm -- app:ci
  */
 import { execFileSync, spawn, spawnSync } from 'node:child_process'
-import { appendFileSync, mkdtempSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
+import {
+	appendFileSync,
+	chmodSync,
+	mkdirSync,
+	mkdtempSync,
+	readdirSync,
+	readFileSync,
+	rmSync,
+	writeFileSync,
+} from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
@@ -17,23 +27,46 @@ if (!source) {
 }
 
 const REGISTRY = 'smoke-vm-registry'
-const PORT = 31987
-const APP_PORT = 31988
+const PROXY = 'smoke-vm-nginx'
+const REGISTRY_PORT = 31987
+const SITE_PORT = 31988
+const STORAGE_PORT = 31989
+const SLOT_A_PORT = 31990
+const SITE = `http://127.0.0.1:${SITE_PORT}`
+const IMAGE = `localhost:${REGISTRY_PORT}/smoke/smoke-vm`
 const dir = mkdtempSync(join(tmpdir(), 'smoke-vm-'))
+/** A pasta do app fica separada das peças falsas: nela só pode haver o que o `app.sh` põe. */
+const vm = join(dir, 'vm')
+const fake = join(dir, 'fake')
 
-/** O CI e o terminal podem ter variáveis do compose, que venceriam o `.env` e levariam a limpeza a outro projeto. */
-const env = Object.fromEntries(
-	Object.entries(process.env).filter(([name]) => !/^(APP|COMPOSE|MONGO)_|^SERVER_PORT$/.test(name))
-)
+const env = {
+	...process.env,
+	PATH: `${join(fake, 'bin')}:${process.env.PATH}`,
+	NGINX_DIR: join(fake, 'nginx'),
+	// Com a barra no fim, um engano comum em APP_BASE_URL.
+	DEPLOY_PUBLIC_URL: `${SITE}/`,
+}
+// No compose, variável do terminal vence o .env da pasta.
+for (const name of [
+	'COMPOSE_FILE',
+	'APP_IMAGE',
+	'COMPOSE_PROJECT_NAME',
+	'COMPOSE_PROFILES',
+	'SERVER_PORT',
+	'SLOT_B_PORT',
+])
+	delete env[name]
 
-const docker = (args, options) => execFileSync('docker', args, { encoding: 'utf8', cwd: dir, env, ...options }).trim()
+const docker = (args, options) =>
+	execFileSync('docker', args, { encoding: 'utf8', cwd: vm, env, stdio: ['pipe', 'pipe', 'pipe'], ...options }).trim()
 
-/** Roda o `app.sh` e confere se ele deu certo ou, com `fails`, se recusou. Devolve o que ele escreveu. */
-function app(args, { fails = false } = {}) {
-	const result = spawnSync('./app.sh', args, { cwd: dir, encoding: 'utf8', env })
+/** Roda o `app.sh` e confere se ele deu certo ou, com `fails`, se recusou pelo motivo esperado. Devolve o que escreveu. */
+function app(args, { fails, extraEnv = {} } = {}) {
+	const result = spawnSync('./app.sh', args, { cwd: vm, encoding: 'utf8', env: { ...env, ...extraEnv } })
 	const output = `${result.stdout}${result.stderr}`
-	if ((result.status !== 0) !== fails)
+	if ((result.status !== 0) !== Boolean(fails))
 		throw new Error(`./app.sh ${args.join(' ')} saiu com ${result.status}\n${output}`)
+	if (fails && !fails.test(output)) throw new Error(`./app.sh ${args.join(' ')} falhou por outro motivo\n${output}`)
 	return output
 }
 
@@ -41,19 +74,29 @@ function expect(actual, expected, what) {
 	if (actual !== expected) throw new Error(`${what}: esperava "${expected}", veio "${actual}"`)
 }
 
-/** Publica uma variação da imagem como a versão `tag` e como `latest`. */
-function publish(image, tag, instructions = '') {
-	docker(['build', '-q', '-t', `${image}:${tag}`, '-t', `${image}:latest`, '-'], {
-		input: `FROM ${source}\nLABEL org.opencontainers.image.revision=${tag}\n${instructions}\n`,
-	})
-	docker(['push', '-q', `${image}:${tag}`])
-	docker(['push', '-q', `${image}:latest`])
+/** Publica uma variação da imagem como a release `tag` e como `latest`. O commit dela é o próprio nome. */
+function publish(tag, instructions = '') {
+	writeFileSync(
+		join(fake, 'tls/Dockerfile'),
+		[
+			`FROM ${source}`,
+			'COPY cert.pem /tls/cert.pem',
+			'ENV NODE_EXTRA_CA_CERTS=/tls/cert.pem',
+			`ENV APP_COMMIT=${tag}`,
+			`LABEL org.opencontainers.image.revision=${tag}`,
+			instructions,
+			'',
+		].join('\n')
+	)
+	docker(['build', '-q', '-t', `${IMAGE}:${tag}`, '-t', `${IMAGE}:latest`, join(fake, 'tls')])
+	docker(['push', '-q', `${IMAGE}:${tag}`])
+	docker(['push', '-q', `${IMAGE}:latest`])
 	// A VM só pode ter o que ela mesma baixou.
-	docker(['image', 'rm', `${image}:${tag}`, `${image}:latest`])
+	docker(['image', 'rm', `${IMAGE}:${tag}`, `${IMAGE}:latest`])
 }
 
-const runningVersion = () =>
-	docker(['compose', 'ps', 'app', '--format', '{{.Image}} {{.Health}}']).replace(/^.*:(\S+)/, '$1')
+/** Commit que o endereço público informa. */
+const live = () => JSON.parse(execFileSync('curl', ['-fsS', `${SITE}/api/ready`], { encoding: 'utf8' })).data.commit
 
 function mongo(script) {
 	const command = `mongosh --quiet -u "$MONGO_INITDB_ROOT_USERNAME" --password="$MONGO_INITDB_ROOT_PASSWORD" --authenticationDatabase admin smoke-vm --eval '${script}'`
@@ -61,92 +104,183 @@ function mongo(script) {
 }
 
 /**
- * Visitantes durante a troca. Cada pedido abre a própria conexão, como o nginx da máquina. Os lentos levam 4 s para
- * mandar o corpo: sempre há alguns no meio da troca, e o container antigo precisa terminá-los.
+ * Visitantes durante a troca. Cada pedido abre a própria conexão. Os lentos levam 6 s para mandar o corpo: sempre há
+ * alguns no meio da troca, e o slot antigo precisa terminá-los.
  */
 const VISITORS = `
 	const { request } = require('node:http')
 	const count = { ok: 0, slow: 0, lost: 0 }
+	const versions = new Set()
 	let stop = false
 	process.stdin.on('data', () => { stop = true })
 	const ask = (options, isGood, kind, send) => new Promise((done) => {
-		const finish = (good) => { good ? count[kind]++ : count.lost++; done() }
-		const visit = request({ port: ${APP_PORT}, agent: false, timeout: 15000, ...options }, (response) => {
-			response.resume()
+		let text = ''
+		const finish = (good) => {
+			good ? count[kind]++ : count.lost++
+			if (good && options.path === '/api/ready') versions.add(JSON.parse(text).data.commit)
+			setTimeout(done, 20)
+		}
+		const visit = request({ host: '127.0.0.1', port: ${SITE_PORT}, agent: false, timeout: 20000, ...options }, (response) => {
+			response.on('data', (chunk) => (text += chunk))
 			response.on('close', () => finish(response.complete && isGood(response.statusCode)))
 		})
 		visit.on('error', () => finish(false)).on('timeout', () => visit.destroy(new Error('timeout')))
 		send(visit)
 	})
-	const quick = () => ask({ path: '/api/ping' }, (status) => status === 200, 'ok', (visit) => visit.end())
+	const get = (path) => () => ask({ path }, (status) => status === 200, 'ok', (visit) => visit.end())
 	const slow = () => ask({
 		path: '/api/v1/auth/login', method: 'POST',
-		headers: {
-			'Content-Type': 'application/json', Origin: 'https://app.example.com',
-			'X-Forwarded-For': Array.from({ length: 4 }, () => 1 + Math.floor(Math.random() * 200)).join('.'),
-		},
+		headers: { 'Content-Type': 'application/json', Origin: 'https://app.example.com' },
 	}, (status) => status < 500, 'slow', (visit) => {
 		visit.write('{')
-		setTimeout(() => visit.end('}'), 4000)
+		setTimeout(() => visit.end('}'), 6000)
 	})
 	const loop = async (visit) => { while (!stop) await visit() }
-	Promise.all([...Array(8).fill(quick), ...Array(4).fill(slow)].map(loop)).then(() => {
-		console.log(JSON.stringify(count))
+	Promise.all([get('/pt'), get('/api/ready'), get('/api/ready'), slow, slow, slow].map(loop)).then(() => {
+		console.log(JSON.stringify({ ...count, versions: [...versions].sort() }))
 		process.exit()
 	})
 `
 
-/** Quantos pedidos se perderam enquanto `run` acontecia. Em outro processo, porque os comandos daqui seguram este. */
-async function lostRequests(run) {
+/** Nenhum pedido pode se perder enquanto `run` acontece, e só estas versões podem ter atendido. */
+async function withVisitors(versions, run) {
+	// Em outro processo, porque os comandos daqui seguram este.
 	const visitors = spawn(process.execPath, ['-e', VISITORS], { stdio: ['pipe', 'pipe', 'inherit'] })
 	let output = ''
 	visitors.stdout.on('data', (chunk) => (output += chunk))
 	const closed = new Promise((resolve) => visitors.on('close', resolve))
+	await new Promise((resolve) => setTimeout(resolve, 1500))
 	try {
 		run()
 	} finally {
 		visitors.stdin.write('stop')
 		await closed
 	}
-	const { ok, slow, lost } = JSON.parse(output)
-	if (ok < 100 || slow < 4) throw new Error(`o ensaio fez poucos pedidos (${output.trim()}): não prova nada`)
-	return lost
+	const { ok, slow, lost, versions: seen } = JSON.parse(output)
+	if (ok < 50 || slow < 3) throw new Error(`o ensaio fez poucos pedidos (${output.trim()}): não prova nada`)
+	expect(lost, 0, 'pedidos perdidos')
+	expect(seen.join(), [...versions].sort().join(), 'versões que atenderam')
 }
 
+/** Código com que o armazenamento falso responde. O nginx só lê o arquivo ao recarregar. */
+const setStorage = (status) => writeFileSync(join(fake, 'nginx/storage.conf'), `return ${status};\n`)
+
+function buildFakeMachine() {
+	const hostIp = docker(['network', 'inspect', 'bridge', '-f', '{{ (index .IPAM.Config 0).Gateway }}'])
+	for (const path of ['bin', 'tls', 'nginx/sites-enabled', 'nginx/conf.d', 'nginx/upstreams'])
+		mkdirSync(join(fake, path), { recursive: true })
+	const nginxDir = join(fake, 'nginx')
+
+	// O app só fala com o armazenamento por https: o certificado falso entra em uma cópia de cada imagem.
+	execFileSync(
+		'openssl',
+		[
+			...'req -x509 -newkey rsa:2048 -nodes -days 2'.split(' '),
+			...['-subj', `/CN=${hostIp}`, '-addext', `subjectAltName=IP:${hostIp}`],
+			...['-keyout', join(fake, 'tls/key.pem'), '-out', join(fake, 'tls/cert.pem')],
+		],
+		{ stdio: 'ignore' }
+	)
+	writeFileSync(join(fake, 'tls/.dockerignore'), 'key.pem\n')
+	writeFileSync(
+		join(nginxDir, 'nginx.conf'),
+		`events {}
+http {
+	access_log off;
+	include ${nginxDir}/sites-enabled/*;
+	server {
+		listen ${STORAGE_PORT} ssl;
+		ssl_certificate ${fake}/tls/cert.pem;
+		ssl_certificate_key ${fake}/tls/key.pem;
+		include ${nginxDir}/storage.conf;
+	}
+}
+`
+	)
+	setStorage(200)
+	// Um site como o de quem já estava no ar, direto na porta do app: quem o converte é o setup-proxy.
+	writeFileSync(
+		join(nginxDir, 'sites-enabled/smoke-vm'),
+		`server {
+	listen 127.0.0.1:${SITE_PORT};
+	location / {
+		proxy_pass http://127.0.0.1:${SLOT_A_PORT};
+		proxy_http_version 1.1;
+		proxy_set_header Connection "";
+		proxy_set_header Host $host;
+		proxy_set_header X-Forwarded-For $remote_addr;
+	}
+}
+`
+	)
+	docker([
+		...['run', '-d', '--name', PROXY, '--network', 'host', '-v', `${fake}:${fake}`, 'nginx:1.28'],
+		...['nginx', '-c', join(nginxDir, 'nginx.conf'), '-g', 'daemon off;'],
+	])
+
+	// No lugar dos comandos da VM.
+	const commands = {
+		nginx: `exec docker exec ${PROXY} nginx -c ${nginxDir}/nginx.conf "$@"`,
+		systemctl: '[ "$1" = reload ] && exec nginx -s reload\nexit 1',
+		sudo: 'exec "$@"',
+	}
+	for (const [name, script] of Object.entries(commands)) {
+		writeFileSync(join(fake, 'bin', name), `#!/bin/sh\n${script}\n`)
+		chmodSync(join(fake, 'bin', name), 0o755)
+	}
+	return hostIp
+}
+
+/** Passo de migração que renomeia um campo, e por isso exige o app parado. */
+const BREAKING_MIGRATION = `RUN sed -i "s|^const BREAKING_STEPS = .*|const BREAKING_STEPS = [async ({ runCommand, dryRun, log }) => { const { n } = await runCommand({ count: 'Smoke', query: { from: { \\$exists: true } } }); if (n === 0) return; log('renomeia Smoke.from'); if (!dryRun) await runCommand({ update: 'Smoke', updates: [{ q: {}, u: { \\$rename: { from: 'origin' } }, multi: true }] }) }]|" scripts/lib/dbMigration.cjs`
+
 async function rehearse() {
-	docker(['run', '-d', '--name', REGISTRY, '-p', `127.0.0.1:${PORT}:5000`, 'registry:2'])
-	const image = `localhost:${PORT}/smoke/smoke-vm`
+	const hostIp = buildFakeMachine()
 
 	step('a VM recebe os arquivos da própria imagem', () => {
-		publish(image, 'v1')
+		publish('v1')
 		execFileSync(
 			'bash',
-			['-c', `docker run --rm --pull=always -q ${image}:latest tar -cC deploy/vm . | tar -x --no-same-owner`],
-			{ cwd: dir, env }
+			['-c', `docker run --rm --pull=always -q ${IMAGE}:latest tar -cC deploy/vm . | tar -x --no-same-owner`],
+			{ cwd: vm, env, stdio: ['ignore', 'inherit', 'pipe'] }
 		)
 	})
 	step('prepare cria o .env, e update cobra o que falta', () => {
-		app(['prepare', image])
-		const refusal = app(['update'], { fails: true })
+		app(['prepare', IMAGE])
+		const refusal = app(['update'], { fails: /preencha no \.env/ })
 		for (const name of ['APP_BASE_URL', 'SPACES_BUCKET', 'BREVO_API_KEY'])
 			if (!refusal.includes(name)) throw new Error(`não cobrou ${name}`)
+		// Chave repetida no .env: vale a última.
 		appendFileSync(
-			join(dir, '.env'),
+			join(vm, '.env'),
 			[
 				'APP_BASE_URL=https://app.example.com',
+				`SPACES_ENDPOINT=${hostIp}:${STORAGE_PORT}`,
 				'SPACES_BUCKET=smoke',
 				'SPACES_ACCESS_KEY_ID=smoke',
 				'SPACES_SECRET_ACCESS_KEY=smoke',
 				'EMAIL_FROM=smoke@example.com',
 				'BREVO_API_KEY=smoke',
-				`SERVER_PORT=${APP_PORT}`,
+				`SERVER_PORT=${SLOT_A_PORT}`,
+				`SLOT_B_PORT=${SLOT_A_PORT + 1}`,
 				'',
 			].join('\n')
 		)
 	})
-	step('update sobe a versão mais nova, com os índices', () => {
+	step('compose app alcança o app de antes dos slots', () => {
+		const labels = ['project=smoke-vm', 'service=app', 'oneoff=False'].flatMap((label) => [
+			'--label',
+			`com.docker.compose.${label}`,
+		])
+		const old = docker(['run', '-d', '--init', ...labels, `${IMAGE}:latest`, 'sleep', '300'])
+		expect(app(['compose', 'exec', '-T', 'app', 'echo', 'aqui']).trim(), 'aqui', 'exec')
+		app(['compose', 'stop', 'app'])
+		expect(docker(['inspect', '-f', '{{.State.Running}}', old]), 'false', 'rodando depois do stop')
+		docker(['rm', '-f', old])
+	})
+	step('o primeiro update sobe a versão, com os índices', () => {
 		app(['update'])
-		expect(runningVersion(), 'v1 healthy', 'versão no ar')
+		expect(live(), 'v1', 'no ar')
 		expect(mongo('db.User.getIndexes().length > 1'), 'true', 'índices de User')
 	})
 	step('o banco não tem porta na máquina', () => {
@@ -157,109 +291,153 @@ async function rehearse() {
 			'portas publicadas do banco'
 		)
 	})
-	step('rollback volta para a versão anterior', () => {
-		publish(image, 'v2')
-		app(['update'])
-		expect(runningVersion(), 'v2 healthy', 'depois do update')
+	await step(
+		'update recusa trocar antes de o nginx saber, e setup-proxy converte o site sem interromper',
+		async () => {
+			publish('v2')
+			app(['update'], { fails: /setup-proxy/ })
+			await withVisitors(['v1'], () => app(['setup-proxy']))
+			expect(live(), 'v1', 'no ar')
+		}
+	)
+	await step('update e rollback não perdem nenhum pedido', async () => {
+		await withVisitors(['v1', 'v2'], () => app(['update']))
+		expect(live(), 'v2', 'depois do update')
+		await withVisitors(['v1', 'v2'], () => app(['rollback']))
+		expect(live(), 'v1', 'depois do rollback')
+		app(['rollback', '2'])
+		expect(live(), 'v2', 'depois do rollback pelo número')
+	})
+	await step('versão que cai ou que não é a esperada não recebe visitas', async () => {
+		publish('v3', 'CMD ["false"]')
+		await withVisitors(['v2'], () => app(['update'], { fails: /caiu ao iniciar/ }))
+		publish('v4', 'ENV APP_COMMIT=outra')
+		await withVisitors(['v2'], () => app(['update'], { fails: /o esperado era/ }))
+	})
+	await step('se o endereço público não mostra a versão nova, as visitas voltam', async () => {
+		publish('v5')
+		await withVisitors(['v2', 'v5'], () =>
+			app(['update'], { fails: /Devolvendo as visitas/, extraEnv: { DEPLOY_PUBLIC_URL: 'http://127.0.0.1:1' } })
+		)
+		expect(live(), 'v2', 'no ar')
+	})
+	step('sem memória para o segundo app, nada muda', () => {
+		app(['update'], { fails: /memória/, extraEnv: { DEPLOY_MIN_FREE_MB: '99999999' } })
+		expect(live(), 'v2', 'no ar')
+	})
+	step('a atualização automática instala cada versão uma vez só, e não desfaz o rollback', () => {
+		const idle = (why) => expect(app(['auto-update', 'run']), '', `o timer deveria ficar quieto (${why})`)
+		idle('a v5 já foi recusada')
+		publish('v6')
+		app(['auto-update', 'pause'])
+		idle('pausado')
+		app(['auto-update', 'resume'])
+		app(['auto-update', 'run'], { fails: /memória/, extraEnv: { DEPLOY_MIN_FREE_MB: '99999999' } })
+		app(['auto-update', 'run'])
+		expect(live(), 'v6', 'depois do timer')
 		app(['rollback'])
-		expect(runningVersion(), 'v1 healthy', 'depois do rollback')
+		idle('versão retirada')
+		expect(live(), 'v2', 'depois do rollback')
+		publish('v7', 'CMD ["false"]')
+		app(['auto-update', 'run'], { fails: /caiu ao iniciar/ })
+		idle('versão quebrada')
+		if (!app(['auto-update', 'status']).includes('FALHOU com v7')) throw new Error('o status não mostra a falha')
 	})
-	step('versão que não sobe é trocada de volta sozinha', () => {
-		publish(image, 'v3', 'CMD ["false"]')
-		app(['update'], { fails: true })
-		expect(runningVersion(), 'v1 healthy', 'depois da falha')
+	step('armazenamento fora do ar não gasta a tentativa do timer nem impede o rollback', () => {
+		const reload = () => execFileSync('nginx', ['-s', 'reload'], { env, stdio: 'ignore' })
+		publish('v11')
+		setStorage(500)
+		reload()
+		app(['auto-update', 'run'], { fails: /dependência está fora do ar: ✗ spaces/ })
+		app(['update'], { fails: /teste de dependências: spaces/ })
+		if (!app(['rollback', 'v6']).includes('AVISO: o armazenamento')) throw new Error('o rollback não avisou')
+		expect(live(), 'v6', 'depois do rollback')
+		publish('v12')
+		app(['auto-update', 'run'], { fails: /dependência está fora do ar/ })
+		setStorage(200)
+		reload()
+		app(['auto-update', 'run'])
+		expect(live(), 'v12', 'com o armazenamento de volta')
+		app(['rollback', 'v2'])
 	})
-	step('blue-green: sem os arquivos dele, ligar é recusado e nada muda', () => {
-		renameSync(join(dir, 'compose.blue-green.yaml'), join(dir, 'guardado.yaml'))
-		app(['blue-green', 'on'], { fails: true })
-		renameSync(join(dir, 'guardado.yaml'), join(dir, 'compose.blue-green.yaml'))
-		expect(runningVersion(), 'v1 healthy', 'depois da recusa')
+	step('variável obrigatória nova recusa a versão, e o resto continua funcionando', () => {
+		publish('v10', `USER root\nRUN sed -i 's/^REQUIRED=(/&NOVA_CHAVE /' deploy/vm/project.sh\nUSER node`)
+		app(['auto-update', 'run'], { fails: /preencha no \.env:\s+NOVA_CHAVE/ })
+		expect(live(), 'v2', 'no ar')
+		app(['backup', 'backups/variavel-nova.archive.gz'])
+		if (!app(['status']).includes('FALHOU com v10')) throw new Error('o status não mostra a falha')
+		app(['rollback', 'v6'])
+		app(['rollback', 'v2'])
 	})
-	step('blue-green: se o nginx não sobe, o app continua no ar', () => {
-		const file = join(dir, 'proxy/app.conf')
-		const good = readFileSync(file, 'utf8')
-		writeFileSync(file, 'errado;')
-		app(['blue-green', 'on'], { fails: true })
-		writeFileSync(file, good)
-		expect(runningVersion(), 'v1 healthy', 'depois da falha')
-		docker(['compose', 'exec', '-T', 'app', 'true'])
-		execFileSync('curl', ['-fsS', '-o', '/dev/null', `http://127.0.0.1:${APP_PORT}/api/ping`])
-	})
-	await step('blue-green: atualizar e voltar não perdem nenhum pedido', async () => {
-		app(['blue-green', 'on'])
-		expect(runningVersion(), 'v1 healthy', 'depois de ligar')
-		publish(image, 'v4')
-		expect(await lostRequests(() => app(['update'])), 0, 'pedidos perdidos no update')
-		expect(runningVersion(), 'v4 healthy', 'depois do update')
-		expect(await lostRequests(() => app(['rollback'])), 0, 'pedidos perdidos no rollback')
-		expect(runningVersion(), 'v1 healthy', 'depois do rollback')
-	})
-	await step('blue-green: versão que não sobe não chega a quem visita', async () => {
-		publish(image, 'v5', 'CMD ["false"]')
-		expect(await lostRequests(() => app(['update'], { fails: true })), 0, 'pedidos perdidos na falha')
-		expect(runningVersion(), 'v1 healthy', 'depois da falha')
+	step('mudança que exige o app parado espera a confirmação', () => {
+		mongo('db.Smoke.insertOne({ from: "antes" })')
+		publish('v8', `USER root\n${BREAKING_MIGRATION}\nUSER node`)
+		app(['auto-update', 'run'], { fails: /renomeia Smoke\.from[^]*--confirm-migration/ })
+		expect(live(), 'v2', 'sem a confirmação')
+		expect(mongo('db.Smoke.findOne().from'), 'antes', 'dado sem a confirmação')
+		app(['update', '--confirm-migration'])
+		expect(live(), 'v8', 'com a confirmação')
+		expect(mongo('db.Smoke.findOne().origin'), 'antes', 'dado com a confirmação')
+		app(['rollback', 'v2'], { fails: /anterior à última migração[^]*restore backups\/update-/ })
+		expect(live(), 'v8', 'depois do rollback recusado')
 	})
 	step('restore traz de volta o que o backup guardou', () => {
-		mongo('db.Smoke.insertOne({ from: "backup" })')
-		app(['backup'])
-		const [file] = readdirSync(join(dir, 'backups'))
-		mongo('db.Smoke.updateOne({}, { $set: { from: "depois" } })')
-		app(['restore', `backups/${file}`])
-		expect(mongo('db.Smoke.findOne().from'), 'depois', 'sem --confirm')
-		app(['restore', `backups/${file}`, '--confirm=smoke-vm'])
-		expect(mongo('db.Smoke.findOne().from'), 'backup', 'com --confirm')
-		app(['update', 'v1'])
-		expect(runningVersion(), 'v1 healthy', 'depois da restauração')
+		app(['backup', 'backups/teste.archive.gz'])
+		mongo('db.Smoke.updateOne({}, { $set: { origin: "depois" } })')
+		mongo('db.CriadaDepois.insertOne({})')
+		app(['restore', 'backups/teste.archive.gz'])
+		expect(mongo('db.Smoke.findOne().origin'), 'depois', 'sem --confirm')
+		app(['restore', 'backups/teste.archive.gz', '--confirm=smoke-vm'])
+		expect(mongo('db.Smoke.findOne().origin'), 'antes', 'com --confirm')
+		expect(mongo('db.CriadaDepois.countDocuments()'), '0', 'coleção criada depois do backup')
+		app(['compose', 'start', 'app'])
 	})
-	await step('blue-green: troca interrompida antes de o nginx ler o arquivo se resolve na seguinte', async () => {
-		docker(['compose', 'up', '-d', '--no-deps', '--no-recreate', '--scale', 'app=2', 'app'])
-		const names = docker(['compose', 'ps', 'app', '--format', '{{.Name}}']).split('\n')
-		const file = join(dir, 'proxy/slot.conf')
-		const slot = readFileSync(file, 'utf8')
-		const active = slot.match(/default (\S+);/)[1]
-		docker(['compose', 'up', '-d', '--no-deps', '--no-recreate', '--wait', '--scale', 'app=2', 'app'])
-		writeFileSync(
-			file,
-			slot.replace(
-				active,
-				names.find((name) => name !== active)
-			)
-		)
-		expect(await lostRequests(() => app(['update', 'v1'])), 0, 'pedidos perdidos na troca seguinte')
-		expect(runningVersion(), 'v1 healthy', 'depois da troca seguinte')
-	})
-	step('blue-green off volta ao container único', () => {
-		app(['blue-green', 'off'])
-		expect(runningVersion(), 'v1 healthy', 'depois de desligar')
-		expect(docker(['compose', 'ps', '-a', '--services']).includes('proxy'), false, 'proxy ainda existe')
+	step('o update guarda só os últimos backups dele', () => {
+		app(['rollback', 'v8'])
+		publish('v9')
+		app(['update'])
+		const kept = readdirSync(join(vm, 'backups'))
+		expect(kept.filter((name) => name.startsWith('update-')).length, 5, 'backups do update')
+		expect(kept.includes('teste.archive.gz'), true, 'backup feito à mão')
+		if (!/Slot [ab]: no ar v9/.test(app(['status']))) throw new Error('o status não mostra a versão no ar')
 	})
 	step('restore funciona numa VM nova, antes do primeiro update', () => {
-		docker(['compose', 'down', '-v', '--timeout', '1'])
-		const envFile = join(dir, '.env')
-		writeFileSync(envFile, readFileSync(envFile, 'utf8').replace(/^APP_(PREVIOUS_)?TAG=.*\n/gm, ''))
-		const [file] = readdirSync(join(dir, 'backups')).filter((name) => name.startsWith('smoke-vm-'))
-		app(['restore', `backups/${file}`, '--confirm=smoke-vm'])
-		app(['update', 'v1'])
-		expect(mongo('db.Smoke.findOne().from'), 'backup', 'na VM nova')
+		docker(['compose', '--profile', '*', 'down', '-v', '--timeout', '1'])
+		app(['restore', 'backups/teste.archive.gz', '--confirm=smoke-vm'])
+		app(['update'])
+		expect(live(), 'v9', 'na VM nova')
+		expect(mongo('db.Smoke.findOne().origin'), 'antes', 'dado na VM nova')
 	})
+	expect(readFileSync(join(vm, '.env'), 'utf8').includes('SPACES_BUCKET=smoke'), true, '.env preservado')
 }
 
+const startedAt = Date.now()
 function step(name, run) {
-	const done = () => console.log(`OK: ${name}`)
+	const done = () => console.log(`OK (${Math.round((Date.now() - startedAt) / 1000)} s): ${name}`)
 	const result = run()
 	return result instanceof Promise ? result.then(done) : done()
 }
 
 function cleanUp() {
-	const options = { cwd: dir, stdio: 'ignore', env: { ...env, APP_TAG: 'none' } }
-	spawnSync('docker', ['compose', 'down', '-v', '--timeout', '1'], options)
-	spawnSync('docker', ['rm', '-fv', REGISTRY], options)
-	const image = `localhost:${PORT}/smoke/smoke-vm`
-	const tags = docker(['image', 'ls', image, '--format', '{{.Repository}}:{{.Tag}}']).split('\n').filter(Boolean)
+	const options = { cwd: vm, stdio: 'ignore', env }
+	spawnSync('docker', ['compose', '--profile', '*', 'down', '-v', '--timeout', '1'], options)
+	spawnSync('docker', ['rm', '-fv', REGISTRY, PROXY], options)
+	const tags = [IMAGE, 'smoke-vm-app']
+		.flatMap((name) => docker(['image', 'ls', name, '--format', '{{.Repository}}:{{.Tag}}']).split('\n'))
+		.filter(Boolean)
 	if (tags.length > 0) spawnSync('docker', ['image', 'rm', '-f', ...tags], options)
 	rmSync(dir, { recursive: true, force: true })
 }
 
+mkdirSync(vm)
+try {
+	docker(['run', '-d', '--name', REGISTRY, '-p', `127.0.0.1:${REGISTRY_PORT}:5000`, 'registry:2'])
+} catch (error) {
+	// Fora do `finally`: a limpeza derrubaria o ensaio que já está rodando.
+	console.error(`FALHA: ${error.stderr ?? error.message}`)
+	console.error(`Há outro ensaio nesta máquina? Se ele foi interrompido: docker rm -fv ${REGISTRY} ${PROXY}`)
+	process.exit(1)
+}
 try {
 	await rehearse()
 } catch (error) {

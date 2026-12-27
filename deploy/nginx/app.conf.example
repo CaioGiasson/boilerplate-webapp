@@ -1,4 +1,5 @@
-# nginx na frente do app (docs/operators/reverse-proxy.md). Troque o domínio, os certificados e a porta.
+# nginx na frente do app (docs/operators/reverse-proxy.md). Na VM, `./app.sh site` preenche o domínio e os nomes; em outro
+# caso, troque-os e ponha o endereço do app no proxy_pass.
 #
 # O app confia no último endereço do X-Forwarded-For. Por isso o nginx o SOBRESCREVE com o IP de quem conectou e
 # apaga os outros cabeçalhos de IP, que o visitante pode forjar.
@@ -7,8 +8,20 @@ server {
 	listen 80;
 	listen [::]:80;
 	server_name app.example.com;
-	return 301 https://$host$request_uri;
+
+	# Sem esta rota, a renovação do certificado falha.
+	location ^~ /.well-known/acme-challenge/ {
+		root /var/www/my-app-acme;
+		default_type text/plain;
+	}
+
+	location / {
+		return 301 https://app.example.com$request_uri;
+	}
 }
+
+# O slot que recebe as visitas, escrito pelo `./app.sh`.
+include /etc/nginx/upstreams/my-app.conf;
 
 server {
 	# A partir do nginx 1.25.1 dá para trocar o `http2` destas linhas por `http2 on;`.
@@ -29,8 +42,12 @@ server {
 	# real_ip_header CF-Connecting-IP;
 
 	location / {
-		proxy_pass http://127.0.0.1:3000;
+		proxy_pass http://my_app_app;
 		proxy_http_version 1.1;
+		# Reaproveita as conexões com o app (`keepalive` do upstream).
+		proxy_set_header Connection "";
+		# Mudou este prazo? Mude também o PROXY_DRAIN_SECONDS em deploy/vm/project.sh.
+		proxy_read_timeout 60s;
 
 		proxy_set_header Host $host;
 		proxy_set_header X-Forwarded-For $remote_addr;

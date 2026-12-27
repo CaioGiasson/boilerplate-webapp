@@ -4,21 +4,19 @@
 
 - **Node.js 24.24.0** — [`.nvmrc`](../../.nvmrc), `package.json` → `engines.node`.
 - **Pre-commit** — Husky + lint-staged (Prettier + ESLint).
-- **Antes de PR** — `npm test`, `npm run check`, `npm run build` (recomendado).
+- **Antes de PR** — as verificações da [seção 2](#2-verificação-e-release) (obrigatórias).
 
-## 2. CI/CD (GitHub Actions)
+## 2. Verificação e release
 
-| Workflow                                                     | Gatilho                    | Pipeline                        |
-| ------------------------------------------------------------ | -------------------------- | ------------------------------- |
-| [`.github/workflows/ci.yml`](../../.github/workflows/ci.yml) | **Somente** `pull_request` | lint → typecheck → test → build |
+| Workflow                                                               | Gatilho      | O que faz                                                                      |
+| ---------------------------------------------------------------------- | ------------ | ------------------------------------------------------------------------------ |
+| [`.github/workflows/release.yml`](../../.github/workflows/release.yml) | **Só à mão** | Constrói a imagem, ensaia o deploy e publica ([guia](../operators/release.md)) |
 
-Não há CI em push direto a `main`/`homolog` — o gate é a PR (checks `verify`, `e2e` e `image`).
+Nenhum workflow roda em PR ou push. Lint, typecheck, testes, build, E2E e imagem rodam na máquina de quem abre a PR: [`docs/operators/pr-checks.md`](../operators/pr-checks.md).
 
 Branch **`homolog`** agrupa features para QA manual antes de merge em `main`. Não há branch `develop`.
 
-Branch protection obrigatória (CI-04) **não está disponível** em repo privado no plano Free.
-
-**Política humana (mitigação aceita):** todo merge em `main`/`homolog` via PR com `verify`, `e2e` e `image` verdes; não fazer push direto que contorne a CI. Upgrade Pro ou repo público só se quiser enforce na plataforma.
+**Política humana (CI-04):** todo merge em `main`/`homolog` via PR, com as verificações passando no último commit e o resultado escrito nela. O GitHub não impõe a regra.
 
 ## 3. Branches
 
@@ -37,7 +35,7 @@ feat: adicionar rate limit em listagem de imagens
 fix: corrigir filtro de soft delete sem deletedAt
 docs: atualizar guidelines de arquitetura
 test: cobrir toPublicUser contra vazamento de hash
-ci: restringir Actions a pull_request
+ci: remover workflows de pull request
 ```
 
 ## 5. Infra local

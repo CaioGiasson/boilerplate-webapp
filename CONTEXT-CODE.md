@@ -2,7 +2,7 @@
 
 Inventário para agentes de IA: pastas, repositories e métodos, services, managers, controllers, use cases e scripts. **Leia antes de criar ou alterar** repository, service ou use case, para reaproveitar o que existe. Camadas e regras: [`CONTEXT-ARCHITECTURE.md`](CONTEXT-ARCHITECTURE.md).
 
-Snapshot: **2026-12-25**. Os nomes são os do código: `tests/conventions/contextFiles.test.ts` acusa repository, método, service e use case que falta ou que não existe mais. Observação vai entre parênteses ([formato](docs/guidelines/CONTEXT_FILES.md#limites)).
+Snapshot: **2026-12-27**. Os nomes são os do código: `tests/conventions/contextFiles.test.ts` acusa repository, método, service e use case que falta ou que não existe mais. Observação vai entre parênteses ([formato](docs/guidelines/CONTEXT_FILES.md#limites)).
 
 ## Pastas
 
@@ -108,7 +108,7 @@ Todos recebem `Prisma.TransactionClient` e lançam `RepositoryError` em falha de
 
 - **Verificação**: `healthcheck`, `test-environment`, `test-email`, `check:lockfile-native`, `smoke:multi-instance`, `smoke:image`, `smoke:vm`, `analyze`
 - **Operador**: `e2e:prepare`, `jobs:status`, `change-user-password`, `change-user-role`, `promote-admin`, `user-allow`, `user-revoke`, `restrict-login`, `two-factor:reset`, `toggle-feature-flag`, `indexnow`, `unconfirm-account`, `list-users`
-- **Dados**: `db:backup`, `db:restore`, `db:ensure-indexes`, `user-role:backfill`, `nickname:backfill`, `email:backfill-verified`, `files:backfill-thumbnails`
+- **Dados**: `db:backup`, `db:restore`, `db:ensure-indexes`, `db:migrate`, `user-role:backfill`, `nickname:backfill`, `email:backfill-verified`, `files:backfill-thumbnails`
 - **Spaces**: `spaces:cors`, `spaces:make-private`, `spaces:migrate-keys`, `spaces:purge-orphans`
 - **Cron**: `cron -- retention-purge`, `cron:retention`
 - **Geração**: `vapid:keys`, `two-factor:key`, `pwa:icons`, `mongo:keyfile`, `mongo:migrate-to-auth`

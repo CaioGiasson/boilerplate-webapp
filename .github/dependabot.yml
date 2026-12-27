@@ -9,7 +9,7 @@ updates:
           minor-and-patch:
               update-types: [minor, patch]
       # Versão maior muda código e às vezes nem instala (Prisma 7 sem MongoDB, TypeScript 7 sem
-      # ESLint nem ts-jest). Sobe em PR própria: ver docs/operators/ci.md. Correção de segurança continua chegando.
+      # ESLint nem ts-jest). Sobe em PR própria: ver docs/operators/pr-checks.md. Correção de segurança continua chegando.
       ignore:
           - dependency-name: '*'
             update-types: ['version-update:semver-major']

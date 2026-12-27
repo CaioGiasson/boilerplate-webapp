@@ -1,7 +1,7 @@
 /**
  * Pacotes nativos que o build precisa em Linux x64 (glibc). O `package-lock.json` pode ser gerado no Windows/macOS;
- * se esses pacotes opcionais não estiverem listados nele, o `npm ci` do CI não os instala e o build quebra.
- * Veja `docs/operators/ci.md`.
+ * se esses pacotes opcionais não estiverem listados nele, o `npm ci` da imagem não os instala e o build quebra.
+ * Veja `docs/operators/pr-checks.md`.
  */
 const REQUIRED_LINUX_X64_PACKAGES = [
 	'node_modules/@img/sharp-linux-x64',

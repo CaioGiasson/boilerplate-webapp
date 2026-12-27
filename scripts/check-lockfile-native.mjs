@@ -1,6 +1,6 @@
 /**
  * Falha se o package-lock.json não lista os binários nativos de Linux x64 de que o build depende.
- * Roda no CI antes do `npm ci`; localmente: `npm run check:lockfile-native`.
+ * Rode com `npm run check:lockfile-native` ao mudar dependências; o `npm test` faz a mesma checagem.
  */
 import { readFileSync } from 'node:fs'
 import { resolve, dirname } from 'node:path'
@@ -16,7 +16,7 @@ const missing = missingNativePackages(JSON.parse(readFileSync(lockfilePath, 'utf
 if (missing.length > 0) {
 	console.error('package-lock.json não lista binários nativos de Linux x64:')
 	for (const name of missing) console.error(`  - ${name}`)
-	console.error('Regenere o lockfile (npm install) ou veja docs/operators/ci.md.')
+	console.error('Regenere o lockfile (npm install) ou veja docs/operators/pr-checks.md.')
 	process.exit(1)
 }
 

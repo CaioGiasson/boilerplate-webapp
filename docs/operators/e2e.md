@@ -2,7 +2,7 @@
 
 Jornadas de ponta a ponta contra o app **construído** e um MongoDB **só dos testes**. Complementam o Jest (que mocka o banco): aqui sobe o servidor de verdade, com cookies, CSRF, rate limit e Mongo reais.
 
-> **Status:** os 18 casos passam no GitHub Actions (Mongo 7 em replica set + Chromium), executados pela primeira vez na PR #10. Rodar localmente ainda não foi exercitado por quem escreveu os testes.
+> **Status:** nenhum workflow roda estes testes: eles rodam na sua máquina, [antes do merge](pr-checks.md).
 
 ## Rodar localmente
 
@@ -18,7 +18,7 @@ npx playwright show-report          # relatório HTML da última execução
 ```
 
 - **Banco separado:** `E2E_DATABASE_URL`, ou o `DATABASE_URL` com o nome do banco trocado por `e2e`. `e2e:prepare` recusa o mesmo banco do `DATABASE_URL`. Os testes criam contas `e2e_*` e as apagam no fim; **nunca aponte para um banco com dados que importam.**
-- **Porta:** `E2E_PORT` (padrão 3100). As duas seguintes ficam com os serviços simulados e com o app de captcha ligado. Com `reuseExistingServer` fora do CI, um servidor já rodando numa delas é reaproveitado.
+- **Porta:** `E2E_PORT` (padrão 3100). As duas seguintes ficam com os serviços simulados e com o app de captcha ligado. Sem `CI=true` no ambiente, um servidor já rodando numa delas é reaproveitado.
 
 ## O que cobre
 
@@ -53,11 +53,11 @@ Os textos vêm dos catálogos (`messagesByLocale.pt`), não de strings soltas: m
 - `JOBS_WORKER=off`: o worker de jobs não roda durante os testes.
 - **Limite de tentativas:** é por IP (`ip:auth:<identificador>`). Cada conta de teste manda o seu IP em `x-forwarded-for` (o app lê o último endereço dele; o Next só o preenche quando falta), então os testes não dividem balde.
 
-## CI
+## Antes do merge
 
-`.github/workflows/e2e.yml` (em `pull_request` e manual): Mongo 7 como replica set (as transações do Prisma exigem), `prisma generate`, `e2e:prepare`, build, Chromium com `--with-deps`, `npm run e2e`. No fim, `npm run demo:screenshots` prova que a [demo](demo.md) sobe num clone sem `.env`. Em falha, envia `playwright-report/` e `test-results/` como artefato (traces incluídos).
+Não há workflow que rode o E2E: rode-o na sua máquina quando a PR mexer em tela, rota, login, sessão ou model ([`pr-checks.md`](pr-checks.md)). Em falha, o relatório fica em `playwright-report/` e os traces em `test-results/`.
 
-O job **não** é `continue-on-error`: falha vermelha na PR. O merge só acontece com `verify`, `e2e` e `image` verdes (regra do `AGENTS.md`, seguida por quem faz o merge). Para o GitHub impedir o merge, inclua os três nos checks exigidos da branch.
+Com `CI=true` no ambiente (num CI seu, se criar um), cada teste tem uma segunda tentativa, `test.only` é recusado e nenhum servidor já aberto é reaproveitado.
 
 ## Escrever um teste novo
 

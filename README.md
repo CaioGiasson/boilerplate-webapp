@@ -153,7 +153,7 @@ Recomendações:
 - **Não** rode `npm run list-users` nem scripts de operador no host de produção
 - Sincronize schema após mudanças: `npm run prisma:push` (ou pipeline equivalente)
 
-**Servidor (VM só com Docker, sem build):** [`docs/operators/vm.md`](docs/operators/vm.md).
+**Servidor (VM só com Docker e nginx, sem build):** [`docs/operators/vm.md`](docs/operators/vm.md). Publicar: [`docs/operators/release.md`](docs/operators/release.md). Levar o mesmo deploy a outro projeto: [`docs/operators/replicate-deploy.md`](docs/operators/replicate-deploy.md).
 
 Alternativa em container, a partir do repositório: [`docs/operators/docker.md`](docs/operators/docker.md) (`Dockerfile` multi-stage + `docker-compose.app.yaml`).
 

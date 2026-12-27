@@ -16,7 +16,7 @@ O workflow separado `E2E` (`.github/workflows/e2e.yml`) roda os testes Playwrigh
 
 O workflow separado `Image` (`.github/workflows/image.yml`) constrói a imagem de produção, sobe com o Mongo pelo compose e roda `npm run smoke:image`. Pega o que o `verify` não vê: dependência de desenvolvimento usada em runtime, arquivo que faltou copiar no `Dockerfile` e URL do banco recusada pelo Prisma. Não faça o merge com ele vermelho: a imagem não iniciaria. Guia: [`docker.md`](docker.md).
 
-O mesmo workflow ensaia o deploy na VM (`npm run smoke:vm`, [`vm.md`](vm.md)). Depois do merge, o workflow `Publish` (`.github/workflows/publish.yml`) repete o ensaio e publica a imagem no GHCR.
+O mesmo workflow ensaia o deploy na VM (`npm run smoke:vm`, [`vm.md`](vm.md)). O merge não publica nada: quem publica é a [release](release.md), acionada à mão, que repete o ensaio.
 
 ## Estado atual
 
@@ -26,6 +26,10 @@ O lockfile do boilerplate **já lista** os binários necessários (verificado). 
 
 1. Rode `npm run check:lockfile-native` localmente. Se falhar, regenere o lockfile com `npm install` (a partir de um `package-lock.json` limpo, se preciso) e confira de novo; consulte a documentação do npm sobre dependências opcionais por plataforma.
 2. Se o lockfile estiver completo e o `npm ci` ainda não instalar o binário, instale à mão: um script que baixa os pacotes com `npm pack`, `.npmrc` com `supportedArchitectures` e `optionalDependencies` em Linux, e o step `npm ci --include=optional` no workflow. Use as versões do seu lockfile.
+
+## Onde roda
+
+No `ubuntu-latest`, ou no que a variável de repositório `RUNNER` disser. [Runner próprio](self-hosted-runner.md) só em repositório privado.
 
 ## Atualização de dependências
 

@@ -18,6 +18,26 @@ export function getPrismaClient(): PrismaClient {
 	return globalForPrisma.prismaClient
 }
 
+let pingInProgress: Promise<void> | null = null
+
+/** Falha se o banco não responde no prazo. Chamadas simultâneas dividem uma consulta só: a rota que a usa é pública. */
+export async function pingDatabase(timeoutMs: number): Promise<void> {
+	pingInProgress ??= Promise.resolve(getPrismaClient().$runCommandRaw({ ping: 1 }))
+		.then(() => undefined)
+		.finally(() => {
+			pingInProgress = null
+		})
+	let timer: NodeJS.Timeout | undefined
+	const timeout = new Promise<never>((_resolve, reject) => {
+		timer = setTimeout(() => reject(new Error('Database ping timed out')), timeoutMs)
+	})
+	try {
+		await Promise.race([pingInProgress, timeout])
+	} finally {
+		clearTimeout(timer)
+	}
+}
+
 type Effect = () => Promise<unknown>
 
 /**

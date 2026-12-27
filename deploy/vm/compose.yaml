@@ -1,29 +1,37 @@
 # App + MongoDB numa VM, com a imagem publicada no registro: sem repositório, sem Node e sem build na máquina.
-# Quem opera é o `app.sh`, que guarda a versão no `.env`. Guia: docs/operators/vm.md
+# Quem opera é o `app.sh`. Guia: docs/operators/vm.md. Ajuste só da máquina: compose.override.yaml, que o `update` mantém.
 x-logging: &logging
     driver: json-file
     options: { max-size: 10m, max-file: '3' }
 
+# Só sobem pelo nome, para um `up` geral não ligar também o slot parado.
+x-app: &app
+    profiles: ['slots']
+    init: true
+    restart: unless-stopped
+    # Maior que SHUTDOWN_TIMEOUT_SECONDS (25): o padrão do Docker mata o app em 10 s.
+    stop_grace_period: 30s
+    logging: *logging
+    env_file: .env
+    environment:
+        DATABASE_URL: mongodb://${MONGO_ROOT_USERNAME:-mongo}:${MONGO_ROOT_PASSWORD:?Set MONGO_ROOT_PASSWORD in .env}@mongo1:27017/${MONGO_DATABASE:?Set MONGO_DATABASE in .env}?replicaSet=rs0&directConnection=true&authSource=admin&maxPoolSize=10
+    depends_on:
+        mongo1:
+            condition: service_healthy
+
 services:
-    app:
-        image: ${APP_IMAGE:?Set APP_IMAGE in .env}:${APP_TAG:?Run ./app.sh update}
-        init: true
-        restart: unless-stopped
-        # Maior que SHUTDOWN_TIMEOUT_SECONDS (25): o padrão do Docker mata o app em 10 s.
-        stop_grace_period: 30s
-        logging: *logging
-        env_file: .env
-        environment:
-            # O `app.sh` muda estas duas depois de subir; vazias aqui, elas não fazem o próximo `up` recriar o app.
-            APP_TAG: ''
-            APP_PREVIOUS_TAG: ''
-            DATABASE_URL: mongodb://${MONGO_ROOT_USERNAME:-mongo}:${MONGO_ROOT_PASSWORD:?Set MONGO_ROOT_PASSWORD in .env}@mongo1:27017/${MONGO_DATABASE:?Set MONGO_DATABASE in .env}?replicaSet=rs0&directConnection=true&authSource=admin&maxPoolSize=10
-        depends_on:
-            mongo1:
-                condition: service_healthy
-        # Só o nginx da própria máquina alcança o app.
+    # Dois slots, publicados só na própria máquina. Um recebe as visitas; quem escolhe é o nginx, e quem troca é o `app.sh`.
+    app-a:
+        <<: *app
+        image: ${COMPOSE_PROJECT_NAME:?Set COMPOSE_PROJECT_NAME in .env}-app:slot-a
         ports:
             - '127.0.0.1:${SERVER_PORT:-3000}:3000'
+
+    app-b:
+        <<: *app
+        image: ${COMPOSE_PROJECT_NAME:?Set COMPOSE_PROJECT_NAME in .env}-app:slot-b
+        ports:
+            - '127.0.0.1:${SLOT_B_PORT:?Run ./app.sh update}:3000'
 
     # Sem `ports`: o banco só é alcançado de dentro da rede do compose.
     mongo1:

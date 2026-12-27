@@ -39,6 +39,7 @@ After login/register, the session cookie (`app-session`) is stored automatically
 | [users/google.http](./users/google.http)                               | Unlink Google (`POST /users/me/google/unlink`)                               |
 | [users/twoFactor.http](./users/twoFactor.http)                         | 2FA: status, setup, enable, disable, recovery codes, `POST /auth/2fa/verify` |
 | [system/version.http](./system/version.http)                           | `GET /api/v1/version`                                                        |
+| [system/ready.http](./system/ready.http)                               | `GET /api/ready`                                                             |
 | [system/ping.http](./system/ping.http)                                 | `GET`/`HEAD /api/ping`                                                       |
 | [admin/admin.http](./admin/admin.http)                                 | Admin users list, audit log, impersonation token, `POST /auth/impersonate`   |
 | [billing/purchases.http](./billing/purchases.http)                     | Store checkout, purchases, refund, Stripe webhook                            |
@@ -67,6 +68,7 @@ After login/register, the session cookie (`app-session`) is stored automatically
 | DELETE | `/api/v1/push/subscriptions`                   | Yes                    | `v1/push/subscriptions/route.ts`                   |
 | POST   | `/api/v1/push/test`                            | Yes                    | `v1/push/test/route.ts`                            |
 | GET    | `/api/v1/version`                              | No                     | `v1/version/route.ts`                              |
+| GET    | `/api/ready`                                   | No                     | `ready/route.ts`                                   |
 | GET    | `/api/ping`                                    | No                     | `ping/route.ts`                                    |
 | POST   | `/api/v1/auth/impersonate`                     | No (token in body)     | `v1/auth/impersonate/route.ts`                     |
 | GET    | `/api/v1/admin/users`                          | Yes (ADMIN)            | `v1/admin/users/route.ts`                          |

@@ -10,7 +10,7 @@ concurrency:
 jobs:
     verify:
         name: verify
-        runs-on: ubuntu-latest
+        runs-on: ${{ vars.RUNNER || 'ubuntu-latest' }}
         timeout-minutes: 15
 
         steps:

@@ -1,0 +1,210 @@
+name: Release
+
+# Publica o que se juntou na `main` desde a última release. Só roda à mão: Actions > Release > Run workflow.
+# O merge na `main` não publica nada. Guia: docs/operators/release.md
+#
+# Variáveis do repositório, todas opcionais (Settings > Secrets and variables > Actions > Variables):
+#   APP_BASE_URL   endereço público. Com ela, a release só fica verde quando o site responde com o commit novo
+#   RUNNER         onde os workflows rodam: ubuntu-latest (padrão) ou self-hosted, só em repositório privado
+on:
+    workflow_dispatch:
+        inputs:
+            action:
+                description: Ver a lista de PRs não muda nada
+                type: choice
+                options: [só ver a lista, publicar]
+                default: só ver a lista
+            commit:
+                description: Commit anterior da main (vazio = tudo o que está na main)
+                type: string
+                default: ''
+            runner:
+                description: Onde rodar (padrão = variável RUNNER ou ubuntu-latest)
+                type: choice
+                options: [padrão, ubuntu-latest, self-hosted]
+                default: padrão
+
+# Uma publicação por vez, sem cancelar a que está no meio. Ver a lista não entra na fila.
+concurrency:
+    group: ${{ inputs.action == 'publicar' && 'release' || format('release-lista-{0}', github.run_id) }}
+    cancel-in-progress: false
+
+permissions:
+    contents: read
+
+env:
+    SITE: ${{ vars.APP_BASE_URL }}
+
+jobs:
+    list:
+        name: Lista de PRs
+        if: github.ref == 'refs/heads/main'
+        runs-on: ${{ inputs.runner == 'padrão' && (vars.RUNNER || 'ubuntu-latest') || inputs.runner }}
+        timeout-minutes: 10
+        outputs:
+            sha: ${{ steps.plan.outputs.sha }}
+            tag: ${{ steps.plan.outputs.tag }}
+            notes: ${{ steps.plan.outputs.notes }}
+        steps:
+            - name: Checkout
+              uses: actions/checkout@v7
+              with:
+                  fetch-depth: 0
+
+            - name: Lista
+              id: plan
+              uses: actions/github-script@v8
+              env:
+                  COMMIT: ${{ inputs.commit }}
+              with:
+                  script: |
+                      const { planRelease } = require('./.github/scripts/release.cjs')
+                      const releases = await github.paginate(github.rest.repos.listReleases, { ...context.repo, per_page: 100 })
+                      const { sha, tag, notes } = planRelease({ commit: process.env.COMMIT, releases })
+                      await core.summary.addRaw(`## ${tag}\n\n${notes}\n`).write()
+                      core.info(`${tag}\n${notes}`)
+                      core.setOutput('sha', sha)
+                      core.setOutput('tag', tag)
+                      core.setOutput('notes', notes)
+
+    publish:
+        name: Publicar
+        needs: list
+        if: inputs.action == 'publicar'
+        runs-on: ${{ inputs.runner == 'padrão' && (vars.RUNNER || 'ubuntu-latest') || inputs.runner }}
+        timeout-minutes: 60
+        permissions:
+            contents: write
+            packages: write
+        env:
+            SHA: ${{ needs.list.outputs.sha }}
+            TAG: ${{ needs.list.outputs.tag }}
+            # Nome só deste job: num runner próprio, o Docker é dividido com os outros.
+            LOCAL_IMAGE: app-release:${{ github.run_id }}
+        steps:
+            - name: Checkout dos passos da release
+              uses: actions/checkout@v7
+
+            - name: Checkout do que vai ser publicado
+              uses: actions/checkout@v7
+              with:
+                  ref: ${{ needs.list.outputs.sha }}
+                  path: source
+
+            - name: Setup Node.js
+              uses: actions/setup-node@v7
+              with:
+                  node-version: '24.24.0'
+
+            # Antes do build: reserva o número, e uma recusa do GitHub aparece logo.
+            - name: Tag e página da release
+              uses: actions/github-script@v8
+              env:
+                  NOTES: ${{ needs.list.outputs.notes }}
+              with:
+                  script: |
+                      const { checkRelease } = require('./.github/scripts/release.cjs')
+                      const { SHA, TAG, NOTES } = process.env
+                      const releases = await github.paginate(github.rest.repos.listReleases, { ...context.repo, per_page: 100 })
+                      if (checkRelease({ tag: TAG, sha: SHA, releases })) return
+                      try {
+                          await github.rest.repos.createRelease({
+                              ...context.repo,
+                              tag_name: TAG,
+                              target_commitish: SHA,
+                              name: TAG,
+                              body: `${NOTES}\n\nPara voltar a esta versão, na VM: \`./app.sh rollback ${TAG}\``,
+                              prerelease: true,
+                          })
+                      } catch (error) {
+                          if (![403, 404].includes(error.status)) throw error
+                          // O token do Actions não cria tag em alguns commits antigos que mexem em .github/workflows.
+                          core.setFailed(
+                              `O GitHub não deixou criar a tag ${TAG} (${error.message}). Em um clone do repositório, ` +
+                              `rode: git fetch origin && git push origin ${SHA}:refs/tags/${TAG}. ` +
+                              'Depois, aqui, "Re-run failed jobs".',
+                          )
+                      }
+
+            # O login de um job não pode valer, nem ser apagado, em outro. O GHCR só aceita nome em minúsculas.
+            - name: Login no GHCR, só deste job
+              run: |
+                  export DOCKER_CONFIG="$RUNNER_TEMP/docker"
+                  echo "DOCKER_CONFIG=$DOCKER_CONFIG" >>"$GITHUB_ENV"
+                  echo "IMAGE=ghcr.io/${GITHUB_REPOSITORY,,}" >>"$GITHUB_ENV"
+                  echo "$TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+              env:
+                  TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+            - name: Build
+              run: |
+                  docker build --build-arg APP_COMMIT="$SHA" \
+                    --label org.opencontainers.image.source="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" \
+                    --label org.opencontainers.image.version="$TAG" -t "$LOCAL_IMAGE" source
+
+            - name: Ensaia o deploy com a imagem
+              run: node source/scripts/smoke-vm.mjs "$LOCAL_IMAGE"
+
+            - name: Envia a imagem com o número. A VM ainda não a vê
+              run: |
+                  docker tag "$LOCAL_IMAGE" "$IMAGE:$TAG"
+                  docker push "$IMAGE:$TAG"
+
+            - name: Confere se não saiu outra release no meio
+              uses: actions/github-script@v8
+              with:
+                  script: |
+                      const { checkRelease } = require('./.github/scripts/release.cjs')
+                      const { SHA, TAG } = process.env
+                      const releases = await github.paginate(github.rest.repos.listReleases, { ...context.repo, per_page: 100 })
+                      checkRelease({ tag: TAG, sha: SHA, releases })
+
+            # Por último: é a `latest` que a VM instala. Copiada dentro do registro, sem passar pelo Docker deste computador.
+            - name: Entrega à VM
+              run: docker buildx imagetools create --prefer-index=false -t "$IMAGE:$SHA" -t "$IMAGE:latest" "$IMAGE:$TAG"
+
+            - name: Limpeza
+              if: always()
+              run: |
+                  rm -rf "$RUNNER_TEMP/docker"
+                  docker image rm "$LOCAL_IMAGE" "$IMAGE:$TAG" || true
+
+    confirm:
+        name: No ar
+        needs: [list, publish]
+        runs-on: ${{ inputs.runner == 'padrão' && (vars.RUNNER || 'ubuntu-latest') || inputs.runner }}
+        timeout-minutes: 40
+        permissions:
+            contents: write
+        steps:
+            - name: Checkout
+              uses: actions/checkout@v7
+
+            - name: Espera o site responder com o commit novo
+              uses: actions/github-script@v8
+              env:
+                  SHA: ${{ needs.list.outputs.sha }}
+                  TAG: ${{ needs.list.outputs.tag }}
+              with:
+                  script: |
+                      const { SHA, TAG, SITE } = process.env
+                      const { waitForCommit } = require('./.github/scripts/release.cjs')
+                      if (SITE) {
+                          const { live, last } = await waitForCommit({
+                              url: `${SITE}/api/ready`, sha: SHA, minutes: 30, log: core.info,
+                          })
+                          if (!live) {
+                              return core.setFailed(
+                                  `A ${TAG} foi publicada, mas não está no ar. No ar agora: ${last}. Na VM, rode ` +
+                                  '`./app.sh auto-update status`. Se a atualização automática estiver desligada, rode ' +
+                                  '`./app.sh update` e depois, aqui, "Re-run failed jobs".',
+                              )
+                          }
+                      }
+                      const releases = await github.paginate(github.rest.repos.listReleases, { ...context.repo, per_page: 100 })
+                      const release = releases.find((item) => item.tag_name === TAG)
+                      await github.rest.repos.updateRelease({
+                          ...context.repo, release_id: release.id, prerelease: false, make_latest: 'true',
+                      })
+                      const where = SITE ? `no ar: ${SITE}` : 'publicada. Sem a variável APP_BASE_URL, nenhum site foi conferido.'
+                      await core.summary.addRaw(`${TAG} ${where}\n`).write()

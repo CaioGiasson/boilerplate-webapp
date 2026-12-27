@@ -583,6 +583,35 @@ paths:
                                               properties:
                                                   ok: { type: boolean, example: true }
 
+    /api/ready:
+        get:
+            tags: [system]
+            summary: Commit em execução e prontidão do app
+            description: |
+                Público, sem estado e sem cache (`Cache-Control: no-store`). Responde 200 só quando o banco também responde.
+                O deploy e a release leem `data.commit` para saber qual versão está no ar. `commit` é `null` se a imagem foi
+                construída sem `APP_COMMIT`.
+            responses:
+                '200':
+                    description: App e banco respondem
+                    content:
+                        application/json:
+                            schema:
+                                allOf:
+                                    - $ref: '#/components/schemas/ApiSuccess'
+                                    - type: object
+                                      properties:
+                                          data:
+                                              type: object
+                                              properties:
+                                                  commit: { type: string, nullable: true }
+                '503':
+                    description: O banco não respondeu (`code` `NOT_READY`; `data.commit` também vem)
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/ApiError'
+
     /api/v1/version:
         get:
             tags: [system]

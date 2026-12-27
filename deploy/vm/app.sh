@@ -1,29 +1,47 @@
 #!/usr/bin/env bash
-# Opera o app numa VM que só tem Docker. Guia: docs/operators/vm.md
+# Opera o app numa máquina que só tem Docker e nginx. Vem dentro da imagem. Guia: docs/operators/vm.md
 #
 #   ./app.sh prepare <imagem> [nome]               cria o .env com senhas aleatórias (ex.: ghcr.io/voce/meu-app)
-#   ./app.sh update [versão]                       baixa e sobe a versão (sem ela, a mais nova)
-#   ./app.sh rollback                              volta para a versão anterior
-#   ./app.sh blue-green on|off                    troca de versão sem interrupção (usa mais memória durante a troca)
+#   ./app.sh update                                instala a última release: sobe ao lado da atual, testa e troca
+#   ./app.sh update --confirm-migration            idem, parando o app para renomear ou apagar dados do banco
+#   ./app.sh rollback [v12]                        volta para a versão anterior, ou para a release desse número
+#   ./app.sh auto-update install|pause|resume|status   a máquina instala sozinha cada release
+#   ./app.sh status                                versões, containers e testes das dependências
+#   ./app.sh site http|https                       instala o site no nginx, antes e depois do certificado
+#   ./app.sh setup-proxy                           uma vez, se o app já estava no ar com outro site no nginx
 #   ./app.sh backup [arquivo]                      copia o banco para backups/
 #   ./app.sh restore <arquivo> [--confirm=<banco>] restaura o banco; sem --confirm só mostra o destino
-set -euo pipefail
-cd "$(dirname "${BASH_SOURCE[0]}")"
+#   ./app.sh compose ...                           docker compose, com `app` no lugar do slot em uso (logs -f app)
+# -E: a trava de erro da atualização vale também dentro das funções que ela chama.
+set -Eeuo pipefail
+
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+cd "$ROOT"
 # O .env e os backups têm senhas e dados pessoais.
 umask 077
 # No compose, variável do terminal vence o .env: sem isto, o script leria um valor e o compose usaria outro.
-unset COMPOSE_FILE COMPOSE_PROJECT_NAME COMPOSE_PROFILES APP_IMAGE APP_TAG SERVER_PORT
+unset COMPOSE_FILE COMPOSE_PROJECT_NAME COMPOSE_PROFILES APP_IMAGE SERVER_PORT SLOT_B_PORT
 unset MONGO_DATABASE MONGO_ROOT_USERNAME MONGO_ROOT_PASSWORD
 
-REQUIRED=(APP_IMAGE APP_BASE_URL SPACES_BUCKET SPACES_ACCESS_KEY_ID SPACES_SECRET_ACCESS_KEY EMAIL_FROM BREVO_API_KEY)
+NGINX_DIR="${NGINX_DIR:-/etc/nginx}"
+SYSTEMD_DIR=/etc/systemd/system
+# Onde os arquivos desta pasta estão na imagem.
+IMAGE_BUNDLE=/app/deploy/vm
+# Serviços do compose: `app-a` e `app-b`.
+SLOT_SERVICE=app
+# O `update` em andamento já mexeu nos índices?
+SCHEMA_CHANGED=''
+UPDATE_BACKUP=''
 
+say() { printf '\n==> %s\n' "$*"; }
 die() {
-	echo "$*" >&2
+	printf 'ERRO: %s\n' "$*" >&2
 	exit 1
 }
 
 env_value() {
-	sed -n "s/^$1=//p" .env | tail -n 1 | sed 's/^"\(.*\)"$/\1/'
+	[ -f .env ] || return 0
+	sed -n "s/^$1=//p" .env | tail -n 1 | sed -E "s/[[:space:]]+\$//; s/^\"(.*)\"\$/\1/; s/^'(.*)'\$/\1/"
 }
 
 # Troca a linha, comentada ou não, e acrescenta no fim se ela não existe.
@@ -35,12 +53,31 @@ set_env() {
 	fi
 }
 
-# `compose <versão> ...`. Sem versão vale a do .env; antes do primeiro update não há nenhuma, e o banco não precisa.
-compose() {
-	local tag=${1:-$(env_value APP_TAG)}
-	shift
-	APP_TAG=${tag:-none} docker compose "$@"
+# Os nomes e as portas saem do .env: os scripts são iguais em todos os projetos.
+load_names() {
+	DEPLOY_NAME="$(env_value COMPOSE_PROJECT_NAME)"
+	IMAGE="$(env_value APP_IMAGE)"
+	LOCAL_IMAGE="$DEPLOY_NAME-app"
+	DATABASE_NAME="$(env_value MONGO_DATABASE)"
+	SLOT_A_PORT="$(env_value SERVER_PORT)"
+	SLOT_A_PORT="${SLOT_A_PORT:-3000}"
+	SLOT_B_PORT="$(env_value SLOT_B_PORT)"
+	UPSTREAM_NAME="${DEPLOY_NAME//-/_}_app"
+	UPSTREAM_FILE="$NGINX_DIR/upstreams/$DEPLOY_NAME.conf"
+	PUBLIC_URL="${DEPLOY_PUBLIC_URL:-$(env_value APP_BASE_URL)}"
+	SUDOERS_FILE="/etc/sudoers.d/$DEPLOY_NAME-deploy"
+	AUTO_UNIT="$DEPLOY_NAME-auto-update"
 }
+
+load_names
+# shellcheck source=deploy/vm/project.sh
+. "$ROOT/project.sh"
+# shellcheck source=deploy/vm/blue-green.sh
+. "$ROOT/blue-green.sh"
+# shellcheck source=deploy/vm/auto-update.sh
+. "$ROOT/auto-update.sh"
+# shellcheck source=deploy/vm/database.sh
+. "$ROOT/database.sh"
 
 random_secret() {
 	head -c 36 /dev/urandom | base64 -w0 | tr '+/' '-_'
@@ -49,349 +86,281 @@ random_secret() {
 missing_variables() {
 	local name
 	for name in "${REQUIRED[@]}"; do
-		[[ -n $(env_value "$name") ]] || echo "  $name"
+		[ -n "$(env_value "$name")" ] || echo "  $name"
 	done
 }
 
 require_env() {
-	[[ -f .env ]] || die 'Falta o .env. Comece por: ./app.sh prepare <imagem>'
+	[ -f .env ] || die 'falta o .env. Comece por: ./app.sh prepare <imagem>'
 	local missing
-	missing=$(missing_variables)
-	[[ -z $missing ]] || die "Preencha no .env:"$'\n'"$missing"
+	missing="$(missing_variables)"
+	[ -z "$missing" ] || die "preencha no .env:"$'\n'"$missing"
+	[[ "$(env_value COMPOSE_FILE)" != *compose.blue-green.yaml* ]] ||
+		die 'o .env ainda usa a troca sem interrupção antiga. Siga "Quem usava a versão anterior do app.sh" em docs/operators/vm.md'
+	if [ -z "$SLOT_B_PORT" ]; then
+		SLOT_B_PORT=$((SLOT_A_PORT + 1))
+		set_env SLOT_B_PORT "$SLOT_B_PORT"
+	fi
 }
 
-prepare() {
-	docker compose version >/dev/null || die 'Instale o Docker com o plugin compose: https://docs.docker.com/engine/install/'
-	if [[ -f .env ]]; then
+# Duas portas por projeto, tiradas do nome: projetos diferentes na mesma máquina quase nunca coincidem.
+default_port() {
+	local sum
+	sum="$(printf '%s' "$1" | cksum)"
+	echo $((3200 + ${sum%% *} % 400 * 2))
+}
+
+cmd_prepare() {
+	docker compose version >/dev/null || die 'instale o Docker com o plugin compose: https://docs.docker.com/engine/install/'
+	if [ -f .env ]; then
 		echo 'O .env já existe e foi mantido.'
 	else
-		local image=${1:-} name
-		[[ $image =~ ^[a-z0-9./:_-]+/[a-z0-9._-]+$ ]] ||
-			die 'Uso: ./app.sh prepare <imagem, em minúsculas e sem versão>, por exemplo ghcr.io/voce/meu-app'
-		name=${2:-$(basename "$image" | tr -c 'a-z0-9\n' '-')}
-		[[ $name =~ ^[a-z0-9][a-z0-9-]*$ ]] || die "Nome inválido: $name. Use letras minúsculas, dígitos e hífens."
+		local image="${1:-}" name port
+		[[ "$image" =~ ^[a-z0-9./:_-]+/[a-z0-9._-]+$ ]] ||
+			die 'uso: ./app.sh prepare <imagem, em minúsculas e sem versão>, por exemplo ghcr.io/voce/meu-app'
+		name="${2:-$(basename "$image" | tr -c 'a-z0-9\n' '-')}"
+		[[ "$name" =~ ^[a-z0-9][a-z0-9-]*$ ]] || die "nome inválido: $name. Use letras minúsculas, dígitos e hífens."
 		! docker volume inspect "${name}_mongo1_data" >/dev/null 2>&1 ||
-			die "Já existe um banco \"$name\" nesta máquina. Recupere o .env dele ou escolha outro nome: ./app.sh prepare $image <nome>"
+			die "já existe um banco \"$name\" nesta máquina. Recupere o .env dele ou escolha outro nome: ./app.sh prepare $image <nome>"
+		port="$(default_port "$name")"
 		cp .env.example .env
 		set_env APP_IMAGE "$image"
 		set_env COMPOSE_PROJECT_NAME "$name"
 		set_env MONGO_DATABASE "$name"
 		set_env MONGO_ROOT_PASSWORD "$(random_secret)"
 		set_env JWT_SECRET "$(random_secret)"
+		set_env SERVER_PORT "$port"
+		set_env SLOT_B_PORT "$((port + 1))"
 		set_env ENVIRONMENT prod
 		set_env EMAIL_PROVIDER brevo
 		set_env APP_BASE_URL ''
 		set_env SPACES_BUCKET ''
 		set_env EMAIL_FROM ''
 		set_env BREVO_API_KEY ''
+		set_env GOOGLE_OAUTH_REDIRECT_URI ''
 		# Quem monta a URL do banco é o compose.yaml, e o banco não tem porta fora dele.
 		sed -i '/^DATABASE_URL=/d; /^MONGO_PORT=/d' .env
-		echo 'Criado: .env, com senhas aleatórias. Guarde uma cópia dele fora desta máquina.'
+		echo "Criado: .env, com senhas aleatórias e as portas $port e $((port + 1)). Guarde uma cópia dele fora desta máquina."
 	fi
 	local missing
-	missing=$(missing_variables)
-	[[ -z $missing ]] || printf 'Preencha no .env:\n%s\n' "$missing"
+	missing="$(missing_variables)"
+	[ -z "$missing" ] || printf 'Preencha no .env:\n%s\n' "$missing"
 	echo 'Depois: ./app.sh update'
 }
 
-is_blue_green() {
-	[[ $(env_value COMPOSE_FILE) == *compose.blue-green.yaml* ]]
-}
-
-start_app() {
-	if is_blue_green; then
-		start_slot "$1"
-	elif ! compose "$1" up -d --wait --wait-timeout 180 app; then
-		compose "$1" logs --no-color --tail 40 app >&2 || true
-		return 1
-	fi
-}
-
-# O container que recebe as visitas, pelo nome que está no slot.conf.
-active_slot() {
-	[[ ! -f proxy/slot.conf ]] || sed -n 's/.*default \(.*\);.*/\1/p' proxy/slot.conf
-}
-
-# Grava ao lado e troca de uma vez. O nginx do container pode rodar com outro usuário, e aqui não há segredo.
-write_slot() {
-	printf 'map "" $app_slot { default %s; }\n' "$1" >proxy/slot.tmp &&
-		chmod 644 proxy/slot.tmp &&
-		mv -f proxy/slot.tmp proxy/slot.conf
-}
-
-proxy_is_running() {
-	[[ -n $(compose '' ps -q --status running proxy) ]]
-}
-
-# Todos os containers do app, inclusive o que está caindo e reiniciando.
-slots() {
-	compose '' ps -a --format '{{.Name}}' app
-}
-
-# O nginx termina o que já começou com o container antigo; só depois ele pode parar.
-reload_proxy() {
-	compose '' exec -T proxy nginx -s reload || return 1
-	local attempt processes
-	for attempt in {1..30}; do
-		sleep 1
-		processes=$(compose '' exec -T proxy ps) || continue
-		[[ $processes == *'worker process is shutting down'* ]] || break
-	done
-	compose '' exec -T proxy wget -q -O /dev/null http://127.0.0.1/api/ping
-}
-
-wait_healthy() {
-	local attempt state
-	for attempt in {1..90}; do
-		state=$(docker inspect "$1" --format '{{.State.Health.Status}} {{.RestartCount}}') || return 1
-		[[ $state != healthy* ]] || return 0
-		# Reiniciou sozinho: o processo está caindo, e esperar não resolve.
-		[[ ${state##* } == 0 ]] || return 1
-		sleep 2
-	done
-	return 1
-}
-
-remove_slots() {
-	local name
-	for name in "$@"; do
-		docker stop "$name" >/dev/null && docker rm "$name" >/dev/null || return 1
-	done
-}
-
-# Sobe a versão ao lado da que está no ar, e só troca quando ela responde. Uma falha antes disso não muda nada.
-# Quem chama usa `if` ou `||`, e aí o `set -e` não vale: cada passo confere o próprio resultado.
-start_slot() {
-	local tag=$1 active slot
-	local -a old
-	active=$(active_slot) || return 1
-	# Baixado antes de mexer no app: ao ligar, a porta fica sem dono até o nginx subir.
-	compose "$tag" pull -q --policy missing proxy || return 1
-	compose "$tag" rm -f app >/dev/null || return 1
-	# Uma troca interrompida pode ter deixado um container a mais, ou o slot.conf escrito e ainda não lido.
-	if proxy_is_running && slots | grep -qxF "$active"; then
-		reload_proxy || return 1
-		mapfile -t old < <(slots | grep -vxF "$active")
-		remove_slots "${old[@]}" || return 1
-	fi
-
-	mapfile -t old < <(slots)
-	compose "$tag" up -d --no-deps --no-recreate --scale app=$((${#old[@]} + 1)) app || return 1
-	slot=$(slots | grep -vxF -f <(printf '%s\n' "${old[@]}" '-')) || return 1
-	if ! wait_healthy "$slot"; then
-		docker logs --tail 40 "$slot" >&2 || true
-		docker rm -f "$slot" >/dev/null
-		return 1
-	fi
-
-	if proxy_is_running; then
-		if ! write_slot "$slot" || ! reload_proxy; then
-			[[ -z $active ]] || { write_slot "$active" && reload_proxy; } || true
-			docker rm -f "$slot" >/dev/null
-			return 1
-		fi
-		remove_slots "${old[@]}"
-	else
-		if ! write_slot "$slot" || ! compose "$tag" run --rm --no-deps -T proxy nginx -t; then
-			docker rm -f "$slot" >/dev/null
-			return 1
-		fi
-		# A porta ainda é do container antigo.
-		remove_slots "${old[@]}" && compose "$tag" up -d --no-deps --wait --wait-timeout 60 proxy
-	fi
-}
-
-start_database() {
-	compose "${1:-}" up -d --wait --wait-timeout 180 mongo1
-}
-
-# O `db push` apaga os índices TTL por não estarem no schema, mesmo quando falha: o script os recria nos dois casos.
-# Versão antiga pode não ter o script.
-sync_schema() {
-	compose "$1" run --rm --no-deps -T app sh -c '
-		status=0
-		node_modules/.bin/prisma db push --skip-generate || status=1
-		[ ! -f scripts/ensure-indexes.mjs ] || node scripts/ensure-indexes.mjs || status=1
-		exit $status
-	'
-}
-
-# Ao voltar de versão o app vem primeiro. Os índices que a versão nova tirou voltam em seguida, se os dados deixarem.
-start_previous() {
-	start_app "$1" || die "A versão $1 não subiu. Veja: docker compose logs app"
-	restore_indexes "$1"
-}
-
-restore_indexes() {
-	sync_schema "$1" || echo "Aviso: os índices da versão $1 não foram refeitos. O motivo está acima." >&2
-}
-
-# Guarda no disco só a versão no ar e a anterior.
-remove_old_images() {
-	local image=$1 tag
-	docker image ls "$image" --format '{{.Tag}}' | while read -r tag; do
-		[[ $tag == "$(env_value APP_TAG)" || $tag == "$(env_value APP_PREVIOUS_TAG)" ]] ||
-			docker image rm "$image:$tag" >/dev/null || true
-	done
-}
-
-switch_to() {
-	local tag=$1 current active
-	current=$(env_value APP_TAG)
-	active=$(active_slot)
-	if ! start_app "$tag"; then
-		[[ -n $current && $current != "$tag" ]] || die "A versão $tag não ficou saudável."
-		echo "A versão $tag não ficou saudável. Voltando para $current..." >&2
-		# No blue/green, a que estava no ar continua, a menos que o nginx tenha caído.
-		if is_blue_green && [[ -n $active && $(active_slot) == "$active" ]] && proxy_is_running; then
-			restore_indexes "$current"
-		else
-			start_previous "$current"
-		fi
-		die "No ar: $current. A versão $tag falhou; o motivo está no log acima."
-	fi
-	if [[ $current != "$tag" ]]; then
-		set_env APP_PREVIOUS_TAG "$current"
-		set_env APP_TAG "$tag"
-	fi
-	echo "No ar: $tag"
-}
-
-update() {
-	require_env
-	local tag=${1:-latest} image
-	image=$(env_value APP_IMAGE)
-	[[ $tag =~ ^[A-Za-z0-9_][A-Za-z0-9_.-]*$ ]] || die "Versão inválida: $tag"
-	if [[ $tag == latest ]]; then
-		docker pull "$image:latest"
-		# `latest` muda de conteúdo: para poder voltar, o que fica no .env é o commit.
-		tag=$(docker image inspect "$image:latest" --format '{{index .Config.Labels "org.opencontainers.image.revision"}}')
-		[[ -n $tag ]] || die "A imagem não diz de que commit veio. Informe a versão: ./app.sh update <versão>"
-		docker tag "$image:latest" "$image:$tag"
-	elif ! docker image inspect "$image:$tag" >/dev/null 2>&1; then
-		docker pull "$image:$tag"
-	fi
-
-	start_database "$tag"
-	echo 'Criando coleções e índices...'
-	sync_schema "$tag" || die 'O banco não aceitou o schema da versão nova; o motivo está acima. O app não foi trocado.'
-	switch_to "$tag"
-	remove_old_images "$image"
-}
-
-rollback() {
-	require_env
-	local tag image
-	tag=$(env_value APP_PREVIOUS_TAG)
-	image=$(env_value APP_IMAGE)
-	[[ -n $tag ]] || die 'Não há versão anterior registrada.'
-	docker image inspect "$image:$tag" >/dev/null 2>&1 || docker pull "$image:$tag"
-	start_previous "$tag"
-	set_env APP_PREVIOUS_TAG "$(env_value APP_TAG)"
-	set_env APP_TAG "$tag"
-	echo "No ar: $tag"
-}
-
-# Volta ao container único. Não depende do overlay, que pode ter sumido da pasta.
-disable_blue_green() {
-	local base=${1:-} name
-	if [[ -n $base ]]; then
-		set_env COMPOSE_FILE "$base"
-	else
-		sed -i '/^COMPOSE_FILE=/d' .env
-	fi
-	for name in $(docker ps -aq --filter "label=com.docker.compose.project=$(env_value COMPOSE_PROJECT_NAME)" \
-		--filter label=com.docker.compose.service=proxy); do
-		docker rm -f "$name" >/dev/null
-	done
-	rm -f proxy/slot.conf
-}
-
-blue-green() {
-	require_env
-	local overlay=compose.blue-green.yaml tag files base
-	tag=$(env_value APP_TAG)
-	files=$(env_value COMPOSE_FILE)
-	case ${1:-} in
-	on)
-		! is_blue_green || die 'Já está ligado.'
-		[[ -f $overlay && -f proxy/app.conf && -w proxy ]] ||
-			die "Faltam arquivos nesta pasta ($overlay e proxy/). Copie de novo os da imagem: docs/operators/vm.md"
-		base=${files:-compose.yaml}
-		[[ -n $files || ! -f compose.override.yaml ]] || base=$base:compose.override.yaml
-		set_env COMPOSE_FILE "$base:$overlay"
-		if ! compose '' config -q || { [[ -n $tag ]] && ! start_app "$tag"; }; then
-			echo 'Não deu para ligar; o motivo está acima. Voltando ao container único...' >&2
-			disable_blue_green "$files"
-			[[ -z $tag ]] || start_app "$tag" || die 'O app não ficou saudável. Veja: docker compose logs app'
-			die 'Nada mudou: a troca sem interrupção segue desligada.'
-		fi
-		echo 'Ligado: as próximas trocas de versão não interrompem o app.'
-		;;
-	off)
-		is_blue_green || die 'Já está desligado.'
-		base=${files%":$overlay"}
-		[[ $base != compose.yaml && $base != compose.yaml:compose.override.yaml ]] || base=''
-		disable_blue_green "$base"
-		compose '' rm -sf app
-		[[ -z $tag ]] || start_app "$tag" || die 'O app não ficou saudável. Veja: docker compose logs app'
-		echo 'Desligado.'
-		;;
-	*) die 'Uso: ./app.sh blue-green on|off' ;;
+check_update_options() {
+	case "${1:-}" in
+	'' | --confirm-migration) ;;
+	*) die "opção desconhecida: $1 (só existe --confirm-migration). Para uma versão escolhida: ./app.sh rollback v12" ;;
 	esac
 }
 
-# A senha vai por arquivo de configuração: na linha de comando ela apareceria na lista de processos.
-mongo_tool() {
-	compose '' exec -T mongo1 bash -c \
-		'exec "$0" --config <(printf "password: \"%s\"\n" "$MONGO_INITDB_ROOT_PASSWORD") --username "$MONGO_INITDB_ROOT_USERNAME" --authenticationDatabase admin --archive --gzip "$@"' "$@"
+cmd_update() {
+	check_update_options "$@"
+	lock_deploy
+	if [ -z "${DEPLOY_SKIP_PULL:-}" ]; then
+		say 'Baixando a última release'
+		docker pull -q "$IMAGE:latest"
+	fi
+	# O compose e estes scripts vêm da imagem nova; quem aplica é a versão nova deles.
+	docker run --rm --entrypoint tar "$IMAGE:latest" -C "$IMAGE_BUNDLE" -cf - . |
+		tar -C "$ROOT" --no-same-owner --no-overwrite-dir -xf -
+	exec bash "$ROOT/app.sh" apply-update "$@"
 }
 
-backup() {
-	require_env
-	local database file
-	database=$(env_value MONGO_DATABASE)
-	file=${1:-backups/$database-$(date -u +%Y-%m-%dT%H-%M-%S).archive.gz}
-	[[ ! -e $file ]] || die "Já existe: $file"
+cmd_apply_update() {
+	check_update_options "$@"
+	lock_deploy
+	mark_latest_as_tried
+	check_can_deploy
+
+	say 'Banco'
+	start_database
+	UPDATE_BACKUP="backups/update-$(date -u +%Y-%m-%dT%H-%M-%S).archive.gz"
+	cmd_backup "$UPDATE_BACKUP"
+
+	trap deploy_failed ERR
+	prepare_target "$IMAGE:latest"
+	prepare_database "${1:-}"
+	launch_target
+	trap - ERR
+	finish_database
+
+	find backups -maxdepth 1 -name 'update-*.archive.gz' | sort -r | tail -n "+$((KEEP_UPDATE_BACKUPS + 1))" | xargs -r rm -f --
+	remove_old_images
+	# O `status` não deve acusar uma falha antiga do timer. Se foi ele que chamou, ele escreve de novo.
+	rm -f "${ROOT:?}/auto-update.last" "${ROOT:?}/auto-update.problem"
+	say "No ar: $(slot_revision "$TARGET") (slot $TARGET)"
+}
+
+# Só as imagens deste projeto que ficaram sem nenhuma tag.
+remove_old_images() {
+	local source
+	source="$(docker image inspect -f '{{ index .Config.Labels "org.opencontainers.image.source" }}' "$IMAGE:latest")"
+	[ -z "$source" ] || docker image prune -f --filter "label=org.opencontainers.image.source=$source" >/dev/null
+}
+
+# Diz como ficou o site depois de uma troca que falhou ou foi interrompida, e encerra.
+deploy_failed() {
+	trap - ERR
+	trap '' INT TERM
+	local active id=''
+	active="$(active_slot)"
+	[ -z "$active" ] || id="$(slot_container "$active" -a)"
+	{
+		if [ -n "$active" ] && [ -n "$(slot_container "$active")" ]; then
+			[ -z "$SCHEMA_CHANGED" ] || is_old_app "$id" || restore_indexes "$active"
+			printf '\nA TROCA DE VERSÃO FALHOU. O site continua no ar, com a versão %s (slot %s). Corrija o erro acima e repita o comando.\n' "$(slot_revision "$active")" "$active"
+		else
+			printf '\nA TROCA DE VERSÃO FALHOU, e o app está PARADO.\n'
+			[ -z "$UPDATE_BACKUP" ] || printf '1. Voltar o banco:     ./app.sh restore %s --confirm=%s   (perde o que foi gravado depois deste backup)\n' "$UPDATE_BACKUP" "$DATABASE_NAME"
+			[ -z "$id" ] || printf '2. Religar a versão %s:  docker start %s\n' "$(slot_revision "$active")" "$id"
+		fi
+		if [ -n "$TARGET" ] && [ "$TARGET" != "$active" ]; then
+			printf 'Logs da versão nova, se ela chegou a subir: ./app.sh compose logs --tail=100 %s\n' "$SLOT_SERVICE-$TARGET"
+		fi
+	} >&2
+	exit 1
+}
+
+cmd_rollback() {
+	local version="${1:-}" image="$LOCAL_IMAGE:previous"
+	lock_deploy
+	if [ -n "$version" ]; then
+		if [[ "$version" =~ ^v?([1-9][0-9]{0,5})$ ]]; then
+			version="v${BASH_REMATCH[1]}"
+		elif ! [[ "$version" =~ ^[0-9a-f]{40}$ ]]; then
+			die 'informe o número da release (v12) ou o SHA completo (40 caracteres) de um commit já publicado'
+		fi
+		image="$IMAGE:$version"
+		[ -n "${DEPLOY_SKIP_PULL:-}" ] || docker pull -q "$image"
+	fi
+	docker image inspect "$image" >/dev/null 2>&1 || die 'não há versão anterior guardada nesta máquina. Informe a release: ./app.sh rollback v12'
+	check_can_deploy
+	start_database
+	prepare_target "$image"
+	launch_target || deploy_failed
+	# O app vem primeiro. Os índices que a versão retirada tirou voltam em seguida, se os dados deixarem.
+	restore_indexes "$TARGET"
+	say "No ar: $(slot_revision "$TARGET") (slot $TARGET)"
+}
+
+cmd_status() {
+	local active slot state
+	active="$(active_slot)"
+	for slot in a b; do
+		state=parado
+		[ -z "$(slot_container "$slot")" ] || state='rodando, sem visitas (sobrou de um deploy?)'
+		[ "$slot" != "$active" ] || [ "$state" = parado ] || state='no ar'
+		[ "$slot" != "$active" ] || [ "$state" != parado ] || state='PARADO, e é o que recebe as visitas'
+		echo "Slot $slot: $state $(slot_revision "$slot")"
+	done
+	echo "Volta com rollback: $(describe_image "$LOCAL_IMAGE:previous")"
+	proxy_uses_upstream_file || echo 'O nginx ainda não usa os slots: ./app.sh site https ou, se o site já existia, ./app.sh setup-proxy'
+	auto_update_status
+	docker compose ps
+	[ -z "$active" ] || [ -z "$(slot_container "$active")" ] ||
+		docker exec "$(slot_container "$active")" npm run --silent healthcheck || true
+}
+
+# O site do nginx, tirado do modelo. `http` serve só para emitir o certificado; `https` é o final e pode ser repetido.
+cmd_site() {
+	local mode="${1:-}" domain="${PUBLIC_URL#*://}" acme="${ACME_DIR:-/var/www}/$DEPLOY_NAME-acme" site enabled backup content
+	case "$mode" in http | https) ;; *) die 'uso: ./app.sh site http|https' ;; esac
+	site="$NGINX_DIR/sites-available/$domain"
+	enabled="$NGINX_DIR/sites-enabled/$domain"
+	if [ "$mode" = http ]; then
+		[ ! -e "$site" ] || die "já existe: $site. Nada foi alterado."
+	else
+		[ -f "$UPSTREAM_FILE" ] || die 'rode antes: ./app.sh update'
+	fi
+	content="$(sed -e "s|app\.example\.com|$domain|g" -e "s|/etc/nginx/upstreams/my-app\.conf|$UPSTREAM_FILE|" \
+		-e "s|my_app_app|$UPSTREAM_NAME|" -e "s|/var/www/my-app-acme|$acme|" nginx.conf.example)"
+	# Sem o certificado, o nginx recusa o segundo bloco; sem o primeiro update, o upstream não existe.
+	[ "$mode" = https ] || content="$(awk '/^include /{ next } { print } /^}/ { exit }' <<<"$content")"
+	backup="$(mktemp)"
+	[ ! -e "$site" ] || as_root cat "$site" >"$backup"
+	as_root install -d -m 755 "$acme"
+	write_as_root "$site" <<<"$content"
+	[ -e "$enabled" ] || as_root ln -s "$site" "$enabled"
+	if reload_proxy; then
+		rm -f "$backup"
+		echo "No nginx: $site"
+		[ "$mode" = https ] || echo "Emita o certificado: sudo certbot certonly --webroot -w $acme -d $domain --deploy-hook 'systemctl reload nginx'. Depois: ./app.sh site https"
+		return 0
+	fi
+	if [ -s "$backup" ]; then write_as_root "$site" <"$backup"; else as_root rm -f "$enabled" "$site"; fi
+	rm -f "$backup"
+	reload_proxy || true
+	die 'o nginx não aceitou o site; o motivo está acima. Voltei ao que havia antes.'
+}
+
+cmd_backup() {
+	local file="${1:-backups/$DATABASE_NAME-$(date -u +%Y-%m-%dT%H-%M-%S).archive.gz}"
+	[ ! -e "$file" ] || die "já existe: $file"
 	mkdir -p "$(dirname "$file")"
 	# Só ganha o nome final se terminar: um backup pela metade não pode parecer bom.
-	if ! mongo_tool mongodump --db "$database" >"$file.partial"; then
+	if ! backup_database >"$file.partial"; then
 		rm -f "$file.partial"
-		die 'O backup não terminou.'
+		die 'o backup não terminou.'
 	fi
 	mv "$file.partial" "$file"
 	echo "Backup pronto: $file ($(du -h "$file" | cut -f1))"
 }
 
-restore() {
-	require_env
-	local file=${1:-} confirm=${2:-} database
-	[[ -f $file ]] || die 'Uso: ./app.sh restore <arquivo> [--confirm=<banco>]'
-	database=$(env_value MONGO_DATABASE)
-	if [[ $confirm != "--confirm=$database" ]]; then
-		echo "Destino: banco \"$database\". As coleções do arquivo substituem as que estão nele, e o app para."
-		echo "Nada foi alterado. Para restaurar, repita com --confirm=$database"
-		[[ -z $confirm ]] || exit 1
+cmd_restore() {
+	local file="${1:-}" confirm="${2:-}"
+	[ -f "$file" ] || die 'uso: ./app.sh restore <arquivo> [--confirm=<banco>]'
+	if [ "$confirm" != "--confirm=$DATABASE_NAME" ]; then
+		echo "Destino: banco \"$DATABASE_NAME\". As coleções do arquivo substituem as que estão nele, e o app para."
+		echo "Nada foi alterado. Para restaurar, repita com --confirm=$DATABASE_NAME"
+		[ -z "$confirm" ] || exit 1
 		return
 	fi
-	compose '' stop app
+	lock_deploy
+	# Uma release publicada agora subiria sozinha sobre o banco restaurado.
+	[ ! -e "$SYSTEMD_DIR/$AUTO_UNIT.timer" ] || auto_update_pause
 	start_database
-	backup "backups/antes-de-restaurar-$(date -u +%Y-%m-%dT%H-%M-%S).archive.gz"
-	# O backup pode ter vindo de um banco com outro nome.
-	mongo_tool mongorestore --drop --stopOnError --nsFrom='$db$.$collection$' --nsTo="$database.\$collection\$" <"$file" ||
-		die 'A restauração parou no meio, e o banco está incompleto. O app segue parado. Rode de novo.'
-	echo 'Banco restaurado. O app segue parado: siga "Depois de restaurar" em docs/operators/vm.md e abra o app com'
-	echo "  ./app.sh update $(env_value APP_TAG)"
+	stop_slot a
+	stop_slot b
+	cmd_backup "backups/antes-de-restaurar-$(date -u +%Y-%m-%dT%H-%M-%S).archive.gz"
+	restore_database <"$file" || die 'a restauração parou no meio, e o banco está incompleto. O app segue parado. Rode de novo.'
+	echo 'Banco restaurado. O app está parado: siga "Depois de restaurar" em docs/operators/vm.md. Para abrir:'
+	echo '  a mesma versão de antes:  ./app.sh compose start app'
+	echo '  a última release:         ./app.sh update'
 }
 
-command=${1:-}
-case $command in
-prepare | update | rollback | blue-green | backup | restore)
-	shift
-	"$command" "$@"
-	;;
-*)
-	sed -n '2,/^set /{/^set /d; s/^# \{0,1\}//p}' app.sh
-	[[ -z $command || $command == help ]] || exit 1
-	;;
-esac
+# `app` vira o slot em uso, para o crontab e os comandos de sempre não mudarem a cada troca.
+cmd_compose() {
+	local args=("$@") i active
+	active="$(active_slot)"
+	for i in "${!args[@]}"; do
+		if [ "${args[$i]}" = "$SLOT_SERVICE" ]; then
+			args[i]="$SLOT_SERVICE-${active:-a}"
+			break
+		fi
+	done
+	exec docker compose "${args[@]}"
+}
+
+# Lido por inteiro antes de executar: o `update` troca este arquivo no meio do caminho.
+main() {
+	local cmd="${1:-}"
+	shift || true
+	case "$cmd" in
+	prepare) cmd_prepare "$@" ;;
+	update | rollback | status | backup | restore | compose | site)
+		require_env
+		"cmd_$cmd" "$@"
+		;;
+	apply-update) require_env && cmd_apply_update "$@" ;;
+	setup-proxy) require_env && lock_deploy && setup_proxy ;;
+	auto-update) require_env && auto_update "$@" ;;
+	*)
+		sed -n '4,/^# -E/{/^# -E/d; s/^# \{0,1\}//p}' "${BASH_SOURCE[0]}"
+		[ -z "$cmd" ] || [ "$cmd" = help ] || exit 1
+		;;
+	esac
+}
+main "$@"
+exit

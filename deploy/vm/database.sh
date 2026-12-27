@@ -1,0 +1,76 @@
+# Banco do deploy: MongoDB no mesmo compose, com Prisma. Carregado pelo app.sh, que só usa estas funções:
+#   start_database             sobe o banco e espera
+#   backup_database            escreve o backup na saída
+#   restore_database           lê o backup da entrada
+#   prepare_database [opção]   antes da troca, com a versão anterior no ar: dados e índices para a versão nova
+#   finish_database            depois da troca, sem a versão anterior
+#   restore_indexes <slot>     refaz os índices de uma versão que voltou ou continuou no ar
+# Projeto com outro banco troca o conteúdo delas; sem banco na máquina, `start_database` só faz `return 0`.
+
+DATABASE_SERVICE=mongo1
+# Código com que o `db:migrate --online` avisa que há mudança para fazer só com o app parado.
+MIGRATION_NEEDS_STOPPED_APP=3
+
+start_database() {
+	start_service "$DATABASE_SERVICE"
+}
+
+# A senha vai por arquivo de configuração: na linha de comando ela apareceria na lista de processos.
+mongo_tool() {
+	docker compose exec -T "$DATABASE_SERVICE" bash -c \
+		'exec "$0" --config <(printf "password: \"%s\"\n" "$MONGO_INITDB_ROOT_PASSWORD") --username "$MONGO_INITDB_ROOT_USERNAME" --authenticationDatabase admin --archive --gzip "$@"' "$@"
+}
+
+backup_database() {
+	mongo_tool mongodump --quiet --db "$DATABASE_NAME"
+}
+
+# O backup pode ter vindo de um banco com outro nome.
+restore_database() {
+	mongo_tool mongorestore --drop --stopOnError --nsFrom='$db$.$collection$' --nsTo="$DATABASE_NAME.\$collection\$"
+}
+
+# O `db push` apaga os índices TTL por não estarem no schema, mesmo quando falha: o script os recria nos dois casos.
+# Versão antiga pode não ter o script. Uso: sync_schema <slot>
+sync_schema() {
+	run_in_slot "$1" sh -c '
+		status=0
+		node_modules/.bin/prisma db push --skip-generate || status=1
+		[ ! -f scripts/ensure-indexes.mjs ] || node scripts/ensure-indexes.mjs || status=1
+		exit $status
+	'
+}
+
+restore_indexes() {
+	sync_schema "$1" || echo "AVISO: os índices da versão do slot $1 não foram refeitos. O motivo está acima." >&2
+}
+
+# Renomear ou apagar exige parar o app, e só acontece com --confirm-migration.
+prepare_database() {
+	local code=0 active state='a versão atual continua no ar'
+	say 'Migração de dados (app no ar)'
+	run_in_slot "$TARGET" npm run --silent db:migrate -- --online --confirm || code=$?
+	if [ "$code" -eq "$MIGRATION_NEEDS_STOPPED_APP" ]; then
+		active="$(other_slot "$TARGET")"
+		if [ "${1:-}" != --confirm-migration ]; then
+			trap - ERR
+			[ -n "$(slot_container "$active")" ] || state='o app já estava PARADO e continua parado'
+			die "nada foi mudado, e $state. Para aplicar as mudanças acima, com o app parado enquanto isso: ./app.sh update --confirm-migration"
+		fi
+		say 'Migração de dados (app parado)'
+		trap deploy_failed INT TERM
+		stop_slot "$active"
+		run_in_slot "$TARGET" npm run --silent db:migrate -- --confirm
+	elif [ "$code" -ne 0 ]; then
+		return "$code"
+	fi
+	say 'Coleções e índices'
+	SCHEMA_CHANGED=1
+	sync_schema "$TARGET"
+}
+
+# Preenche de novo, agora sem a versão anterior no ar: ela pode ter gravado algo depois da primeira passada.
+finish_database() {
+	run_in_slot "$TARGET" npm run --silent db:migrate -- --online --confirm ||
+		echo 'AVISO: a versão nova está no ar, mas a segunda passada da migração não terminou. Rode: ./app.sh compose exec -T app npm run db:migrate -- --online --confirm' >&2
+}

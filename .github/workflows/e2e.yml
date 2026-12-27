@@ -11,7 +11,7 @@ concurrency:
 jobs:
     e2e:
         name: e2e
-        runs-on: ubuntu-latest
+        runs-on: ${{ vars.RUNNER || 'ubuntu-latest' }}
         timeout-minutes: 20
 
         env:
@@ -30,6 +30,7 @@ jobs:
             # Prisma usa transações: o Mongo precisa ser replica set (`services` não aceita comando).
             - name: Start MongoDB (replica set)
               run: |
+                  docker rm -fv mongo 2>/dev/null || true
                   docker run -d --name mongo -p 27017:27017 mongo:7.0 --replSet rs0 --bind_ip_all
                   for i in $(seq 1 30); do
                     docker exec mongo mongosh --quiet --eval 'db.runCommand({ ping: 1 }).ok' && break
@@ -85,3 +86,8 @@ jobs:
                       playwright-report/
                       test-results/
                   retention-days: 7
+
+            # Em runner próprio, o Docker continua depois do job.
+            - name: Clean up
+              if: always()
+              run: docker rm -fv mongo || true

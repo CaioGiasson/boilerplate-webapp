@@ -14,7 +14,7 @@ permissions:
 jobs:
     image:
         name: image
-        runs-on: ubuntu-latest
+        runs-on: ${{ vars.RUNNER || 'ubuntu-latest' }}
         timeout-minutes: 20
 
         env:
@@ -60,3 +60,8 @@ jobs:
             - name: Container logs
               if: failure()
               run: docker compose logs --no-color --tail 200
+
+            # Em runner próprio, o Docker continua depois do job.
+            - name: Clean up
+              if: always()
+              run: docker compose down -v --remove-orphans || true

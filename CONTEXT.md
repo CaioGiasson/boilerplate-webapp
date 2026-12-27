@@ -12,7 +12,7 @@ Fatos do produto para agentes de IA. **Leia o arquivo da área antes de refinar 
 
 Contrato HTTP campo a campo: [`docs/openapi.yaml`](docs/openapi.yaml) e `requests/`. Diagrama de camadas: [`docs/architecture.md`](docs/architecture.md). Glossário: [`docs/glossary.md`](docs/glossary.md). Operação: `docs/operators/`.
 
-Snapshot: **2026-12-25**. Versão do app (`package.json`, `GET /api/v1/version`, atualização forçada do PWA): **0.1.0**.
+Snapshot: **2026-12-27**. Versão do app (`package.json`, `GET /api/v1/version`, atualização forçada do PWA): **0.1.0**.
 
 ## O que o produto é
 

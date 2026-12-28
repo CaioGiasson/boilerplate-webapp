@@ -44,7 +44,8 @@ server {
 	location / {
 		proxy_pass http://my_app_app;
 		proxy_http_version 1.1;
-		# Reaproveita as conexões com o app (`keepalive` do upstream).
+		# Reaproveita as conexões com o app (`keepalive` do upstream). O app precisa guardá-las por mais tempo que o
+		# nginx: ver o CMD do Dockerfile.
 		proxy_set_header Connection "";
 		# Mudou este prazo? Mude também o PROXY_DRAIN_SECONDS em deploy/vm/project.sh.
 		proxy_read_timeout 60s;

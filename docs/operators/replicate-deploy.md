@@ -39,6 +39,7 @@ O app precisa ter:
 - [ ] `GET /api/ready`, público, com 200 só quando o app e o banco respondem, e um JSON com `"commit": "<SHA>"`, na raiz ou dentro de `data`. Outro caminho: `READY_PATH` em `project.sh` e a URL no job "No ar" do `release.yml`.
 - [ ] Uma página que responda 200 sem redirecionar (`PAGE_PATH`).
 - [ ] Encerramento limpo: ao receber SIGTERM, termina os pedidos e sai dentro do `stop_grace_period`. O sinal precisa chegar ao processo; com `npm start`, pode não chegar.
+- [ ] Conexões ociosas abertas por mais de 60 s, o tempo em que o nginx as guarda: no Next, `--keepAliveTimeout 75000`; em outro servidor Node, `server.keepAliveTimeout = 75000`. Com os 5 s padrão do Node, um envio pode dar 502.
 - [ ] Duas versões ao mesmo tempo no mesmo banco, por alguns minutos, e filas que aguentem dois apps sem repetir o trabalho.
 - [ ] Arquivos enviados fora do container.
 

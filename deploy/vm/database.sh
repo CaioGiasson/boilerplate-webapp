@@ -29,10 +29,10 @@ backup_database() {
 	mongo_tool mongodump --quiet --db "$DATABASE_NAME"
 }
 
-# Roda um comando do mongosh no banco do app.
+# Roda um comando do mongosh no banco do app. O `=` importa: sem ele, uma senha que começa com hífen é lida como opção.
 mongo_eval() {
 	docker compose exec -T "$DATABASE_SERVICE" bash -c \
-		'exec mongosh --quiet --username "$MONGO_INITDB_ROOT_USERNAME" --password "$MONGO_INITDB_ROOT_PASSWORD" --authenticationDatabase admin "$0" --eval "$1"' \
+		'exec mongosh --quiet --username "$MONGO_INITDB_ROOT_USERNAME" --password="$MONGO_INITDB_ROOT_PASSWORD" --authenticationDatabase admin "$0" --eval "$1"' \
 		"$DATABASE_NAME" "$1" </dev/null
 }
 

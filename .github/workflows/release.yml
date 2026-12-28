@@ -143,7 +143,10 @@ jobs:
                     --label org.opencontainers.image.version="$TAG" -t "$LOCAL_IMAGE" source
 
             - name: Ensaia o deploy com a imagem
-              run: node source/scripts/smoke-vm.mjs "$LOCAL_IMAGE"
+              run: |
+                  # Num runner próprio, um ensaio interrompido pode ter deixado restos. Com outro rodando, para aqui.
+                  node scripts/smoke-vm.mjs --clean
+                  node source/scripts/smoke-vm.mjs "$LOCAL_IMAGE"
 
             - name: Envia a imagem com o número. A VM ainda não a vê
               run: |
@@ -166,6 +169,8 @@ jobs:
             - name: Limpeza
               if: always()
               run: |
+                  # Um job cancelado no meio do ensaio também passa por aqui.
+                  node scripts/smoke-vm.mjs --clean || true
                   rm -rf "$RUNNER_TEMP/docker"
                   docker image rm "$LOCAL_IMAGE" "$IMAGE:$TAG" || true
 

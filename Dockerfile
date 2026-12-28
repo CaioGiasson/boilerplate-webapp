@@ -79,4 +79,6 @@ HEALTHCHECK --interval=30s --timeout=5s --start-period=40s --retries=3 \
   CMD node -e "fetch('http://127.0.0.1:'+process.env.PORT+'/api/ping').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
 
 # `node` direto (não `npm start`): SIGTERM chega ao Next e dispara o graceful shutdown.
-CMD ["node", "node_modules/next/dist/bin/next", "start", "-H", "0.0.0.0"]
+# keepAliveTimeout: maior que os 60 s em que o nginx guarda uma conexão ociosa. Com os 5 s padrão do Node, um envio que
+# cai numa conexão recém-fechada pelo app dá 502.
+CMD ["node", "node_modules/next/dist/bin/next", "start", "-H", "0.0.0.0", "--keepAliveTimeout", "75000"]

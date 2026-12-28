@@ -173,7 +173,7 @@ As credenciais **não vêm de um serviço externo** — você as define no `.env
 
 ```bash
 docker compose exec mongo1 mongosh --port 27017 \
-  -u mongo -p '<MONGO_ROOT_PASSWORD>' --authenticationDatabase admin
+  -u mongo --password='<MONGO_ROOT_PASSWORD>' --authenticationDatabase admin
 ```
 
 **MongoDB Compass / cliente GUI** (no host):

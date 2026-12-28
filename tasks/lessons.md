@@ -263,3 +263,13 @@ Atualize este arquivo após correções que um agente poderia repetir. Processo:
 **Causa:** nada acusa a quebra: depende de alguém lembrar na review.
 
 **Prevenção:** lição ou convenção que dá para conferir por código vira teste na mesma PR: regra do repositório em `tests/conventions/`, comportamento junto do módulo. Na documentação fica o motivo.
+
+---
+
+## 502 raro em POST, só atrás do nginx
+
+**Sintoma:** de vez em quando um envio recebe 502, sem erro no log do app. Os GET nunca falham.
+
+**Causa:** com `keepalive` no upstream, o nginx reaproveita uma conexão que o Node acabou de fechar (5 s ociosa). Ele repete um GET em outra conexão, mas não um POST.
+
+**Prevenção:** `--keepAliveTimeout 75000` no `next start`, acima dos 60 s do nginx. Conferem isso `tests/conventions/productionRuntime.test.ts` e o `smoke:vm`.

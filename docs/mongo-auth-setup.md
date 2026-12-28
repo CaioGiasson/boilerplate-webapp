@@ -62,7 +62,7 @@ Teste manual (porta **dentro** do container; no host a app usa `MONGO_PORT`):
 
 ```bash
 docker compose exec mongo1 mongosh --port 27017 \
-  -u mongo -p '<senha>' --authenticationDatabase admin \
+  -u mongo --password='<senha>' --authenticationDatabase admin \
   --eval "db.adminCommand({ ping: 1 })"
 ```
 

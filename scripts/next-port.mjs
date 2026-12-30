@@ -57,7 +57,8 @@ if (mode !== 'dev' && mode !== 'start') {
 const port = resolvePort()
 assertPort(port)
 
-const nextArgs = mode === 'dev' ? ['dev', '-p', port] : ['start', '-p', port]
+// keepAliveTimeout: o mesmo do Dockerfile, maior que os 60 s em que o nginx guarda uma conexão ociosa.
+const nextArgs = mode === 'dev' ? ['dev', '-p', port] : ['start', '-p', port, '--keepAliveTimeout', '75000']
 
 // Binário local direto no Node, sem shell: no Node 24, `shell: true` com argumentos avisa DEP0190.
 const nextBin = createRequire(import.meta.url).resolve('next/dist/bin/next')

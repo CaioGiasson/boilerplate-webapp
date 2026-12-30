@@ -5,6 +5,7 @@
  *
  * Uso:
  *   npm run smoke:vm -- app:ci
+ *   npm run smoke:vm -- --clean   só apaga o que um ensaio interrompido deixou
  */
 import { execFileSync, spawn, spawnSync } from 'node:child_process'
 import {
@@ -14,15 +15,17 @@ import {
 	mkdtempSync,
 	readdirSync,
 	readFileSync,
+	readlinkSync,
 	rmSync,
 	writeFileSync,
 } from 'node:fs'
+import { Agent, get } from 'node:http'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
 const [source] = process.argv.slice(2)
 if (!source) {
-	console.error('Uso: npm run smoke:vm -- <imagem local>, por exemplo app:ci')
+	console.error('Uso: npm run smoke:vm -- <imagem local>, por exemplo app:ci, ou --clean')
 	process.exit(1)
 }
 
@@ -112,7 +115,8 @@ const VISITORS = `
 	const count = { ok: 0, slow: 0, lost: 0 }
 	const versions = new Set()
 	let stop = false
-	process.stdin.on('data', () => { stop = true })
+	// Fim da entrada: o ensaio morreu, e os visitantes não podem ficar rodando sozinhos.
+	process.stdin.on('data', () => { stop = true }).on('end', () => { stop = true })
 	const ask = (options, isGood, kind, send) => new Promise((done) => {
 		let text = ''
 		const finish = (good) => {
@@ -160,6 +164,22 @@ async function withVisitors(versions, run) {
 	if (ok < 50 || slow < 3) throw new Error(`o ensaio fez poucos pedidos (${output.trim()}): não prova nada`)
 	expect(lost, 0, 'pedidos perdidos')
 	expect(seen.join(), [...versions].sort().join(), 'versões que atenderam')
+}
+
+/** O nginx guarda conexões ociosas por 60 s: se o app as fechar antes, um envio que caia numa delas dá 502. */
+async function expectIdleConnectionKept(port) {
+	const agent = new Agent({ keepAlive: true, maxSockets: 1 })
+	const ping = () =>
+		new Promise((resolve, reject) => {
+			const request = get({ host: '127.0.0.1', port, path: '/api/ping', agent }, (response) => {
+				response.resume()
+				response.on('end', () => resolve(response.headers['keep-alive']))
+			})
+			request.on('error', reject)
+		})
+	const seconds = Number((await ping())?.match(/timeout=(\d+)/)?.[1])
+	agent.destroy()
+	if (!(seconds > 60)) throw new Error(`o app fecha a conexão ociosa em ${seconds} s, antes do nginx (60 s)`)
 }
 
 /** Código com que o armazenamento falso responde. O nginx só lê o arquivo ao recarregar. */
@@ -261,6 +281,8 @@ async function rehearse() {
 				'SPACES_SECRET_ACCESS_KEY=smoke',
 				'EMAIL_FROM=smoke@example.com',
 				'BREVO_API_KEY=smoke',
+				// A senha sorteada começa com hífen uma vez em 64. Aqui, sempre: nenhum comando pode lê-la como opção.
+				'MONGO_ROOT_PASSWORD=-smoke-password',
 				`SERVER_PORT=${SLOT_A_PORT}`,
 				`SLOT_B_PORT=${SLOT_A_PORT + 1}`,
 				'',
@@ -283,6 +305,7 @@ async function rehearse() {
 		expect(live(), 'v1', 'no ar')
 		expect(mongo('db.User.getIndexes().length > 1'), 'true', 'índices de User')
 	})
+	await step('o app guarda a conexão ociosa por mais tempo que o nginx', () => expectIdleConnectionKept(SLOT_A_PORT))
 	step('o banco não tem porta na máquina', () => {
 		const container = docker(['compose', 'ps', '-q', 'mongo1'])
 		expect(
@@ -418,24 +441,79 @@ function step(name, run) {
 	return result instanceof Promise ? result.then(done) : done()
 }
 
-function cleanUp() {
-	const options = { cwd: vm, stdio: 'ignore', env }
-	spawnSync('docker', ['compose', '--profile', '*', 'down', '-v', '--timeout', '1'], options)
-	spawnSync('docker', ['rm', '-fv', REGISTRY, PROXY], options)
-	const tags = [IMAGE, 'smoke-vm-app']
-		.flatMap((name) => docker(['image', 'ls', name, '--format', '{{.Repository}}:{{.Tag}}']).split('\n'))
-		.filter(Boolean)
-	if (tags.length > 0) spawnSync('docker', ['image', 'rm', '-f', ...tags], options)
-	rmSync(dir, { recursive: true, force: true })
+/** Apaga tudo o que um ensaio põe no Docker, pelo rótulo: o `compose down` precisaria do .env, que pode ter sumido. */
+function cleanUp(directory) {
+	const options = { stdio: 'ignore' }
+	const list = (...args) => docker(args).split('\n').filter(Boolean)
+	const remove = (command, names) => names.length > 0 && spawnSync('docker', [...command, ...names], options)
+	const project = ['-q', '--filter', 'label=com.docker.compose.project=smoke-vm']
+	remove(['rm', '-fv'], [PROXY, ...list('ps', '-a', ...project)])
+	remove(['volume', 'rm'], list('volume', 'ls', ...project))
+	remove(['network', 'rm'], list('network', 'ls', ...project))
+	const tags = [IMAGE, 'smoke-vm-app'].flatMap((name) =>
+		list('image', 'ls', name, '--format', '{{.Repository}}:{{.Tag}}')
+	)
+	remove(['image', 'rm', '-f'], tags)
+	// Por último: enquanto o registro existe, outro ensaio não começa.
+	remove(['rm', '-fv'], [REGISTRY])
+	if (directory) rmSync(directory, { recursive: true, force: true })
+}
+
+/** O processo é de um ensaio? O número dele pode ter passado para outro programa, ou para este. */
+function isRehearsal(pid) {
+	if (Number(pid) === process.pid) return false
+	try {
+		return readFileSync(`/proc/${pid}/cmdline`, 'utf8').includes('smoke-vm.mjs')
+	} catch {
+		return false
+	}
+}
+
+/** O `app.sh` de um ensaio morto segue sozinho e recriaria containers durante a limpeza. */
+function killOrphans(directory) {
+	for (const pid of readdirSync('/proc').filter((name) => /^\d+$/.test(name))) {
+		try {
+			if (readlinkSync(`/proc/${pid}/cwd`).startsWith(`${directory}/`)) process.kill(Number(pid), 'SIGKILL')
+		} catch {
+			// O processo acabou ou é de outro usuário.
+		}
+	}
+}
+
+/** Um ensaio cancelado não chega ao `finally`. O dono está nos rótulos do registro, o primeiro container a subir. */
+function removeLeftovers() {
+	const [registry] = docker(['ps', '-aq', '--filter', `name=^${REGISTRY}$`]).split('\n')
+	let directory
+	if (registry) {
+		const label = (name) => docker(['inspect', '-f', `{{index .Config.Labels "${name}"}}`, registry])
+		const pid = label('smoke.pid')
+		if (!pid)
+			throw new Error(
+				`o ${REGISTRY} é de uma versão anterior do ensaio. Se nenhum estiver rodando: docker rm -fv ${REGISTRY} ${PROXY}`
+			)
+		if (isRehearsal(pid)) throw new Error(`já há um ensaio nesta máquina (processo ${pid}). Espere ele terminar`)
+		directory = label('smoke.dir')
+		if (!directory.startsWith(join(tmpdir(), 'smoke-vm-'))) directory = undefined
+		if (directory) killOrphans(directory)
+	}
+	cleanUp(directory)
 }
 
 mkdirSync(vm)
 try {
-	docker(['run', '-d', '--name', REGISTRY, '-p', `127.0.0.1:${REGISTRY_PORT}:5000`, 'registry:2'])
+	removeLeftovers()
+	if (source === '--clean') {
+		rmSync(dir, { recursive: true, force: true })
+		process.exit()
+	}
+	docker([
+		...['run', '-d', '--name', REGISTRY, '--label', `smoke.pid=${process.pid}`, '--label', `smoke.dir=${dir}`],
+		...['-p', `127.0.0.1:${REGISTRY_PORT}:5000`, 'registry:2'],
+	])
 } catch (error) {
 	// Fora do `finally`: a limpeza derrubaria o ensaio que já está rodando.
-	console.error(`FALHA: ${error.stderr ?? error.message}`)
-	console.error(`Há outro ensaio nesta máquina? Se ele foi interrompido: docker rm -fv ${REGISTRY} ${PROXY}`)
+	console.error(`FALHA: ${error.stderr || error.message}`)
+	rmSync(dir, { recursive: true, force: true })
 	process.exit(1)
 }
 try {
@@ -444,5 +522,5 @@ try {
 	console.error(`FALHA: ${error.message}`)
 	process.exitCode = 1
 } finally {
-	cleanUp()
+	cleanUp(dir)
 }

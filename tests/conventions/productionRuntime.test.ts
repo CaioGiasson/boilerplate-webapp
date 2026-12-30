@@ -61,6 +61,16 @@ describe('desligamento na produção', () => {
 	})
 })
 
+describe('conexões ociosas na produção', () => {
+	// O nginx as guarda por 60 s. Se o app fechar antes, um envio que caia numa delas dá 502.
+	it.each([
+		['Dockerfile', /"--keepAliveTimeout", "(\d+)"/],
+		['scripts/next-port.mjs', /'--keepAliveTimeout', '(\d+)'/],
+	])('%s as mantém por mais tempo que o nginx', (path, option) => {
+		expect(Number(read(path).match(option)?.[1])).toBeGreaterThan(60_000)
+	})
+})
+
 describe('nomes no compose', () => {
 	it.each(['docker-compose.yaml', 'docker-compose.app.yaml', 'deploy/vm/compose.yaml'])(
 		'%s não fixa o que colide entre projetos',
@@ -72,11 +82,17 @@ describe('nomes no compose', () => {
 	)
 })
 
-describe('healthcheck do Mongo no compose', () => {
+describe('senha do Mongo na linha de comando', () => {
 	// `-p "$SENHA"` quebra quando a senha gerada (base64url) começa com hífen: o mongosh a lê como opção.
 	it.each(['docker-compose.yaml', 'deploy/vm/compose.yaml'])('%s passa a senha colada na opção', (path) => {
 		const compose = read(path)
 		expect(compose).toContain('--password="$$MONGO_INITDB_ROOT_PASSWORD"')
 		expect(compose).not.toMatch(/\s-p\s+"\$\$/)
+	})
+
+	it('o deploy da VM também', () => {
+		const script = read('deploy/vm/database.sh')
+		expect(script).toContain('--password="$MONGO_INITDB_ROOT_PASSWORD"')
+		expect(script).not.toMatch(/(--password|\s-p)\s+"\$/)
 	})
 })

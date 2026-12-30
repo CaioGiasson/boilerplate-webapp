@@ -62,6 +62,9 @@ O que muda para quem usa ou opera o app, por versão. Processo: [`docs/operators
 
 ### Corrigido
 
+- Atrás do nginx, um envio podia receber erro 502 de vez em quando, porque o app fechava conexões que o nginx ainda ia usar.
+- Na VM, `rollback`, migração confirmada e `restore` falhavam se a senha sorteada do MongoDB começasse com hífen.
+- Uma release cancelada no meio do ensaio não impede mais a seguinte no mesmo runner.
 - Perfil: com a API fora do ar, abrir as sessões ou o uso de espaço repetia a busca e o aviso de erro sem parar. Agora tenta uma vez por abertura e mostra o erro na seção.
 - O log de produção mostra o nome do use case (`Running use case LoginUser`), e não mais uma letra que o build inventava.
 - Outra conta Google com o mesmo e-mail não abre mais uma conta já vinculada: o app guarda o identificador da conta Google e pede a senha quando ele muda. Os vínculos atuais continuam valendo.

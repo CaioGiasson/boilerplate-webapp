@@ -2,7 +2,7 @@
 
 Premissas técnicas para agentes de IA. Diagrama e regras de dependência: [`docs/architecture.md`](docs/architecture.md) (fonte do diagrama). Fatos de produto: [`CONTEXT.md`](CONTEXT.md). Decisões: [`docs/adr/`](docs/adr/README.md).
 
-Snapshot: **2026-12-27**.
+Snapshot: **2026-12-28**.
 
 ## Camadas e injeção de dependência
 
@@ -136,7 +136,9 @@ Ver `CONTEXT.md` (produto) e [`docs/operators/pwa.md`](docs/operators/pwa.md). `
 
 ## Imagem Docker
 
-`Dockerfile` multi-stage (`node:24.24.0-bookworm-slim`), sem `output: standalone` (os scripts de operador e o cron rodam na mesma imagem), `CMD` com `node` direto (graceful shutdown), usuário `node`, healthcheck em `/api/ping`. `docker-compose.app.yaml` sobe app + Mongo sobre o `docker-compose.yaml`. [`docs/operators/docker.md`](docs/operators/docker.md). Deploy ([ADR-016](docs/adr/016-blue-green-deploy.md)): `release.yml`, à mão, numera e publica a imagem no GHCR; a VM a instala com `deploy/vm/app.sh`, sozinha se o timer estiver ligado. Dois slots (`app-a`, `app-b`) atrás do nginx da VM, testados por `/api/ready` antes da troca. Scripts iguais em todos os projetos; o que muda fica em `deploy/vm/project.sh` e no `.env`. Guias: `docs/operators/vm.md`, `release.md` e `replicate-deploy.md`.
+`Dockerfile` multi-stage (`node:24.24.0-bookworm-slim`), sem `output: standalone` (os scripts de operador e o cron rodam na mesma imagem), `CMD` com `node` direto (graceful shutdown) e conexão ociosa mais longa que a do nginx, usuário `node`, healthcheck em `/api/ping`. `docker-compose.app.yaml` sobe app + Mongo sobre o `docker-compose.yaml`. [`docs/operators/docker.md`](docs/operators/docker.md).
+
+Deploy ([ADR-016](docs/adr/016-blue-green-deploy.md)): `release.yml`, à mão, numera e publica a imagem no GHCR; a VM a instala com `deploy/vm/app.sh`, sozinha se o timer estiver ligado. Dois slots (`app-a`, `app-b`) atrás do nginx da VM, testados por `/api/ready` antes da troca. Scripts iguais em todos os projetos; o que muda fica em `deploy/vm/project.sh` e no `.env`. Guias: `docs/operators/vm.md`, `release.md` e `replicate-deploy.md`.
 
 ## Testes e verificação
 

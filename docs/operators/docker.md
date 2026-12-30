@@ -10,6 +10,7 @@ Arquivos: [`Dockerfile`](../../Dockerfile), [`.dockerignore`](../../.dockerignor
 - **Debian (`bookworm-slim`), não Alpine.** `sharp` e `argon2` trazem binários nativos para glibc. `openssl` é exigido pelo engine do Prisma.
 - **Multi-stage:** `deps` → `build` (`npm run build`: `prisma-merge`, `prisma generate`, `next build`) → `prod-deps` (`npm ci --omit=dev`) → `runtime`. O client Prisma gerado vem do `build`.
 - **`node` direto no `CMD`**, não `npm start`: o SIGTERM chega ao app e dispara o [graceful shutdown](graceful-shutdown.md), que pode levar 25 s. Sem o compose, use `--stop-timeout 30`. Use `--init` (o compose já usa `init: true`).
+- **`--keepAliveTimeout 75000`** no `CMD` e no `npm start`: o app guarda uma conexão ociosa por mais tempo que o nginx (60 s). Com os 5 s padrão do Node, um envio que caísse numa conexão recém-fechada daria 502.
 - **Usuário `node`** (não root). **Healthcheck:** `GET /api/ping`, público e sem banco.
 - **Build sem segredos.** O `RUN` do build usa valores falsos só para passar a validação de env; nada disso fica na imagem. Segredos reais entram em **runtime** (`env_file`, secret do orquestrador).
 - **`.env` nunca entra na imagem** (`.dockerignore`).

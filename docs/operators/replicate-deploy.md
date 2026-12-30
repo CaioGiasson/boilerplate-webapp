@@ -52,7 +52,7 @@ Copie os mesmos arquivos de cima, menos os que são do código do boilerplate, e
 | `deploy/vm/compose.yaml`        | A porta interna do app, o serviço do banco e a `DATABASE_URL`. Mantenha `app-a`, `app-b` e as tags `slot-a` e `slot-b`           |
 | `deploy/vm/app.sh`              | `IMAGE_BUNDLE`, se os arquivos não ficarem em `/app/deploy/vm`; as variáveis que o `prepare` cria; e o `healthcheck` do `status` |
 | `.env.example`                  | As variáveis do app. O `Dockerfile` o copia para junto dos arquivos do deploy                                                    |
-| `.github/workflows/release.yml` | O passo do ensaio, que depende do `smoke-vm.mjs`: apague-o ou troque por um teste da sua imagem                                  |
+| `.github/workflows/release.yml` | O passo do ensaio e a linha `--clean` da limpeza, que dependem do `smoke-vm.mjs`: apague-os ou troque por um teste da sua imagem |
 
 No `.gitattributes`, `*.sh text eol=lf`: com quebra de linha do Windows, os scripts não rodam na VM.
 
